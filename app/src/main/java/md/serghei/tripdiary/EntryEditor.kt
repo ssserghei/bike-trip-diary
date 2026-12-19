@@ -73,6 +73,8 @@ fun EntryEditor(state: AppState, initial: Entry) {
     var time by remember { mutableStateOf(initial.time) }
     var lat by remember { mutableStateOf(initial.lat) }
     var lon by remember { mutableStateOf(initial.lon) }
+    var price by remember { mutableStateOf(initial.price?.let { Money.fmt(it) } ?: "") }
+    var currency by remember { mutableStateOf(if (initial.id == 0L) state.lastCurrency else initial.currency) }
     val photos = remember { mutableStateListOf<String>().apply { addAll(initial.photos) } }
     var locating by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -108,7 +110,9 @@ fun EntryEditor(state: AppState, initial: Entry) {
         waterMl = if (type == EntryType.WATER || type == EntryType.FOOD) water.trim().toIntOrNull() else null,
         place = place.trim(), note = note.trim(), time = time,
         lat = lat, lon = lon, photos = photos.toList(),
-    )
+        price = if (type in Money.priced) price.replace(',', '.').trim().toDoubleOrNull() else null,
+        currency = currency,
+    ).also { if (it.price != null) state.lastCurrency = currency }
 
     Scaffold(
         topBar = {
@@ -169,6 +173,7 @@ fun EntryEditor(state: AppState, initial: Entry) {
                             EntryType.FOOD -> "Что съел"
                             EntryType.WATER -> "Что пил (вода, чай, кефир…)"
                             EntryType.STAGE -> "Название этапа"
+                            EntryType.EXPENSE -> "На что потратил"
                             else -> "Название / описание"
                         }
                     )
@@ -201,7 +206,7 @@ fun EntryEditor(state: AppState, initial: Entry) {
                     }
                 }
             }
-            if (type in setOf(EntryType.FOOD, EntryType.WATER, EntryType.SHOP, EntryType.CAMP)) {
+            if (type in setOf(EntryType.FOOD, EntryType.WATER, EntryType.SHOP, EntryType.CAMP, EntryType.EXPENSE)) {
                 OutlinedTextField(
                     value = place, onValueChange = { place = it },
                     label = {
@@ -209,12 +214,26 @@ fun EntryEditor(state: AppState, initial: Entry) {
                             when (type) {
                                 EntryType.FOOD -> "Где купил"
                                 EntryType.WATER -> "Откуда вода (родник, магазин…)"
+                                EntryType.EXPENSE -> "Где / кому"
                                 else -> "Адрес / контакт / цена"
                             }
                         )
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (type in Money.priced) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = price, onValueChange = { v -> price = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                        label = { Text(if (type == EntryType.CAMP) "Цена ночлега" else "Потратил") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    Money.currencies.forEach { c ->
+                        FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c) })
+                    }
+                }
             }
             OutlinedTextField(
                 value = note, onValueChange = { note = it },

@@ -38,7 +38,7 @@ fun JournalScreen(state: AppState) {
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            listOf(EntryType.FOOD, EntryType.WATER, EntryType.NOTE, EntryType.STAGE, EntryType.CAMP,
+            listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.NOTE, EntryType.STAGE, EntryType.CAMP,
                 EntryType.SPRING, EntryType.SHOP, EntryType.DANGER, EntryType.SURFACE).forEach { t ->
                 AssistChip(onClick = { state.editing = Entry(type = t) }, label = { Text("+ ${t.emoji} ${t.label}") })
             }
@@ -56,10 +56,11 @@ fun JournalScreen(state: AppState) {
                 item(key = "h$day") {
                     val kcal = list.sumOf { it.kcal ?: 0 }
                     val water = list.sumOf { it.waterMl ?: 0 }
+                    val money = Money.byCurrency(list)
                     Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                             Text(Fmt.date(day), fontWeight = FontWeight.Bold)
-                            Text("🔥 $kcal ккал   💧 ${Fmt.liters(water)}", fontSize = 14.sp)
+                            Text("🔥 $kcal ккал   💧 ${Fmt.liters(water)}" + (if (money.isNotEmpty()) "   💰 $money" else ""), fontSize = 14.sp)
                         }
                     }
                 }
@@ -76,6 +77,7 @@ fun JournalScreen(state: AppState) {
                                 if (e.sub.isNotBlank() && e.sub != e.title) add(e.sub)
                                 e.kcal?.let { add("$it ккал") }
                                 e.waterMl?.let { add("$it мл") }
+                                e.price?.let { add(Money.fmt(it) + " " + e.currency) }
                                 if (e.place.isNotBlank()) add(e.place)
                                 if (!e.hasLocation) add("без места")
                             }.joinToString(" · ")

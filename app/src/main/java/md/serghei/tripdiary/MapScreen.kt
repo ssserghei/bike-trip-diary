@@ -235,7 +235,7 @@ fun MapScreen(state: AppState) {
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 4.dp),
             ) {
-                listOf(EntryType.FOOD, EntryType.WATER, EntryType.NOTE, EntryType.SPRING, EntryType.CAMP,
+                listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.NOTE, EntryType.SPRING, EntryType.CAMP,
                     EntryType.DANGER, EntryType.SURFACE).forEach { t ->
                     TextButton(onClick = { state.editing = Entry(type = t) }) { Text(t.emoji, fontSize = 22.sp) }
                 }
@@ -255,6 +255,7 @@ fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () ->
             if (e.time > 0 && !e.imported) add(Fmt.dateTime(e.time))
             e.kcal?.let { add("$it ккал") }
             e.waterMl?.let { add("$it мл") }
+            e.price?.let { add(Money.fmt(it) + " " + e.currency) }
             if (e.imported) add("из GPX")
         }.joinToString(" · ")
         if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium)

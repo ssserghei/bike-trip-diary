@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
+class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -22,7 +22,9 @@ class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
                 note TEXT NOT NULL DEFAULT '',
                 photos TEXT NOT NULL DEFAULT '',
                 imported INTEGER NOT NULL DEFAULT 0,
-                track_id INTEGER)"""
+                track_id INTEGER,
+                price REAL,
+                currency TEXT NOT NULL DEFAULT 'MDL')"""
         )
         db.execSQL(
             """CREATE TABLE tracks(
@@ -46,7 +48,12 @@ class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
         db.execSQL("CREATE INDEX entries_time ON entries(time)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE entries ADD COLUMN price REAL")
+            db.execSQL("ALTER TABLE entries ADD COLUMN currency TEXT NOT NULL DEFAULT 'MDL'")
+        }
+    }
 
     // ---------- entries ----------
 
@@ -72,6 +79,8 @@ class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
             put("photos", e.photos.joinToString("\n"))
             put("imported", if (e.imported) 1 else 0)
             if (e.trackId != null) put("track_id", e.trackId) else putNull("track_id")
+            if (e.price != null) put("price", e.price) else putNull("price")
+            put("currency", e.currency)
         }
         val db = writableDatabase
         return if (e.id == 0L) db.insert("entries", null, v)
@@ -100,6 +109,8 @@ class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
             photos = if (photos.isBlank()) emptyList() else photos.split("\n"),
             imported = getInt(col("imported")) != 0,
             trackId = if (isNull(col("track_id"))) null else getLong(col("track_id")),
+            price = dbl("price"),
+            currency = getString(col("currency")) ?: "MDL",
         )
     }
 

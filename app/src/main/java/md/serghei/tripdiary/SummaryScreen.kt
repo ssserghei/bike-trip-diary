@@ -1,14 +1,24 @@
 package md.serghei.tripdiary
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -22,24 +32,37 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 
 /** Totals for one day or one stage. */
 class Period(
     val title: String,
     val subtitle: String,
-    val kcal: Int,
-    val waterMl: Int,
-    val foodCount: Int,
+    val shortLabel: String,
+    val entries: List<Entry>,
     val stats: Geo.Stats,
-    val places: List<String>,
-)
+    private val toEur: (List<Entry>) -> Double,
+) {
+    val eur = toEur(entries)
+    fun eurOf(list: List<Entry>) = toEur(list)
+    val kcal = entries.sumOf { it.kcal ?: 0 }
+    val waterMl = entries.sumOf { it.waterMl ?: 0 }
+    val foods = entries.filter { it.type == EntryType.FOOD }
+    val drinks = entries.filter { it.type == EntryType.WATER }
+    val spent = entries.filter { it.price != null }
+}
 
 @Composable
 fun SummaryScreen(state: AppState) {
@@ -48,21 +71,26 @@ fun SummaryScreen(state: AppState) {
     var stages by remember { mutableStateOf<List<Period>>(emptyList()) }
     var total by remember { mutableStateOf<Period?>(null) }
 
-    LaunchedEffect(state.version) {
+    LaunchedEffect(state.version, state.rates) {
         val done = state.donePoints()
         val own = state.entries.filter { !it.imported }
-        val r = withContext(Dispatchers.Default) { compute(own, done) }
+        val rates = state.rates
+        val r = withContext(Dispatchers.Default) { compute(own, done) { list -> eur(list, rates) } }
         days = r.first; stages = r.second; total = r.third
     }
 
     Column(Modifier.fillMaxSize()) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(8.dp)) {
-            listOf("По дням", "По этапам").forEachIndexed { i, label ->
+            listOf("Дни", "Этапы", "Графики").forEachIndexed { i, label ->
                 SegmentedButton(
                     selected = mode == i, onClick = { mode = i },
-                    shape = SegmentedButtonDefaults.itemShape(i, 2),
+                    shape = SegmentedButtonDefaults.itemShape(i, 3),
                 ) { Text(label) }
             }
+        }
+        if (mode == 2) {
+            Charts(days.reversed(), total)
+            return@Column
         }
         val list = if (mode == 0) days else stages
         LazyColumn(
@@ -88,41 +116,172 @@ fun SummaryScreen(state: AppState) {
     }
 }
 
+/** A day or stage: the headline numbers, and on tap what was eaten, drunk and paid for. */
 @Composable
 private fun PeriodCard(p: Period, highlight: Boolean = false) {
+    var open by remember { mutableStateOf(false) }
     Card(
         colors = if (highlight) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         else CardDefaults.cardColors(),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable { open = !open },
     ) {
         Column(Modifier.padding(12.dp)) {
             Text(p.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             if (p.subtitle.isNotBlank()) Text(p.subtitle, fontSize = 13.sp)
-            Text("🔥 ${p.kcal} ккал (${p.foodCount} приём.)    💧 ${Fmt.liters(p.waterMl)}")
             val s = p.stats
             if (s.distM > 0) {
-                val perKm = if (s.distM > 1000) " · ${(p.kcal / (s.distM / 1000)).toInt()} ккал/км" else ""
-                Text("🚴 ${Fmt.km(s.distM)} · в движении ${Fmt.duration(s.movingSec)} · ↗ ${s.ascentM.toInt()} м$perKm")
+                Text("🚴 ${Fmt.km(s.distM)} · в движении ${Fmt.duration(s.movingSec)} · ↗ ${s.ascentM.toInt()} м")
             }
-            if (p.places.isNotEmpty()) Text("🏪 " + p.places.joinToString(", "), fontSize = 13.sp)
+            val perKm = if (s.distM > 1000 && p.kcal > 0) " · ${(p.kcal / (s.distM / 1000)).toInt()} ккал/км" else ""
+            Text("🔥 ${p.kcal} ккал (${p.foods.size} приём.)$perKm")
+            Text("💧 ${Fmt.liters(p.waterMl)}")
+            if (p.spent.isNotEmpty()) {
+                Text("💰 ${Money.byCurrency(p.spent)}  ≈ ${Money.fmt(Math.round(p.eur * 100) / 100.0)} €", fontWeight = FontWeight.Medium)
+                val cats = p.spent.groupBy { Money.category(it) }
+                    .map { (c, l) -> c to p.eurOf(l) }
+                    .sortedByDescending { it.second }
+                Text(cats.joinToString(" · ") { (c, v) -> "$c ${v.toInt()} €" }, fontSize = 13.sp)
+            }
+            Text(if (open) "▲ свернуть" else "▼ что ел, пил, на что потратил", fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
+            if (open) {
+                HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                if (p.foods.isNotEmpty()) {
+                    Text("Еда", fontWeight = FontWeight.Bold)
+                    p.foods.sortedBy { it.time }.forEach { Line(it, highlight) }
+                }
+                if (p.drinks.isNotEmpty()) {
+                    Text("Питьё", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    p.drinks.sortedBy { it.time }.forEach { Line(it, highlight) }
+                }
+                val other = p.spent.filter { it.type != EntryType.FOOD && it.type != EntryType.WATER }
+                if (other.isNotEmpty()) {
+                    Text("Другие траты", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    other.sortedBy { it.time }.forEach { Line(it, highlight) }
+                }
+                if (p.foods.isEmpty() && p.drinks.isEmpty() && other.isEmpty()) Text("Записей нет")
+            }
         }
     }
 }
 
+@Composable
+private fun Line(e: Entry, withDate: Boolean) {
+    val parts = buildList {
+        e.kcal?.let { add("$it ккал") }
+        e.waterMl?.let { add("$it мл") }
+        e.price?.let { add(Money.fmt(it) + " " + e.currency) }
+        if (e.place.isNotBlank()) add(e.place)
+    }.joinToString(" · ")
+    val time = if (withDate) Fmt.dateTime(e.time) else Fmt.time(e.time)
+    Text("$time  ${e.type.emoji} ${e.displayTitle()}" + (if (parts.isNotEmpty()) " — $parts" else ""), fontSize = 14.sp)
+}
+
+// ---------- charts ----------
+
+private class Series(val title: String, val unit: String, val color: Color, val value: (Period) -> Double)
+
+@Composable
+private fun Charts(days: List<Period>, total: Period?) {
+    if (days.isEmpty()) {
+        Text("Графики появятся, когда будут записи или треки.", Modifier.padding(16.dp))
+        return
+    }
+    val series = listOf(
+        Series("Проехал за день", "км", Color(0xFF2E7D32)) { it.stats.distM / 1000 },
+        Series("Съел", "ккал", Color(0xFFEF6C00)) { it.kcal.toDouble() },
+        Series("Выпил", "л", Color(0xFF0288D1)) { it.waterMl / 1000.0 },
+        Series("Потратил", "€", Color(0xFFAD1457)) { it.eur },
+        Series("Набор высоты", "м", Color(0xFF6D4C41)) { it.stats.ascentM },
+    )
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        items(series) { s ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp)) {
+                    val values = days.map(s.value)
+                    val sum = values.sum()
+                    val avg = values.filter { it > 0 }.let { if (it.isEmpty()) 0.0 else it.average() }
+                    Text(s.title, fontWeight = FontWeight.Bold)
+                    Text("всего ${num(sum)} ${s.unit} · в среднем ${num(avg)} ${s.unit}/день", fontSize = 13.sp)
+                    BarChart(days.map { it.shortLabel }, values, s.color)
+                }
+            }
+        }
+        if (total != null && total.spent.isNotEmpty()) {
+            item { CategoryChart(total) }
+        }
+    }
+}
+
+private fun num(v: Double) = if (v >= 100) v.toInt().toString() else String.format("%.1f", v)
+
+@Composable
+private fun BarChart(labels: List<String>, values: List<Double>, color: Color) {
+    val max = (values.maxOrNull() ?: 0.0).coerceAtLeast(1e-9)
+    val barW = 34.dp
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        values.forEachIndexed { i, v ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(barW)) {
+                Text(if (v > 0) num(v) else "", fontSize = 10.sp, maxLines = 1)
+                Canvas(Modifier.size(barW, 110.dp)) {
+                    val h = (v / max * size.height).toFloat()
+                    drawRoundRect(
+                        color, topLeft = Offset(size.width * 0.15f, size.height - h),
+                        size = Size(size.width * 0.7f, h), cornerRadius = CornerRadius(6f, 6f),
+                    )
+                }
+                Text(labels[i], fontSize = 10.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryChart(total: Period) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Куда ушли деньги", fontWeight = FontWeight.Bold)
+            val byCat = total.spent.groupBy { Money.category(it) }
+            val eurTotal = total.eur.coerceAtLeast(1e-9)
+            val shares = byCat.map { (c, l) -> Triple(c, l, total.eurOf(l)) }.sortedByDescending { it.third }
+            shares.forEach { (c, l, e) ->
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                    Text(c, Modifier.width(130.dp), fontSize = 13.sp, maxLines = 1)
+                    Box(Modifier.weight(1f).height(14.dp)) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            drawRoundRect(Color(0xFFAD1457), size = Size((e / eurTotal * size.width).toFloat(), size.height),
+                                cornerRadius = CornerRadius(6f, 6f))
+                        }
+                    }
+                    Text(" ${e.toInt()} €", fontSize = 13.sp)
+                }
+                Text(Money.byCurrency(l), fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+    }
+}
+
+// ---------- computing ----------
+
+private fun eur(list: List<Entry>, rates: Map<String, Double>) =
+    list.sumOf { (it.price ?: 0.0) * (rates[it.currency] ?: 0.0) }
+
+private val shortF = DateTimeFormatter.ofPattern("d.MM")
+
 private fun dayStart(d: LocalDate) = d.atStartOfDay(Fmt.zone).toInstant().toEpochMilli()
 
-private fun period(title: String, subtitle: String, list: List<Entry>, done: List<TrackPoints>, from: Long, to: Long) =
-    Period(
-        title, subtitle,
-        kcal = list.sumOf { it.kcal ?: 0 },
-        waterMl = list.sumOf { it.waterMl ?: 0 },
-        foodCount = list.count { it.type == EntryType.FOOD },
-        stats = Geo.stats(done, from, to),
-        places = list.filter { it.type == EntryType.FOOD || it.type == EntryType.WATER }
-            .map { it.place.trim() }.filter { it.isNotEmpty() }.distinct(),
-    )
+private fun compute(
+    own: List<Entry>,
+    done: List<TrackPoints>,
+    toEur: (List<Entry>) -> Double,
+): Triple<List<Period>, List<Period>, Period?> {
+    fun period(title: String, subtitle: String, short: String, list: List<Entry>, from: Long, to: Long) =
+        Period(title, subtitle, short, list, Geo.stats(done, from, to), toEur)
 
-private fun compute(own: List<Entry>, done: List<TrackPoints>): Triple<List<Period>, List<Period>, Period?> {
     // Days that have entries or recorded track points
     val daySet = own.map { Fmt.day(it.time) }.toMutableSet()
     for (p in done) {
@@ -133,7 +292,7 @@ private fun compute(own: List<Entry>, done: List<TrackPoints>): Triple<List<Peri
     }
     val days = daySet.sortedDescending().map { d ->
         val from = dayStart(d); val to = dayStart(d.plusDays(1))
-        period(Fmt.date(d), "", own.filter { it.time in from until to }, done, from, to)
+        period(Fmt.date(d), "", d.format(shortF), own.filter { it.time in from until to }, from, to)
     }
 
     val marks = own.filter { it.type == EntryType.STAGE }.sortedBy { it.time }
@@ -143,12 +302,12 @@ private fun compute(own: List<Entry>, done: List<TrackPoints>): Triple<List<Peri
         val end = if (to == Long.MAX_VALUE) "сейчас" else Fmt.dateTime(to)
         period(
             "🏁 Этап ${i + 1}: ${m.displayTitle()}",
-            "${Fmt.dateTime(from)} → $end",
-            own.filter { it.time in from until to }, done, from, to,
+            "${Fmt.dateTime(from)} → $end", "${i + 1}",
+            own.filter { it.time in from until to }, from, to,
         )
     }.reversed()
 
     val total = if (own.isEmpty() && done.none { it.hasTime }) null
-    else period("Всего за поездку", "${daySet.size} дн.", own, done, 0L, Long.MAX_VALUE)
+    else period("Всего за поездку", "${daySet.size} дн.", "", own, 0L, Long.MAX_VALUE)
     return Triple(days, stages, total)
 }

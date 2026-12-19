@@ -21,6 +21,25 @@ class AppState(context: Context) {
 
     private val pointCache = HashMap<Long, TrackPoints>()
 
+    private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    /** Euro per unit of each currency. */
+    var rates by mutableStateOf(
+        Money.currencies.associateWith { c -> prefs.getFloat("rate_$c", Money.defaultRates.getValue(c).toFloat()).toDouble() }
+    )
+        private set
+
+    fun setRate(currency: String, eurPerUnit: Double) {
+        prefs.edit().putFloat("rate_$currency", eurPerUnit.toFloat()).apply()
+        rates = rates + (currency to eurPerUnit)
+    }
+
+    var lastCurrency: String
+        get() = prefs.getString("currency", "MDL") ?: "MDL"
+        set(v) { prefs.edit().putString("currency", v).apply() }
+
+    fun toEur(list: List<Entry>): Double = list.sumOf { (it.price ?: 0.0) * (rates[it.currency] ?: 0.0) }
+
     /** Entry being edited (full-screen editor), or null. */
     var editing by mutableStateOf<Entry?>(null)
     var message by mutableStateOf<String?>(null)

@@ -20,6 +20,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -168,6 +171,22 @@ fun TracksScreen(state: AppState) {
         )
         OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
 
+        Text("Курсы валют", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text("Траты пишутся в той валюте, в которой платил; в итогах всё пересчитывается в евро по этим курсам.", fontSize = 13.sp)
+        Money.currencies.filter { it != "EUR" }.forEach { c ->
+            var text by remember(c) { mutableStateOf(Money.fmt(Math.round(100 / (state.rates[c] ?: 1.0)) / 100.0)) }
+            OutlinedTextField(
+                value = text,
+                onValueChange = { v ->
+                    text = v.filter { it.isDigit() || it == '.' || it == ',' }
+                    text.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { state.setRate(c, 1 / it) }
+                },
+                label = { Text("1 € = … $c") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                singleLine = true,
+            )
+        }
+
         Text("Экспорт и резервная копия", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         OutlinedButton(onClick = { csvSaver.launch("velodnevnik.csv") }, enabled = busy == null) { Text("Дневник в CSV (для Excel)") }
         OutlinedButton(onClick = { gpxSaver.launch("metki.gpx") }, enabled = busy == null) { Text("Метки в GPX (для OsmAnd)") }
@@ -202,12 +221,13 @@ private fun csvCell(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
 private fun writeCsv(entries: List<Entry>, os: java.io.OutputStream) {
     val w = OutputStreamWriter(os, Charsets.UTF_8)
     w.write("\uFEFF") // so Excel reads Cyrillic correctly
-    w.write("Дата;Время;Тип;Вид;Что;Ккал;Вода мл;Где;Заметка;Широта;Долгота;Фото\n")
+    w.write("Дата;Время;Тип;Вид;Что;Ккал;Вода мл;Цена;Валюта;Где;Заметка;Широта;Долгота;Фото\n")
     for (e in entries.sortedBy { it.time }) {
         w.write(
             listOf(
                 Fmt.day(e.time).toString(), Fmt.time(e.time), e.type.label, e.sub, e.title,
-                e.kcal?.toString() ?: "", e.waterMl?.toString() ?: "", e.place, e.note,
+                e.kcal?.toString() ?: "", e.waterMl?.toString() ?: "",
+                e.price?.toString()?.replace('.', ',') ?: "", if (e.price != null) e.currency else "", e.place, e.note,
                 e.lat?.toString() ?: "", e.lon?.toString() ?: "", e.photos.size.toString(),
             ).joinToString(";") { csvCell(it) } + "\n"
         )

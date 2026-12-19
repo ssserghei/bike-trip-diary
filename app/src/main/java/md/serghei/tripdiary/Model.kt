@@ -21,6 +21,8 @@ enum class EntryType(
         listOf("Дикая палатка", "Кемпинг", "Гостевой дом", "Отель", "Под крышей / у людей")),
     SHOP("Магазин / кафе", "🛒", 0xFF5D4037.toInt(),
         listOf("Магазин", "Кафе / ресторан", "Рынок", "Заправка")),
+    EXPENSE("Расход", "💸", 0xFFAD1457.toInt(),
+        listOf("Транспорт", "Ремонт / запчасти", "Связь", "Вход / музей", "Аптека", "Стирка / душ", "Прочее")),
     DANGER("Опасность", "⚠️", 0xFFC62828.toInt(),
         listOf("Собаки", "Трафик", "Плохая дорога", "Крутой спуск", "Брод / вода", "Другое")),
     SURFACE("Смена покрытия", "🛣", 0xFF455A64.toInt(),
@@ -48,6 +50,8 @@ data class Entry(
     val place: String = "",
     val note: String = "",
     val photos: List<String> = emptyList(),
+    val price: Double? = null,
+    val currency: String = "MDL",
     /** Waypoints that came from an imported GPX file, not from the diary. */
     val imported: Boolean = false,
     val trackId: Long? = null,
@@ -83,6 +87,29 @@ class TrackPoints(
 ) {
     val size get() = lat.size
     val hasTime get() = size > 1 && time[0] > 0 && time[size - 1] > 0
+}
+
+/** Spending categories, currencies and conversion to euro. */
+object Money {
+    val currencies = listOf("MDL", "RON", "EUR")
+    /** Euro per unit of currency; editable on the Tracks screen. */
+    val defaultRates = mapOf("MDL" to 1 / 19.5, "RON" to 1 / 5.0, "EUR" to 1.0)
+    val priced = setOf(EntryType.FOOD, EntryType.WATER, EntryType.CAMP, EntryType.SHOP, EntryType.EXPENSE)
+
+    fun category(e: Entry): String = when (e.type) {
+        EntryType.FOOD, EntryType.WATER, EntryType.SHOP -> "Еда и вода"
+        EntryType.CAMP -> "Ночлег"
+        EntryType.EXPENSE -> e.sub.ifBlank { "Прочее" }
+        else -> "Прочее"
+    }
+
+    fun fmt(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else String.format("%.2f", v)
+
+    /** "350 MDL + 40 RON" */
+    fun byCurrency(list: List<Entry>): String =
+        list.filter { it.price != null }.groupBy { it.currency }
+            .map { (c, l) -> fmt(l.sumOf { it.price ?: 0.0 }) + " " + c }
+            .joinToString(" + ")
 }
 
 object Fmt {
