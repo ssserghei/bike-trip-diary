@@ -1,0 +1,146 @@
+package md.serghei.tripdiary
+
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import androidx.core.content.IntentCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.osmdroid.config.Configuration
+
+class MainActivity : ComponentActivity() {
+    private lateinit var state: AppState
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Configuration.getInstance().apply {
+            load(applicationContext, getSharedPreferences("osmdroid", MODE_PRIVATE))
+            userAgentValue = packageName
+            // Keep up to ~1.5 GB of map tiles so that areas viewed online work offline
+            tileFileSystemCacheMaxBytes = 1500L * 1024 * 1024
+            tileFileSystemCacheTrimBytes = 1200L * 1024 * 1024
+        }
+        state = AppState(this)
+        handleIntent(intent)
+        enableEdgeToEdge()
+        setContent { App(state) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        intent ?: return
+        val uris = ArrayList<Uri>()
+        when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data?.let { uris += it }
+            Intent.ACTION_SEND -> IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { uris += it }
+            Intent.ACTION_SEND_MULTIPLE ->
+                IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)?.let { uris += it }
+        }
+        if (uris.isNotEmpty()) state.incoming = uris
+        intent.action = null
+    }
+}
+
+private val tabs = listOf("🗺" to "Карта", "📓" to "Дневник", "🧭" to "Впереди", "📊" to "Итоги", "🧳" to "Треки")
+
+@Composable
+fun App(state: AppState) {
+    val ctx = LocalContext.current
+    val scheme = if (Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(ctx) else lightColorScheme()
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val snackbar = remember { SnackbarHostState() }
+
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
+    LaunchedEffect(Unit) {
+        state.reload()
+        if (!Locator.hasPermission(ctx)) {
+            permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }
+    }
+    LaunchedEffect(state.incoming) {
+        val uris = state.incoming
+        if (uris.isEmpty()) return@LaunchedEffect
+        state.incoming = emptyList()
+        var n = 0
+        for (u in uris) {
+            val r = runCatching {
+                withContext(Dispatchers.IO) { ctx.contentResolver.openInputStream(u)!!.use { Gpx.parse(it) } }
+            }.getOrNull()
+            if (r == null || (r.points.size == 0 && r.waypoints.isEmpty())) continue
+            state.importGpx(r, "Трек из OsmAnd")
+            n++
+        }
+        state.message = if (n > 0) "Импортировано GPX: $n. Смотри вкладку «Треки»." else "Не удалось прочитать GPX"
+    }
+    LaunchedEffect(state.message) {
+        state.message?.let { snackbar.showSnackbar(it); state.message = null }
+    }
+
+    MaterialTheme(colorScheme = scheme) {
+        val editing = state.editing
+        if (editing != null) {
+            BackHandler { state.editing = null }
+            EntryEditor(state, editing)
+            return@MaterialTheme
+        }
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = {
+                NavigationBar {
+                    tabs.forEachIndexed { i, (icon, label) ->
+                        NavigationBarItem(
+                            selected = tab == i,
+                            onClick = { tab = i },
+                            icon = { Text(icon, fontSize = 20.sp) },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            },
+        ) { pad ->
+            Box(Modifier.fillMaxSize().padding(pad)) {
+                when (tab) {
+                    0 -> MapScreen(state)
+                    1 -> JournalScreen(state)
+                    2 -> AheadScreen(state)
+                    3 -> SummaryScreen(state)
+                    else -> TracksScreen(state)
+                }
+            }
+        }
+    }
+}

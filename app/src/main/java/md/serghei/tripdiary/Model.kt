@@ -1,0 +1,108 @@
+package md.serghei.tripdiary
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** Kinds of diary entries and map markers. */
+enum class EntryType(
+    val label: String,
+    val emoji: String,
+    val color: Int,
+    val subtypes: List<String> = emptyList(),
+) {
+    FOOD("Еда", "🍞", 0xFFEF6C00.toInt()),
+    WATER("Вода", "💧", 0xFF0288D1.toInt()),
+    NOTE("Заметка / фото", "📷", 0xFF6A1B9A.toInt()),
+    SPRING("Родник", "🚰", 0xFF00838F.toInt(),
+        listOf("Родник", "Колонка", "Колодец", "Кран на кладбище/церкви")),
+    CAMP("Ночлег", "⛺", 0xFF2E7D32.toInt(),
+        listOf("Дикая палатка", "Кемпинг", "Гостевой дом", "Отель", "Под крышей / у людей")),
+    SHOP("Магазин / кафе", "🛒", 0xFF5D4037.toInt(),
+        listOf("Магазин", "Кафе / ресторан", "Рынок", "Заправка")),
+    DANGER("Опасность", "⚠️", 0xFFC62828.toInt(),
+        listOf("Собаки", "Трафик", "Плохая дорога", "Крутой спуск", "Брод / вода", "Другое")),
+    SURFACE("Смена покрытия", "🛣", 0xFF455A64.toInt(),
+        listOf("Асфальт", "Плохой асфальт", "Гравий", "Грунт", "Лесная тропа", "Брусчатка", "Песок / грязь")),
+    STAGE("Начало этапа", "🏁", 0xFF283593.toInt()),
+    POI("Точка", "📍", 0xFF616161.toInt());
+
+    companion object {
+        fun of(name: String?): EntryType = entries.firstOrNull { it.name == name } ?: POI
+        /** Types that make sense as "something ahead on the route". */
+        val routeTypes = setOf(SPRING, CAMP, SHOP, DANGER, SURFACE, POI, WATER)
+    }
+}
+
+data class Entry(
+    val id: Long = 0,
+    val time: Long = System.currentTimeMillis(),
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val type: EntryType = EntryType.FOOD,
+    val sub: String = "",
+    val title: String = "",
+    val kcal: Int? = null,
+    val waterMl: Int? = null,
+    val place: String = "",
+    val note: String = "",
+    val photos: List<String> = emptyList(),
+    /** Waypoints that came from an imported GPX file, not from the diary. */
+    val imported: Boolean = false,
+    val trackId: Long? = null,
+) {
+    val hasLocation get() = lat != null && lon != null
+
+    fun displayTitle(): String = when {
+        title.isNotBlank() -> title
+        sub.isNotBlank() -> sub
+        else -> type.label
+    }
+}
+
+enum class TrackKind(val label: String) { DONE("Пройденный"), PLAN("План маршрута") }
+
+data class Track(
+    val id: Long,
+    val name: String,
+    val kind: TrackKind,
+    val visible: Boolean,
+    val created: Long,
+    val pointCount: Int,
+    val lengthM: Double,
+)
+
+/** Track geometry kept in parallel arrays. time = 0 when the GPX had no time. */
+class TrackPoints(
+    val lat: DoubleArray,
+    val lon: DoubleArray,
+    val ele: DoubleArray,
+    val time: LongArray,
+    val seg: IntArray,
+) {
+    val size get() = lat.size
+    val hasTime get() = size > 1 && time[0] > 0 && time[size - 1] > 0
+}
+
+object Fmt {
+    val zone: ZoneId get() = ZoneId.systemDefault()
+    private val timeF = DateTimeFormatter.ofPattern("HH:mm")
+    private val dateF = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
+    private val dateTimeF = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm")
+
+    fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+    fun time(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(timeF)
+    fun date(d: LocalDate): String = d.format(dateF)
+    fun dateTime(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(dateTimeF)
+
+    fun km(m: Double): String = when {
+        m < 1000 -> "${m.toInt()} м"
+        m < 10000 -> String.format("%.1f км", m / 1000)
+        else -> "${(m / 1000).toInt()} км"
+    }
+
+    fun liters(ml: Int): String = String.format("%.1f л", ml / 1000.0)
+
+    fun duration(sec: Long): String = "%d:%02d".format(sec / 3600, (sec % 3600) / 60)
+}

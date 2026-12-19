@@ -1,0 +1,265 @@
+package md.serghei.tripdiary
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.OutputStreamWriter
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+@Composable
+fun TracksScreen(state: AppState) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf<String?>(null) }
+    var toDelete by remember { mutableStateOf<Track?>(null) }
+
+    fun run(label: String, block: suspend () -> String) {
+        busy = label
+        scope.launch {
+            val msg = runCatching { block() }.getOrElse { "Ошибка: ${it.message}" }
+            busy = null
+            state.message = msg
+        }
+    }
+
+    val gpxPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        run("Импорт GPX…") {
+            var n = 0
+            for (u in uris) {
+                val name = displayName(ctx, u)?.substringBeforeLast('.') ?: "Трек"
+                val r = withContext(Dispatchers.IO) {
+                    ctx.contentResolver.openInputStream(u)!!.use { Gpx.parse(it) }
+                }
+                if (r.points.size == 0 && r.waypoints.isEmpty()) continue
+                state.importGpx(r, name)
+                n++
+            }
+            if (n == 0) "В файле не нашлось ни трека, ни точек" else "Импортировано файлов: $n"
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        run("Импорт фото…") {
+            val done = state.donePoints()
+            var onTrack = 0; var byGps = 0; var none = 0
+            for (u in uris) {
+                val ph = Photos.import(ctx, u) ?: continue
+                var lat = ph.lat; var lon = ph.lon
+                if (lat != null) byGps++
+                else {
+                    val p = ph.timeMs?.let { Geo.positionAt(done, it) }
+                    if (p != null) { lat = p.first; lon = p.second; onTrack++ } else none++
+                }
+                state.save(
+                    Entry(
+                        type = EntryType.NOTE, time = ph.timeMs ?: System.currentTimeMillis(),
+                        lat = lat, lon = lon, photos = listOf(ph.path),
+                    )
+                )
+            }
+            "Фото: $byGps по GPS из снимка, $onTrack привязано к треку по времени, $none без места"
+        }
+    }
+
+    val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri != null) run("Экспорт…") {
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openOutputStream(uri)!!.use { writeCsv(state.entries.filter { !it.imported }, it) }
+            }
+            "Дневник сохранён в CSV"
+        }
+    }
+    val gpxSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gpx+xml")) { uri ->
+        if (uri != null) run("Экспорт…") {
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openOutputStream(uri)!!.use { os ->
+                    OutputStreamWriter(os, Charsets.UTF_8).use { w ->
+                        Gpx.writeWaypoints(state.entries.filter { !it.imported && it.type != EntryType.FOOD && it.type != EntryType.WATER }, w)
+                    }
+                }
+            }
+            "Метки сохранены в GPX — их можно открыть в OsmAnd"
+        }
+    }
+    val zipSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) run("Резервная копия…") {
+            withContext(Dispatchers.IO) {
+                ctx.contentResolver.openOutputStream(uri)!!.use { os -> writeBackup(ctx, state, os) }
+            }
+            "Резервная копия сохранена"
+        }
+    }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        busy?.let { Text("⏳ $it", fontWeight = FontWeight.Bold) }
+
+        Text("Треки и маршруты", style = MaterialTheme.typography.titleMedium)
+        Text(
+            "В OsmAnd открой трек и нажми «Поделиться» → «Велодневник», или сохрани GPX в файл и нажми кнопку ниже. " +
+                "Трек со временем считается пройденным (красится по скорости), без времени — планом.",
+            fontSize = 13.sp,
+        )
+        Button(onClick = { gpxPicker.launch(arrayOf("*/*")) }, enabled = busy == null) { Text("Импорт GPX") }
+
+        if (state.tracks.isEmpty()) Text("Треков пока нет.")
+        state.tracks.forEach { t ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = t.visible, onCheckedChange = { v -> scope.launch { state.updateTrack(t.id, visible = v) } })
+                        Column(Modifier.weight(1f)) {
+                            Text(t.name, fontWeight = FontWeight.Medium)
+                            val wpts = state.entries.count { it.imported && it.trackId == t.id }
+                            Text("${Fmt.km(t.lengthM)} · ${t.pointCount} точек" + (if (wpts > 0) " · $wpts меток" else ""), fontSize = 13.sp)
+                        }
+                        TextButton(onClick = { toDelete = t }) { Text("Удалить") }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        TrackKind.entries.forEach { k ->
+                            FilterChip(selected = t.kind == k, onClick = { scope.launch { state.updateTrack(t.id, kind = k) } }, label = { Text(k.label) })
+                        }
+                    }
+                }
+            }
+        }
+
+        Text("Фото", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            "Выбери фото из галереи — приложение поставит их на карту: по GPS из снимка, а если его нет — " +
+                "по времени съёмки на пройденный трек (нужен импортированный трек со временем).",
+            fontSize = 13.sp,
+        )
+        OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
+
+        Text("Экспорт и резервная копия", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        OutlinedButton(onClick = { csvSaver.launch("velodnevnik.csv") }, enabled = busy == null) { Text("Дневник в CSV (для Excel)") }
+        OutlinedButton(onClick = { gpxSaver.launch("metki.gpx") }, enabled = busy == null) { Text("Метки в GPX (для OsmAnd)") }
+        OutlinedButton(onClick = { zipSaver.launch("velodnevnik-backup.zip") }, enabled = busy == null) { Text("Резервная копия (ZIP с фото)") }
+        Text(
+            "Карта берётся из OpenStreetMap и кэшируется: просмотри район маршрута дома через Wi-Fi " +
+                "на нужных масштабах, и он будет виден без интернета.",
+            fontSize = 13.sp,
+        )
+    }
+
+    toDelete?.let { t ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            title = { Text("Удалить «${t.name}»?") },
+            text = { Text("Удалится трек и метки, пришедшие из этого GPX. Записи дневника останутся.") },
+            confirmButton = { TextButton(onClick = { toDelete = null; scope.launch { state.deleteTrack(t.id) } }) { Text("Удалить") } },
+            dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Отмена") } },
+        )
+    }
+}
+
+private fun displayName(ctx: Context, uri: Uri): String? =
+    runCatching {
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    }.getOrNull()
+
+private fun csvCell(s: String) = "\"" + s.replace("\"", "\"\"") + "\""
+
+private fun writeCsv(entries: List<Entry>, os: java.io.OutputStream) {
+    val w = OutputStreamWriter(os, Charsets.UTF_8)
+    w.write("\uFEFF") // so Excel reads Cyrillic correctly
+    w.write("Дата;Время;Тип;Вид;Что;Ккал;Вода мл;Где;Заметка;Широта;Долгота;Фото\n")
+    for (e in entries.sortedBy { it.time }) {
+        w.write(
+            listOf(
+                Fmt.day(e.time).toString(), Fmt.time(e.time), e.type.label, e.sub, e.title,
+                e.kcal?.toString() ?: "", e.waterMl?.toString() ?: "", e.place, e.note,
+                e.lat?.toString() ?: "", e.lon?.toString() ?: "", e.photos.size.toString(),
+            ).joinToString(";") { csvCell(it) } + "\n"
+        )
+    }
+    w.flush()
+}
+
+private suspend fun writeBackup(ctx: Context, state: AppState, os: java.io.OutputStream) {
+    val zip = ZipOutputStream(os)
+    zip.putNextEntry(ZipEntry("velodnevnik.csv"))
+    writeCsv(state.entries.filter { !it.imported }, NonClosing(zip))
+    zip.closeEntry()
+    zip.putNextEntry(ZipEntry("metki.gpx"))
+    OutputStreamWriter(NonClosing(zip), Charsets.UTF_8).let { w ->
+        Gpx.writeWaypoints(state.entries.filter { !it.imported }, w); w.flush()
+    }
+    zip.closeEntry()
+    // The database itself, so everything can be restored later
+    val dbFile = ctx.getDatabasePath("diary.db")
+    state.db.writableDatabase.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { it.moveToFirst() }
+    if (dbFile.exists()) {
+        zip.putNextEntry(ZipEntry("diary.db"))
+        dbFile.inputStream().use { it.copyTo(zip) }
+        zip.closeEntry()
+    }
+    for (t in state.tracks) {
+        val p = state.points(t.id)
+        zip.putNextEntry(ZipEntry("tracks/${t.id}_${t.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_")}.gpx"))
+        val w = OutputStreamWriter(NonClosing(zip), Charsets.UTF_8)
+        w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Velodnevnik\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>")
+        w.write(t.name.replace("&", "&amp;").replace("<", "&lt;"))
+        w.write("</name><trkseg>\n")
+        for (i in 0 until p.size) {
+            if (i > 0 && p.seg[i] != p.seg[i - 1]) w.write("</trkseg><trkseg>\n")
+            w.write("<trkpt lat=\"${p.lat[i]}\" lon=\"${p.lon[i]}\"><ele>${p.ele[i]}</ele>")
+            if (p.time[i] > 0) w.write("<time>${java.time.Instant.ofEpochMilli(p.time[i])}</time>")
+            w.write("</trkpt>\n")
+        }
+        w.write("</trkseg></trk>\n</gpx>\n")
+        w.flush()
+        zip.closeEntry()
+    }
+    for (f in Photos.dir(ctx).listFiles().orEmpty()) {
+        zip.putNextEntry(ZipEntry("photos/" + f.name))
+        f.inputStream().use { it.copyTo(zip) }
+        zip.closeEntry()
+    }
+    zip.finish()
+}
+
+/** Lets writers flush into a zip entry without closing the whole zip. */
+private class NonClosing(private val out: java.io.OutputStream) : java.io.FilterOutputStream(out) {
+    override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
+    override fun close() = flush()
+}

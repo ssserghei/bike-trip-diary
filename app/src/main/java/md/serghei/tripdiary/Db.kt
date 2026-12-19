@@ -1,0 +1,194 @@
+package md.serghei.tripdiary
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 1) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE entries(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                time INTEGER NOT NULL,
+                lat REAL, lon REAL,
+                type TEXT NOT NULL,
+                sub TEXT NOT NULL DEFAULT '',
+                title TEXT NOT NULL DEFAULT '',
+                kcal INTEGER, water INTEGER,
+                place TEXT NOT NULL DEFAULT '',
+                note TEXT NOT NULL DEFAULT '',
+                photos TEXT NOT NULL DEFAULT '',
+                imported INTEGER NOT NULL DEFAULT 0,
+                track_id INTEGER)"""
+        )
+        db.execSQL(
+            """CREATE TABLE tracks(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                visible INTEGER NOT NULL DEFAULT 1,
+                created INTEGER NOT NULL,
+                point_count INTEGER NOT NULL,
+                length_m REAL NOT NULL)"""
+        )
+        db.execSQL(
+            """CREATE TABLE points(
+                track_id INTEGER NOT NULL,
+                seq INTEGER NOT NULL,
+                seg INTEGER NOT NULL,
+                lat REAL NOT NULL, lon REAL NOT NULL,
+                ele REAL NOT NULL, time INTEGER NOT NULL)"""
+        )
+        db.execSQL("CREATE INDEX points_track ON points(track_id, seq)")
+        db.execSQL("CREATE INDEX entries_time ON entries(time)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+
+    // ---------- entries ----------
+
+    fun entries(): List<Entry> =
+        readableDatabase.rawQuery("SELECT * FROM entries ORDER BY time", null).use { c ->
+            val out = ArrayList<Entry>(c.count)
+            while (c.moveToNext()) out += c.toEntry()
+            out
+        }
+
+    fun save(e: Entry): Long {
+        val v = ContentValues().apply {
+            put("time", e.time)
+            if (e.lat != null && e.lon != null) { put("lat", e.lat); put("lon", e.lon) }
+            else { putNull("lat"); putNull("lon") }
+            put("type", e.type.name)
+            put("sub", e.sub)
+            put("title", e.title)
+            if (e.kcal != null) put("kcal", e.kcal) else putNull("kcal")
+            if (e.waterMl != null) put("water", e.waterMl) else putNull("water")
+            put("place", e.place)
+            put("note", e.note)
+            put("photos", e.photos.joinToString("\n"))
+            put("imported", if (e.imported) 1 else 0)
+            if (e.trackId != null) put("track_id", e.trackId) else putNull("track_id")
+        }
+        val db = writableDatabase
+        return if (e.id == 0L) db.insert("entries", null, v)
+        else { db.update("entries", v, "id=?", arrayOf(e.id.toString())); e.id }
+    }
+
+    fun deleteEntry(id: Long) {
+        writableDatabase.delete("entries", "id=?", arrayOf(id.toString()))
+    }
+
+    private fun Cursor.toEntry(): Entry {
+        fun col(n: String) = getColumnIndexOrThrow(n)
+        fun dbl(n: String) = if (isNull(col(n))) null else getDouble(col(n))
+        fun int(n: String) = if (isNull(col(n))) null else getInt(col(n))
+        val photos = getString(col("photos"))
+        return Entry(
+            id = getLong(col("id")),
+            time = getLong(col("time")),
+            lat = dbl("lat"), lon = dbl("lon"),
+            type = EntryType.of(getString(col("type"))),
+            sub = getString(col("sub")),
+            title = getString(col("title")),
+            kcal = int("kcal"), waterMl = int("water"),
+            place = getString(col("place")),
+            note = getString(col("note")),
+            photos = if (photos.isBlank()) emptyList() else photos.split("\n"),
+            imported = getInt(col("imported")) != 0,
+            trackId = if (isNull(col("track_id"))) null else getLong(col("track_id")),
+        )
+    }
+
+    // ---------- tracks ----------
+
+    fun tracks(): List<Track> =
+        readableDatabase.rawQuery("SELECT * FROM tracks ORDER BY created", null).use { c ->
+            val out = ArrayList<Track>()
+            while (c.moveToNext()) {
+                out += Track(
+                    id = c.getLong(c.getColumnIndexOrThrow("id")),
+                    name = c.getString(c.getColumnIndexOrThrow("name")),
+                    kind = runCatching { TrackKind.valueOf(c.getString(c.getColumnIndexOrThrow("kind"))) }
+                        .getOrDefault(TrackKind.DONE),
+                    visible = c.getInt(c.getColumnIndexOrThrow("visible")) != 0,
+                    created = c.getLong(c.getColumnIndexOrThrow("created")),
+                    pointCount = c.getInt(c.getColumnIndexOrThrow("point_count")),
+                    lengthM = c.getDouble(c.getColumnIndexOrThrow("length_m")),
+                )
+            }
+            out
+        }
+
+    fun points(trackId: Long): TrackPoints =
+        readableDatabase.rawQuery(
+            "SELECT lat, lon, ele, time, seg FROM points WHERE track_id=? ORDER BY seq",
+            arrayOf(trackId.toString())
+        ).use { c ->
+            val n = c.count
+            val p = TrackPoints(DoubleArray(n), DoubleArray(n), DoubleArray(n), LongArray(n), IntArray(n))
+            var i = 0
+            while (c.moveToNext()) {
+                p.lat[i] = c.getDouble(0); p.lon[i] = c.getDouble(1); p.ele[i] = c.getDouble(2)
+                p.time[i] = c.getLong(3); p.seg[i] = c.getInt(4)
+                i++
+            }
+            p
+        }
+
+    fun insertTrack(gpx: Gpx.Result, name: String, kind: TrackKind): Long {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val pts = gpx.points
+            val tv = ContentValues().apply {
+                put("name", name)
+                put("kind", kind.name)
+                put("visible", 1)
+                put("created", System.currentTimeMillis())
+                put("point_count", pts.size)
+                put("length_m", Geo.length(pts))
+            }
+            val id = db.insert("tracks", null, tv)
+            val st = db.compileStatement(
+                "INSERT INTO points(track_id, seq, seg, lat, lon, ele, time) VALUES (?,?,?,?,?,?,?)"
+            )
+            for (i in 0 until pts.size) {
+                st.clearBindings()
+                st.bindLong(1, id); st.bindLong(2, i.toLong()); st.bindLong(3, pts.seg[i].toLong())
+                st.bindDouble(4, pts.lat[i]); st.bindDouble(5, pts.lon[i])
+                st.bindDouble(6, pts.ele[i]); st.bindLong(7, pts.time[i])
+                st.executeInsert()
+            }
+            for (w in gpx.waypoints) save(w.copy(trackId = id))
+            db.setTransactionSuccessful()
+            return id
+        } finally {
+            db.endTransaction()
+        }
+    }
+
+    fun updateTrack(id: Long, kind: TrackKind? = null, visible: Boolean? = null) {
+        val v = ContentValues()
+        kind?.let { v.put("kind", it.name) }
+        visible?.let { v.put("visible", if (it) 1 else 0) }
+        if (v.size() > 0) writableDatabase.update("tracks", v, "id=?", arrayOf(id.toString()))
+    }
+
+    fun deleteTrack(id: Long) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val a = arrayOf(id.toString())
+            db.delete("points", "track_id=?", a)
+            db.delete("entries", "track_id=? AND imported=1", a)
+            db.delete("tracks", "id=?", a)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
+}

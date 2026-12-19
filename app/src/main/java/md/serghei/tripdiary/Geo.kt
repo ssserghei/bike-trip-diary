@@ -1,0 +1,185 @@
+package md.serghei.tripdiary
+
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+object Geo {
+    private const val R = 6371000.0
+
+    fun dist(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * R * atan2(sqrt(a), sqrt(1 - a))
+    }
+
+    fun length(p: TrackPoints): Double {
+        var s = 0.0
+        for (i in 1 until p.size) if (p.seg[i] == p.seg[i - 1]) s += dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i])
+        return s
+    }
+
+    // ---------- speed colouring ----------
+
+    class SpeedBand(val maxKmh: Double, val color: Int, val label: String)
+
+    val speedBands = listOf(
+        SpeedBand(6.0, 0xFFD32F2F.toInt(), "< 6"),
+        SpeedBand(10.0, 0xFFF57C00.toInt(), "6–10"),
+        SpeedBand(14.0, 0xFFFBC02D.toInt(), "10–14"),
+        SpeedBand(18.0, 0xFF7CB342.toInt(), "14–18"),
+        SpeedBand(24.0, 0xFF2E7D32.toInt(), "18–24"),
+        SpeedBand(Double.MAX_VALUE, 0xFF1565C0.toInt(), "> 24"),
+    )
+    const val PAUSE_COLOR = 0x88757575.toInt()
+    const val PLAN_COLOR = 0xCC7B1FA2.toInt()
+    const val NO_TIME_COLOR = 0xFF1565C0.toInt()
+
+    /** A run of consecutive points drawn in one colour. */
+    class Run(val color: Int, val from: Int, val to: Int)
+
+    /**
+     * Splits a recorded track into runs coloured by speed. Speed is averaged over
+     * ~30 s so that GPS jitter does not paint every metre a different colour.
+     */
+    fun speedRuns(p: TrackPoints): List<Run> {
+        val n = p.size
+        if (n < 2) return emptyList()
+        if (!p.hasTime) return splitBySeg(p, NO_TIME_COLOR)
+        val cum = DoubleArray(n)
+        for (i in 1 until n) {
+            cum[i] = cum[i - 1] + if (p.seg[i] == p.seg[i - 1]) dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i]) else 0.0
+        }
+        val colors = IntArray(n) // colour of segment (i-1 -> i), index 0 unused
+        var j = 0
+        for (i in 1 until n) {
+            if (p.seg[i] != p.seg[i - 1]) { colors[i] = -1; continue }
+            val dt = (p.time[i] - p.time[i - 1]) / 1000.0
+            if (dt > 300) { colors[i] = PAUSE_COLOR; continue }
+            while (j < i - 1 && (p.time[i] - p.time[j + 1]) / 1000.0 >= 30.0 && p.seg[j + 1] == p.seg[i]) j++
+            if (p.seg[j] != p.seg[i]) j = i - 1
+            val wdt = (p.time[i] - p.time[j]) / 1000.0
+            val kmh = if (wdt > 0) (cum[i] - cum[j]) / wdt * 3.6 else 0.0
+            colors[i] = speedBands.first { kmh < it.maxKmh }.color
+        }
+        val runs = ArrayList<Run>()
+        var start = 0
+        for (i in 2..n) {
+            if (i == n || colors[i] != colors[start + 1]) {
+                val c = colors[start + 1]
+                if (c != -1) runs += Run(c, start, i - 1)
+                start = i - 1
+            }
+        }
+        return runs
+    }
+
+    fun splitBySeg(p: TrackPoints, color: Int): List<Run> {
+        val runs = ArrayList<Run>()
+        var start = 0
+        for (i in 1..p.size) {
+            if (i == p.size || p.seg[i] != p.seg[i - 1]) {
+                if (i - 1 > start) runs += Run(color, start, i - 1)
+                start = i
+            }
+        }
+        return runs
+    }
+
+    // ---------- position along a route ----------
+
+    class RouteIndex(val p: TrackPoints) {
+        private val lat0 = p.lat.average()
+        private val kx = 111320.0 * cos(Math.toRadians(lat0))
+        private val ky = 110540.0
+        val x = DoubleArray(p.size) { p.lon[it] * kx }
+        val y = DoubleArray(p.size) { p.lat[it] * ky }
+        val cum = DoubleArray(p.size).also { c ->
+            for (i in 1 until p.size) c[i] = c[i - 1] + dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i])
+        }
+        val total get() = if (cum.isEmpty()) 0.0 else cum.last()
+
+        /** along = metres from route start, offset = metres off the route, left = on the left side. */
+        class Proj(val along: Double, val offset: Double, val left: Boolean)
+
+        fun project(lat: Double, lon: Double): Proj? {
+            if (p.size < 2) return null
+            val px = lon * kx; val py = lat * ky
+            var best = Double.MAX_VALUE; var bestAlong = 0.0; var bestCross = 0.0
+            for (i in 1 until p.size) {
+                val ax = x[i - 1]; val ay = y[i - 1]
+                val dx = x[i] - ax; val dy = y[i] - ay
+                val len2 = dx * dx + dy * dy
+                val t = if (len2 > 0) (((px - ax) * dx + (py - ay) * dy) / len2).coerceIn(0.0, 1.0) else 0.0
+                val qx = ax + t * dx; val qy = ay + t * dy
+                val d = hypot(px - qx, py - qy)
+                if (d < best) {
+                    best = d
+                    bestAlong = cum[i - 1] + t * (cum[i] - cum[i - 1])
+                    bestCross = dx * (py - ay) - dy * (px - ax)
+                }
+            }
+            return Proj(bestAlong, best, bestCross > 0)
+        }
+    }
+
+    // ---------- statistics ----------
+
+    class Stats(var distM: Double = 0.0, var movingSec: Long = 0, var ascentM: Double = 0.0)
+
+    /** Distance, moving time and ascent of recorded tracks between two moments. */
+    fun stats(tracks: List<TrackPoints>, fromMs: Long, toMs: Long): Stats {
+        val s = Stats()
+        for (p in tracks) {
+            if (!p.hasTime) continue
+            var lastEle = Double.NaN
+            for (i in 1 until p.size) {
+                val t = p.time[i]
+                if (t < fromMs || t >= toMs || p.time[i - 1] < fromMs) { lastEle = Double.NaN; continue }
+                if (p.seg[i] != p.seg[i - 1]) { lastEle = Double.NaN; continue }
+                val d = dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i])
+                val dt = (t - p.time[i - 1]) / 1000
+                s.distM += d
+                if (dt in 1..300 && d / dt * 3.6 > 2.5) s.movingSec += dt
+                // Ascent with 5 m hysteresis against elevation noise
+                if (lastEle.isNaN()) lastEle = p.ele[i - 1]
+                val diff = p.ele[i] - lastEle
+                if (abs(diff) >= 5) {
+                    if (diff > 0) s.ascentM += diff
+                    lastEle = p.ele[i]
+                }
+            }
+        }
+        return s
+    }
+
+    /** Position on recorded tracks at a moment, interpolated; null if no point within 15 min. */
+    fun positionAt(tracks: List<TrackPoints>, ms: Long): Pair<Double, Double>? {
+        var best: Pair<Double, Double>? = null
+        var bestDt = 15 * 60 * 1000L
+        for (p in tracks) {
+            if (!p.hasTime) continue
+            // binary search for first point with time >= ms
+            var lo = 0; var hi = p.size
+            while (lo < hi) { val mid = (lo + hi) / 2; if (p.time[mid] < ms) lo = mid + 1 else hi = mid }
+            if (lo in 1 until p.size && p.seg[lo] == p.seg[lo - 1] && p.time[lo] - p.time[lo - 1] <= bestDt * 2) {
+                val a = lo - 1; val b = lo
+                val span = (p.time[b] - p.time[a]).toDouble()
+                val f = if (span > 0) (ms - p.time[a]) / span else 0.0
+                return Pair(p.lat[a] + f * (p.lat[b] - p.lat[a]), p.lon[a] + f * (p.lon[b] - p.lon[a]))
+            }
+            for (k in listOf(lo - 1, lo)) {
+                if (k in 0 until p.size) {
+                    val dt = abs(p.time[k] - ms)
+                    if (dt <= bestDt) { bestDt = dt; best = Pair(p.lat[k], p.lon[k]) }
+                }
+            }
+        }
+        return best
+    }
+}
