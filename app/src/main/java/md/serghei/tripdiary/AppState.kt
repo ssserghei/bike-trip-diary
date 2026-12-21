@@ -179,6 +179,12 @@ class AppState(context: Context) {
         reload()
     }
 
+    /** Picked on the way and eaten at once, past the bag: a free food entry with rough calories. */
+    suspend fun eatFound(name: String, kcal: Int?) {
+        val (lat, lon) = here()
+        save(Entry(type = EntryType.FOOD, sub = Forage.MARK, title = name, kcal = kcal, place = Forage.PLACE, lat = lat, lon = lon))
+    }
+
     /** Taken out and used: food and drinks also go to the diary with their calories and volume. */
     suspend fun take(i: Item, qty: Double) {
         val (lat, lon) = here()

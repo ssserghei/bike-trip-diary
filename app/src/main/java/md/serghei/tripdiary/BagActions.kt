@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -74,6 +75,9 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
     var place by remember { mutableStateOf("") }
     var why by remember { mutableStateOf("") }
     var mate by remember { mutableStateOf(Party.mates.firstOrNull()) }
+    // Where an added thing comes from: 0 bought, 1 from home, 2 found / picked / treated
+    var source by remember { mutableStateOf(1) }
+    var eatNow by remember { mutableStateOf(false) }
     val q = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
     val title = when (mode) {
         BagMode.ADD -> "🛒 Пополнить: ${item.name}"
@@ -105,16 +109,28 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                     Text("≈ ${(item.kcalPer * q).toInt()} ккал — запишу в дневник", fontSize = 13.sp)
                 }
                 if (mode == BagMode.ADD) {
-                    OutlinedTextField(
-                        value = price, onValueChange = { v -> price = v.filter { it.isDigit() || it == '.' || it == ',' } },
-                        label = { Text("Цена, если купил (пусто — взял из дома)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Money.currencies.forEach { c -> FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c) }) }
+                    Text("Откуда:", fontSize = 13.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("🛒 Купил", "🏠 Из дома", "🥒 Нашёл / угостили").forEachIndexed { i, l ->
+                            FilterChip(selected = source == i, onClick = { source = i }, label = { Text(l) })
+                        }
                     }
-                    if (price.isNotBlank()) {
+                    if (source == 0) {
+                        OutlinedTextField(
+                            value = price, onValueChange = { v -> price = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                            label = { Text("Цена") }, singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Money.currencies.forEach { c -> FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c) }) }
+                        }
                         OutlinedTextField(value = place, onValueChange = { place = it }, label = { Text("Где купил") }, singleLine = true)
+                    }
+                    if (item.cat.consumable) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = eatNow, onCheckedChange = { eatNow = it })
+                            Text("😋 ${takeVerb(item.cat)} сразу — в рюкзак не кладу", fontSize = 14.sp)
+                        }
                     }
                 }
                 if (mode == BagMode.GIVE) {
@@ -141,10 +157,18 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                     val nice = "${Money.fmt(Math.round(n * 100) / 100.0)} ${item.unit}"
                     when (mode) {
                         BagMode.ADD -> {
-                            val p = price.replace(',', '.').toDoubleOrNull()
-                            state.putIn(item, n, p, currency, place.trim())
-                            state.message = "🎒 ${if (p != null) "Купил" else "Положил"}: ${item.name} +$nice"
-                            Sfx.play(Sfx.Kind.ADD)
+                            val p = if (source == 0) price.replace(',', '.').toDoubleOrNull() else null
+                            val from = when (source) { 0 -> place.trim(); 2 -> Forage.PLACE; else -> "" }
+                            state.putIn(item, n, p, currency, from)
+                            val how = when (source) { 0 -> "Купил"; 2 -> "Нашёл"; else -> "Положил" }
+                            if (eatNow && item.cat.consumable) {
+                                state.take(item, n)
+                                state.message = "😋 $how и ${takeVerb(item.cat).lowercase()} сразу: ${item.name} $nice"
+                                Sfx.play(Sfx.Kind.EAT)
+                            } else {
+                                state.message = "🎒 $how: ${item.name} +$nice"
+                                Sfx.play(Sfx.Kind.ADD)
+                            }
                         }
                         BagMode.TAKE -> {
                             state.take(item, n)
@@ -202,6 +226,25 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
                 },
                 fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 10.dp),
             )
+            if (mode == BagMode.ADD) {
+                // Picked on the way and eaten at once: one tap, nothing goes through the bag
+                val scope = rememberCoroutineScope()
+                Text("🥒 Нашёл по пути и сразу съел (один тап):", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Forage.table.forEach { (name, emoji, kcal) ->
+                        AssistChip(onClick = {
+                            scope.launch {
+                                state.eatFound(name.substringBefore(" ("), kcal)
+                                state.message = "$emoji $name — съел на ходу, ~$kcal ккал"
+                                Sfx.play(Sfx.Kind.EAT)
+                                onClose()
+                            }
+                        }, label = { Text("$emoji ${name.substringBefore(" (")}") })
+                    }
+                }
+                Text("Или выбери вещь ниже — там есть «Нашёл / угостили» и «съел сразу».", fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
+            }
             if (list.isEmpty()) {
                 Text(if (mode == BagMode.ADD) "Вещей пока нет." else "В рюкзаке пусто. Сначала пополни.")
             }

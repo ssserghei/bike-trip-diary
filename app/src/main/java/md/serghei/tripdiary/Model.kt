@@ -36,7 +36,6 @@ enum class EntryType(
         listOf("Асфальт", "Плохой асфальт", "Гравий", "Грунт", "Лесная тропа", "Брусчатка", "Песок / грязь")),
     REST("Отдых", "😴", 0xFF5E35B1.toInt(),
         listOf("Привал", "Перекус-стоп", "Дневной сон", "Сон")),
-    FORAGE("Нашёл и съел", "🥒", 0xFF7CB342.toInt(), Forage.names),
     STAGE("Начало этапа", "🏁", 0xFF283593.toInt()),
     POI("Точка", "📍", 0xFF616161.toInt());
 
@@ -220,6 +219,7 @@ object Forage {
     val names = table.map { it.first }
     fun kcal(name: String) = table.firstOrNull { it.first == name }?.third
     const val MARK = "Находка"
+    const val PLACE = "нашёл по пути"
 }
 
 val subEmoji = Forage.table.associate { it.first to it.second } + mapOf(

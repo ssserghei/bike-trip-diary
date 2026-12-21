@@ -51,7 +51,6 @@ private val tiles = listOf(
     Tile.Kinds(EntryType.SURFACE),
     Tile.Kinds(EntryType.DANGER),
     Tile.Kinds(EntryType.REST),
-    Tile.Kinds(EntryType.FORAGE),
     Tile.Bag,
     Tile.Photo,
     Tile.Note,
@@ -90,15 +89,6 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
             Recorder.prefs(ctx).edit().putString("surface", sub).apply()
         }
         scope.launch {
-            if (type == EntryType.FORAGE) {
-                // Eaten on the spot, past the backpack: an ordinary food entry, free, with rough calories
-                val kcal = Forage.kcal(sub)
-                state.save(Entry(type = EntryType.FOOD, sub = Forage.MARK, title = sub.substringBefore(" ("), kcal = kcal,
-                    place = "нашёл по пути", lat = lat, lon = lon))
-                state.message = "${subEmoji[sub] ?: "🥒"} $sub — съел на ходу, ~$kcal ккал" + (if (lat == null) " (без места: нет GPS)" else "")
-                Sfx.play(Sfx.Kind.EAT)
-                return@launch
-            }
             state.save(Entry(type = type, sub = sub, title = sub, lat = lat, lon = lon,
                 qty = if (type == EntryType.SUPPLY) 1.0 else null))
             state.message = "${subEmoji[sub] ?: type.emoji} $sub — отмечено" + (if (lat == null) " (без места: нет GPS)" else "")
@@ -159,11 +149,9 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
                         val selected = type == EntryType.SURFACE && Recorder.surface == s
                         BigTile(subEmoji[s] ?: type.emoji, s, Color(type.color), highlight = selected) { quickSave(type, s) }
                     }
-                    BigTile("✏️", if (type == EntryType.FORAGE) "Другое…" else "Подробнее…", Color(0xFF757575)) {
+                    BigTile("✏️", "Подробнее…", Color(0xFF757575)) {
                         val (lat, lon) = here()
-                        onDismiss()
-                        state.editing = if (type == EntryType.FORAGE) Entry(type = EntryType.FOOD, sub = Forage.MARK, place = "нашёл по пути", lat = lat, lon = lon)
-                            else Entry(type = type, lat = lat, lon = lon)
+                        onDismiss(); state.editing = Entry(type = type, lat = lat, lon = lon)
                     }
                 }
             }
