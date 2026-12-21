@@ -36,6 +36,7 @@ enum class EntryType(
         listOf("Асфальт", "Плохой асфальт", "Гравий", "Грунт", "Лесная тропа", "Брусчатка", "Песок / грязь")),
     REST("Отдых", "😴", 0xFF5E35B1.toInt(),
         listOf("Привал", "Перекус-стоп", "Дневной сон", "Сон")),
+    FORAGE("Нашёл и съел", "🥒", 0xFF7CB342.toInt(), Forage.names),
     STAGE("Начало этапа", "🏁", 0xFF283593.toInt()),
     POI("Точка", "📍", 0xFF616161.toInt());
 
@@ -208,7 +209,20 @@ data class Move(
 )
 
 /** Pictures for the quick-report tiles. */
-val subEmoji = mapOf(
+/** Snacks found on the way and eaten at once: emoji and rough kcal of a usual portion. */
+object Forage {
+    val table: List<Triple<String, String, Int>> = listOf(
+        Triple("Огурец", "🥒", 15), Triple("Помидор", "🍅", 20), Triple("Яблоко", "🍎", 80), Triple("Груша", "🍐", 90),
+        Triple("Сливы (горсть)", "🫐", 60), Triple("Абрикосы", "🍑", 50), Triple("Вишня / черешня (горсть)", "🍒", 60),
+        Triple("Виноград (гроздь)", "🍇", 100), Triple("Ягоды (горсть)", "🍓", 40), Triple("Орехи (горсть)", "🌰", 180),
+        Triple("Арбуз / дыня (ломоть)", "🍉", 90), Triple("Кукуруза", "🌽", 120), Triple("Угостили", "🥧", 300),
+    )
+    val names = table.map { it.first }
+    fun kcal(name: String) = table.firstOrNull { it.first == name }?.third
+    const val MARK = "Находка"
+}
+
+val subEmoji = Forage.table.associate { it.first to it.second } + mapOf(
     "Дождь" to "🌧", "Ливень" to "⛈", "Гроза" to "🌩", "Сильный ветер" to "💨", "Встречный ветер" to "🌬",
     "Жара" to "🥵", "Холод" to "🥶", "Туман" to "🌫", "Снег" to "🌨", "Солнце" to "☀️",
     "Собаки" to "🐕", "Трафик" to "🚛", "Яма / плохая дорога" to "🕳", "Крутой спуск" to "⛰",

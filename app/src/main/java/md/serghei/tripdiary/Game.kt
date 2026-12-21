@@ -202,6 +202,8 @@ object Achievements {
         Ach("craft10", "🧙", "Зельевар", "10 крафтов") { d -> d.moves.count { it.kind == "craft" && it.delta > 0 } >= 10 },
         Ach("give5", "🎁", "Меценат", "5 передач спутникам") { d -> d.moves.count { it.kind == "give" } >= 5 },
         Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.cat.consumable } } },
+        Ach("forage", "🥒", "Подножный корм", "съел находку по пути") { d -> d.total?.entries?.any { it.sub == Forage.MARK } == true },
+        Ach("forage10", "🧺", "Собиратель", "10 находок по пути") { d -> (d.total?.entries?.count { it.sub == Forage.MARK } ?: 0) >= 10 },
         Ach("stage5", "🏁", "Пять этапов", "5 этапов") { d -> (d.total?.entries?.count { it.type == EntryType.STAGE } ?: 0) >= 5 },
     )
 
