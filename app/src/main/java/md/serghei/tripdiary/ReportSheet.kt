@@ -43,12 +43,14 @@ private sealed class Tile(val emoji: String, val label: String, val color: Int) 
     class Form(val type: EntryType) : Tile(type.emoji, type.label, type.color)
     object Photo : Tile("📷", "Фото", 0xFF6A1B9A.toInt())
     object Note : Tile("📝", "Заметка", 0xFF6A1B9A.toInt())
+    object Bag : Tile("🎒", "Из рюкзака", 0xFF5D4037.toInt())
 }
 
 private val tiles = listOf(
     Tile.Kinds(EntryType.WEATHER),
     Tile.Kinds(EntryType.SURFACE),
     Tile.Kinds(EntryType.DANGER),
+    Tile.Bag,
     Tile.Photo,
     Tile.Note,
     Tile.Kinds(EntryType.SPRING),
@@ -71,6 +73,7 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var open by remember { mutableStateOf<EntryType?>(null) }
+    var bag by remember { mutableStateOf(false) }
 
     fun here(): Pair<Double?, Double?> {
         val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 120_000 }
@@ -97,13 +100,34 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp),
         ) {
             val type = open
-            if (type == null) {
+            if (bag) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
+                    TextButton(onClick = { bag = false }) { Text("← Назад") }
+                    Text("🎒 Что взял?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                }
+                val stock = state.stock()
+                val list = state.items.filter { it.cat.consumable && (stock[it.id] ?: 0.0) > 0.0001 }
+                if (list.isEmpty()) Text("В рюкзаке нет еды и расходников. Добавь их на вкладке «Рюкзак».")
+                Grid {
+                    list.forEach { item ->
+                        val portion = when (item.unit) { "г" -> 100.0; "мл" -> 500.0; else -> 1.0 }
+                        BigTile(item.emoji, "${item.name}\n−${Money.fmt(portion)} ${item.unit}", Color(0xFF5D4037)) {
+                            scope.launch {
+                                state.take(item, minOf(portion, stock[item.id] ?: portion))
+                                state.message = "${item.emoji} ${item.name} — взял из рюкзака"
+                            }
+                            onDismiss()
+                        }
+                    }
+                }
+            } else if (type == null) {
                 Text("Что случилось?", fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 12.dp))
                 Grid {
                     tiles.forEach { t ->
                         BigTile(t.emoji, t.label, Color(t.color)) {
                             when (t) {
                                 is Tile.Kinds -> open = t.type
+                                Tile.Bag -> bag = true
                                 is Tile.Form -> { onDismiss(); state.editing = Entry(type = t.type) }
                                 Tile.Photo -> { onDismiss(); onPhoto() }
                                 Tile.Note -> {

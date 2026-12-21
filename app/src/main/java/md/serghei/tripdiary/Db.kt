@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 4) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 5) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -62,6 +62,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         db.execSQL("CREATE INDEX points_track ON points(track_id, seq)")
         createSensors(db)
         db.execSQL("CREATE INDEX entries_time ON entries(time)")
+        createInventory(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -71,7 +72,91 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         }
         if (oldVersion < 3) db.execSQL("ALTER TABLE entries ADD COLUMN qty REAL")
         if (oldVersion < 4) createSensors(db)
+        if (oldVersion < 5) createInventory(db)
     }
+
+    private fun createInventory(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE items(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL, cat TEXT NOT NULL, emoji TEXT NOT NULL,
+                unit TEXT NOT NULL, kcal_per REAL, weight_g REAL,
+                condition INTEGER NOT NULL DEFAULT 100,
+                note TEXT NOT NULL DEFAULT '', archived INTEGER NOT NULL DEFAULT 0)"""
+        )
+        db.execSQL(
+            """CREATE TABLE moves(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                item_id INTEGER NOT NULL, time INTEGER NOT NULL, delta REAL NOT NULL,
+                kind TEXT NOT NULL, lat REAL, lon REAL,
+                note TEXT NOT NULL DEFAULT '', entry_id INTEGER)"""
+        )
+        db.execSQL("CREATE INDEX moves_time ON moves(time)")
+    }
+
+    // ---------- inventory ----------
+
+    fun items(): List<Item> =
+        readableDatabase.rawQuery("SELECT * FROM items WHERE archived=0 ORDER BY cat, name", null).use { c ->
+            val out = ArrayList<Item>()
+            fun col(n: String) = c.getColumnIndexOrThrow(n)
+            while (c.moveToNext()) {
+                out += Item(
+                    id = c.getLong(col("id")), name = c.getString(col("name")),
+                    cat = ItemCat.of(c.getString(col("cat"))), emoji = c.getString(col("emoji")),
+                    unit = c.getString(col("unit")),
+                    kcalPer = if (c.isNull(col("kcal_per"))) null else c.getDouble(col("kcal_per")),
+                    weightG = if (c.isNull(col("weight_g"))) null else c.getDouble(col("weight_g")),
+                    condition = c.getInt(col("condition")), note = c.getString(col("note")),
+                )
+            }
+            out
+        }
+
+    fun saveItem(i: Item): Long {
+        val v = ContentValues().apply {
+            put("name", i.name); put("cat", i.cat.name); put("emoji", i.emoji); put("unit", i.unit)
+            if (i.kcalPer != null) put("kcal_per", i.kcalPer) else putNull("kcal_per")
+            if (i.weightG != null) put("weight_g", i.weightG) else putNull("weight_g")
+            put("condition", i.condition); put("note", i.note)
+        }
+        return if (i.id == 0L) writableDatabase.insert("items", null, v)
+        else { writableDatabase.update("items", v, "id=?", arrayOf(i.id.toString())); i.id }
+    }
+
+    fun archiveItem(id: Long) {
+        writableDatabase.update("items", ContentValues().apply { put("archived", 1) }, "id=?", arrayOf(id.toString()))
+    }
+
+    fun addMove(m: Move): Long {
+        val v = ContentValues().apply {
+            put("item_id", m.itemId); put("time", m.time); put("delta", m.delta); put("kind", m.kind)
+            if (m.lat != null && m.lon != null) { put("lat", m.lat); put("lon", m.lon) }
+            put("note", m.note)
+            if (m.entryId != null) put("entry_id", m.entryId)
+        }
+        return writableDatabase.insert("moves", null, v)
+    }
+
+    fun moves(from: Long = 0, to: Long = Long.MAX_VALUE): List<Move> =
+        readableDatabase.rawQuery(
+            "SELECT * FROM moves WHERE time>=? AND time<? ORDER BY time",
+            arrayOf(from.toString(), to.toString())
+        ).use { c ->
+            val out = ArrayList<Move>()
+            fun col(n: String) = c.getColumnIndexOrThrow(n)
+            while (c.moveToNext()) {
+                out += Move(
+                    id = c.getLong(col("id")), itemId = c.getLong(col("item_id")), time = c.getLong(col("time")),
+                    delta = c.getDouble(col("delta")), kind = c.getString(col("kind")),
+                    lat = if (c.isNull(col("lat"))) null else c.getDouble(col("lat")),
+                    lon = if (c.isNull(col("lon"))) null else c.getDouble(col("lon")),
+                    note = c.getString(col("note")),
+                    entryId = if (c.isNull(col("entry_id"))) null else c.getLong(col("entry_id")),
+                )
+            }
+            out
+        }
 
     /** Time series from sensors: kind = "hr" (beats/min) or "temp" (°C). */
     private fun createSensors(db: SQLiteDatabase) {

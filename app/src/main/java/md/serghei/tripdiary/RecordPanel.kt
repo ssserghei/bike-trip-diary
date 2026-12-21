@@ -112,7 +112,7 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
         AlertDialog(
             onDismissRequest = { confirmStop = false },
             title = { Text("Закончить запись?") },
-            text = { Text("Трек сохранится на вкладке «Треки», дальше будет писаться уже новый.") },
+            text = { Text("Трек сохранится на вкладке «Ещё», дальше будет писаться уже новый.") },
             confirmButton = {
                 TextButton(onClick = { confirmStop = false; Recorder.stop(ctx); onFollow(false) }) { Text("Закончить") }
             },

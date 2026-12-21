@@ -25,7 +25,8 @@ enum class EntryType(
         listOf("Таблетки", "Обезболивающее", "Электролит / соль", "Гель / батончик", "Крем от солнца",
             "Пластырь / бинт", "Батарейки / пауэрбанк", "Камера / заплатка", "Смазка цепи", "Прочее")),
     EXPENSE("Расход", "💸", 0xFFAD1457.toInt(),
-        listOf("Транспорт", "Ремонт / запчасти", "Связь", "Вход / музей", "Аптека", "Стирка / душ", "Прочее")),
+        listOf("Продукты", "Транспорт", "Ремонт / запчасти", "Снаряжение / одежда", "Связь", "Вход / музей", "Аптека",
+            "Стирка / душ", "Прочее")),
     WEATHER("Погода", "🌦", 0xFF1E88E5.toInt(),
         listOf("Дождь", "Ливень", "Гроза", "Сильный ветер", "Встречный ветер", "Жара", "Холод", "Туман", "Снег", "Солнце")),
     DANGER("Опасность", "⚠️", 0xFFC62828.toInt(),
@@ -108,7 +109,7 @@ object Money {
         EntryType.FOOD, EntryType.WATER, EntryType.SHOP -> "Еда и вода"
         EntryType.CAMP -> "Ночлег"
         EntryType.SUPPLY -> "Аптечка / расходники"
-        EntryType.EXPENSE -> e.sub.ifBlank { "Прочее" }
+        EntryType.EXPENSE -> if (e.sub == "Продукты") "Еда и вода" else e.sub.ifBlank { "Прочее" }
         else -> "Прочее"
     }
 
@@ -120,6 +121,51 @@ object Money {
             .map { (c, l) -> fmt(l.sumOf { it.price ?: 0.0 }) + " " + c }
             .joinToString(" + ")
 }
+
+/** Inventory: what is in the bags. Consumables are used up, gear wears out. */
+enum class ItemCat(val label: String, val emoji: String, val consumable: Boolean, val defaultUnit: String) {
+    FOOD("Еда", "🍞", true, "шт"),
+    WATER("Вода и напитки", "💧", true, "мл"),
+    MEDS("Аптечка", "💊", true, "шт"),
+    SUPPLY("Расходники", "🧴", true, "шт"),
+    CLOTHES("Одежда", "👕", false, "шт"),
+    GEAR("Снаряжение", "⛺", false, "шт"),
+    BIKE("Велосипед и запчасти", "🚲", false, "шт"),
+    ELECTRONICS("Электроника", "🔋", false, "шт");
+
+    companion object { fun of(n: String?) = entries.firstOrNull { it.name == n } ?: GEAR }
+}
+
+data class Item(
+    val id: Long = 0,
+    val name: String = "",
+    val cat: ItemCat = ItemCat.FOOD,
+    val emoji: String = cat.emoji,
+    val unit: String = cat.defaultUnit,
+    /** Calories in one unit (food). */
+    val kcalPer: Double? = null,
+    /** Weight of one unit, grams. */
+    val weightG: Double? = null,
+    /** 0–100 %, for gear and clothes. */
+    val condition: Int = 100,
+    val note: String = "",
+)
+
+/**
+ * One change in the bags. kind: "add" (packed), "buy" (bought), "use" (taken/eaten),
+ * "lose" (thrown away, torn, lost), "wear" (condition changed, delta 0).
+ */
+data class Move(
+    val id: Long = 0,
+    val itemId: Long,
+    val time: Long = System.currentTimeMillis(),
+    val delta: Double,
+    val kind: String,
+    val lat: Double? = null,
+    val lon: Double? = null,
+    val note: String = "",
+    val entryId: Long? = null,
+)
 
 /** Pictures for the quick-report tiles. */
 val subEmoji = mapOf(

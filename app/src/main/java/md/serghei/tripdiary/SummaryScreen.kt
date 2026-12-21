@@ -61,6 +61,15 @@ class Period(
     /** Heart rate (average, max) and air temperature (min, max) in this period. */
     val hr: Pair<Int, Int>? = Db.peek()?.samples("hr", from, to)?.second
         ?.takeIf { it.isNotEmpty() }?.let { it.average().toInt() to it.max().toInt() }
+    /** What went into and out of the bags: item name to (in, out). */
+    val bag: List<Triple<String, Double, Double>> = run {
+        val db = Db.peek() ?: return@run emptyList()
+        val items = db.items().associateBy { it.id }
+        db.moves(from, to).filter { it.kind != "wear" }.groupBy { it.itemId }.mapNotNull { (id, l) ->
+            val i = items[id] ?: return@mapNotNull null
+            Triple("${i.emoji} ${i.name}|${i.unit}", l.filter { it.delta > 0 }.sumOf { it.delta }, -l.filter { it.delta < 0 }.sumOf { it.delta })
+        }
+    }
     val temp: Pair<Double, Double>? = Db.peek()?.samples("temp", from, to)?.second
         ?.takeIf { it.isNotEmpty() }?.let { it.min() to it.max() }
     val eur = toEur(entries)
@@ -169,6 +178,12 @@ fun PeriodCard(p: Period, highlight: Boolean = false, startOpen: Boolean = false
                 p.temp?.let { (lo, hi) -> add(if (hi - lo < 1) "🌡 ${lo.toInt()}°" else "🌡 ${lo.toInt()}…${hi.toInt()}°") }
             }.joinToString(" · ")
             if (sensorLine.isNotEmpty()) Text(sensorLine)
+            val out = p.bag.filter { it.third > 0 }
+            val inn = p.bag.filter { it.second > 0 }
+            fun line(l: List<Triple<String, Double, Double>>, v: (Triple<String, Double, Double>) -> Double) =
+                l.joinToString(", ") { t -> t.first.substringBefore('|') + " ×" + Money.fmt(Math.round(v(t) * 100) / 100.0) + " " + t.first.substringAfter('|') }
+            if (out.isNotEmpty()) Text("🎒 Ушло из рюкзака: " + line(out) { it.third }, fontSize = 13.sp)
+            if (inn.isNotEmpty()) Text("🎒 Пришло в рюкзак: " + line(inn) { it.second }, fontSize = 13.sp)
             val perKm = if (s.distM > 1000 && p.kcal > 0) " · ${(p.kcal / (s.distM / 1000)).toInt()} ккал/км" else ""
             Text("🔥 ${p.kcal} ккал (${p.foods.size} приём.)$perKm")
             Text("💧 ${Fmt.liters(p.waterMl)}")

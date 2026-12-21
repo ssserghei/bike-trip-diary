@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private class Loaded(val entries: List<Entry>, val tracks: List<Track>, val items: List<Item>, val moves: List<Move>)
+
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
     private val appContext = context.applicationContext
@@ -52,11 +54,88 @@ class AppState(context: Context) {
     var mapLon: Double? = null
     var mapZoom: Double = 13.0
 
+    var items by mutableStateOf<List<Item>>(emptyList())
+        private set
+    var moves by mutableStateOf<List<Move>>(emptyList())
+        private set
+
     suspend fun reload() {
-        val (e, t) = withContext(Dispatchers.IO) { db.entries() to db.tracks() }
-        entries = e
-        tracks = t
+        val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves()) }
+        entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves
         version++
+    }
+
+    // ---------- inventory ----------
+
+    /** How many units of each item are in the bags now. */
+    fun stock(): Map<Long, Double> = moves.groupBy { it.itemId }.mapValues { (_, l) -> l.sumOf { it.delta } }
+
+    private fun here(): Pair<Double?, Double?> {
+        val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 300_000 } ?: Locator.lastKnown(appContext)
+        return loc?.latitude to loc?.longitude
+    }
+
+    suspend fun saveItem(i: Item): Long { val id = withContext(Dispatchers.IO) { db.saveItem(i) }; reload(); return id }
+
+    suspend fun archiveItem(i: Item) { withContext(Dispatchers.IO) { db.archiveItem(i.id) }; reload() }
+
+    /** Packed from home (no price) or bought on the way (price → also a spending entry). */
+    suspend fun putIn(i: Item, qty: Double, price: Double?, currency: String, place: String) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            var entryId: Long? = null
+            if (price != null) {
+                val sub = if (i.cat == ItemCat.FOOD || i.cat == ItemCat.WATER) "Продукты"
+                    else if (i.cat == ItemCat.MEDS) "Аптека"
+                    else if (i.cat == ItemCat.BIKE) "Ремонт / запчасти" else "Снаряжение / одежда"
+                entryId = db.save(Entry(
+                    type = EntryType.EXPENSE, sub = sub, title = "Купил: ${i.name} ×${Money.fmt(qty)}",
+                    price = price, currency = currency, place = place, lat = lat, lon = lon,
+                ))
+                lastCurrency = currency
+            }
+            db.addMove(Move(itemId = i.id, delta = qty, kind = if (price != null) "buy" else "add",
+                lat = lat, lon = lon, note = place, entryId = entryId))
+        }
+        reload()
+    }
+
+    /** Taken out and used: food and drinks also go to the diary with their calories and volume. */
+    suspend fun take(i: Item, qty: Double) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            val entry = when (i.cat) {
+                ItemCat.FOOD -> Entry(type = EntryType.FOOD, title = i.name,
+                    kcal = i.kcalPer?.let { (it * qty).toInt() }, place = "из рюкзака", lat = lat, lon = lon)
+                ItemCat.WATER -> Entry(type = EntryType.WATER, title = i.name, place = "из рюкзака", lat = lat, lon = lon,
+                    waterMl = when (i.unit) { "мл" -> qty.toInt(); "л" -> (qty * 1000).toInt(); else -> null },
+                    kcal = i.kcalPer?.let { (it * qty).toInt() })
+                ItemCat.MEDS, ItemCat.SUPPLY -> Entry(type = EntryType.SUPPLY, title = i.name, qty = qty,
+                    place = "из рюкзака", lat = lat, lon = lon)
+                else -> null
+            }
+            val entryId = entry?.let { db.save(it) }
+            db.addMove(Move(itemId = i.id, delta = -qty, kind = "use", lat = lat, lon = lon, entryId = entryId))
+        }
+        reload()
+    }
+
+    /** Thrown away, torn, lost, given away. */
+    suspend fun lose(i: Item, qty: Double, why: String) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) { db.addMove(Move(itemId = i.id, delta = -qty, kind = "lose", lat = lat, lon = lon, note = why)) }
+        reload()
+    }
+
+    /** Wear: condition of clothes and gear, 0–100 %. */
+    suspend fun wear(i: Item, condition: Int, why: String) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            db.saveItem(i.copy(condition = condition))
+            db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", lat = lat, lon = lon,
+                note = "состояние $condition %" + if (why.isNotBlank()) ": $why" else ""))
+        }
+        reload()
     }
 
     suspend fun points(trackId: Long): TrackPoints = withContext(Dispatchers.IO) {

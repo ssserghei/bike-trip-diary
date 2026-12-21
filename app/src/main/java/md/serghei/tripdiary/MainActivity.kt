@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val tabs = listOf("🗺" to "Карта", "📓" to "Дневник", "🧭" to "Впереди", "📊" to "Итоги", "🧳" to "Треки")
+private val tabs = listOf("🗺" to "Карта", "📓" to "Дневник", "🎒" to "Рюкзак", "🧭" to "Впереди", "📊" to "Итоги", "⚙️" to "Ещё")
 
 @Composable
 fun App(state: AppState) {
@@ -110,7 +110,7 @@ fun App(state: AppState) {
             state.importGpx(r, "Трек из OsmAnd")
             n++
         }
-        state.message = if (n > 0) "Импортировано GPX: $n. Смотри вкладку «Треки»." else "Не удалось прочитать GPX"
+        state.message = if (n > 0) "Импортировано GPX: $n. Смотри вкладку «Ещё»." else "Не удалось прочитать GPX"
     }
     // When recording pauses or stops, show the saved part of the track everywhere
     LaunchedEffect(Recorder.active, Recorder.paused) {
@@ -148,7 +148,8 @@ fun App(state: AppState) {
                             selected = tab == i,
                             onClick = { tab = i },
                             icon = { Text(icon, fontSize = 20.sp) },
-                            label = { Text(label) },
+                            label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                            alwaysShowLabel = false,
                         )
                     }
                 }
@@ -158,8 +159,9 @@ fun App(state: AppState) {
                 when (tab) {
                     0 -> MapScreen(state)
                     1 -> JournalScreen(state)
-                    2 -> AheadScreen(state)
-                    3 -> SummaryScreen(state)
+                    2 -> InventoryScreen(state)
+                    3 -> AheadScreen(state)
+                    4 -> SummaryScreen(state)
                     else -> TracksScreen(state)
                 }
             }
