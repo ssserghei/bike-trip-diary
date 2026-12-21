@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -236,11 +237,41 @@ fun TracksScreen(state: AppState) {
     }
 
     toDelete?.let { t ->
+        var withEntries by remember(t.id) { mutableStateOf(t.kind == TrackKind.DONE) }
+        var span by remember(t.id) { mutableStateOf<Pair<Long, Long>?>(null) }
+        LaunchedEffect(t.id) {
+            val p = state.points(t.id)
+            if (p.hasTime && p.size > 0) span = p.time[0] - 10 * 60_000L to p.time[p.size - 1] + 10 * 60_000L
+        }
+        val inSpan = span?.let { (a, b) -> state.entries.filter { !it.imported && it.time in a..b } } ?: emptyList()
         AlertDialog(
             onDismissRequest = { toDelete = null },
             title = { Text("Удалить «${t.name}»?") },
-            text = { Text("Удалится трек и метки, пришедшие из этого GPX. Записи дневника останутся.") },
-            confirmButton = { TextButton(onClick = { toDelete = null; scope.launch { state.deleteTrack(t.id) } }) { Text("Удалить") } },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Удалится трек и метки, пришедшие из этого GPX.")
+                    if (inSpan.isNotEmpty()) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = withEntries, onCheckedChange = { withEntries = it })
+                            Text("И записи дневника за время трека: ${inSpan.size} (еда, траты, метки, фото)", fontSize = 14.sp)
+                        }
+                    }
+                    if (Publisher.settings(ctx).enabled) Text("Страница для друзей обновится сразу.", fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    toDelete = null
+                    val drop = if (withEntries) inSpan else emptyList()
+                    scope.launch {
+                        state.deleteTrack(t.id)
+                        drop.forEach { state.delete(it) }
+                        if (Publisher.settings(ctx).enabled) {
+                            state.message = withContext(Dispatchers.IO) { Publisher.publish(ctx.applicationContext) }
+                        } else state.message = "Трек удалён" + if (drop.isNotEmpty()) ", записей: ${drop.size}" else ""
+                    }
+                }) { Text("Удалить") }
+            },
             dismissButton = { TextButton(onClick = { toDelete = null }) { Text("Отмена") } },
         )
     }
