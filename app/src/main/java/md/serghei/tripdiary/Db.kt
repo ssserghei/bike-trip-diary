@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 2) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 3) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -32,7 +32,8 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
                 imported INTEGER NOT NULL DEFAULT 0,
                 track_id INTEGER,
                 price REAL,
-                currency TEXT NOT NULL DEFAULT 'MDL')"""
+                currency TEXT NOT NULL DEFAULT 'MDL',
+                qty REAL)"""
         )
         db.execSQL(
             """CREATE TABLE tracks(
@@ -61,6 +62,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             db.execSQL("ALTER TABLE entries ADD COLUMN price REAL")
             db.execSQL("ALTER TABLE entries ADD COLUMN currency TEXT NOT NULL DEFAULT 'MDL'")
         }
+        if (oldVersion < 3) db.execSQL("ALTER TABLE entries ADD COLUMN qty REAL")
     }
 
     // ---------- entries ----------
@@ -89,6 +91,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             if (e.trackId != null) put("track_id", e.trackId) else putNull("track_id")
             if (e.price != null) put("price", e.price) else putNull("price")
             put("currency", e.currency)
+            if (e.qty != null) put("qty", e.qty) else putNull("qty")
         }
         val db = writableDatabase
         return if (e.id == 0L) db.insert("entries", null, v)
@@ -119,6 +122,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             trackId = if (isNull(col("track_id"))) null else getLong(col("track_id")),
             price = dbl("price"),
             currency = getString(col("currency")) ?: "MDL",
+            qty = dbl("qty"),
         )
     }
 

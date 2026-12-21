@@ -73,6 +73,7 @@ fun EntryEditor(state: AppState, initial: Entry) {
     var time by remember { mutableStateOf(initial.time) }
     var lat by remember { mutableStateOf(initial.lat) }
     var lon by remember { mutableStateOf(initial.lon) }
+    var qty by remember { mutableStateOf(initial.qty?.let { Money.fmt(it) } ?: if (initial.type == EntryType.SUPPLY && initial.id == 0L) "1" else "") }
     var price by remember { mutableStateOf(initial.price?.let { Money.fmt(it) } ?: "") }
     var currency by remember { mutableStateOf(if (initial.id == 0L) state.lastCurrency else initial.currency) }
     val photos = remember { mutableStateListOf<String>().apply { addAll(initial.photos) } }
@@ -110,6 +111,7 @@ fun EntryEditor(state: AppState, initial: Entry) {
         waterMl = if (type == EntryType.WATER || type == EntryType.FOOD) water.trim().toIntOrNull() else null,
         place = place.trim(), note = note.trim(), time = time,
         lat = lat, lon = lon, photos = photos.toList(),
+        qty = if (type == EntryType.SUPPLY) qty.replace(',', '.').trim().toDoubleOrNull() else null,
         price = if (type in Money.priced) price.replace(',', '.').trim().toDoubleOrNull() else null,
         currency = currency,
     ).also { if (it.price != null) state.lastCurrency = currency }
@@ -174,6 +176,7 @@ fun EntryEditor(state: AppState, initial: Entry) {
                             EntryType.WATER -> "Что пил (вода, чай, кефир…)"
                             EntryType.STAGE -> "Название этапа"
                             EntryType.EXPENSE -> "На что потратил"
+                            EntryType.SUPPLY -> "Что именно (название лекарства, геля…)"
                             else -> "Название / описание"
                         }
                     )
@@ -221,6 +224,17 @@ fun EntryEditor(state: AppState, initial: Entry) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+            if (type == EntryType.SUPPLY) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = qty, onValueChange = { v -> qty = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                        label = { Text("Сколько, шт") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f),
+                    )
+                    listOf(1, 2, 3).forEach { n -> AssistChip(onClick = { qty = n.toString() }, label = { Text("$n") }) }
+                }
             }
             if (type in Money.priced) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

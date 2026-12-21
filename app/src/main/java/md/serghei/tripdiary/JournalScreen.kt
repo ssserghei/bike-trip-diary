@@ -38,7 +38,7 @@ fun JournalScreen(state: AppState) {
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.NOTE, EntryType.STAGE, EntryType.CAMP,
+            listOf(EntryType.FOOD, EntryType.WATER, EntryType.SUPPLY, EntryType.EXPENSE, EntryType.NOTE, EntryType.STAGE, EntryType.CAMP,
                 EntryType.SPRING, EntryType.SHOP, EntryType.DANGER, EntryType.SURFACE, EntryType.WEATHER).forEach { t ->
                 AssistChip(onClick = { state.editing = Entry(type = t) }, label = { Text("+ ${t.emoji} ${t.label}") })
             }
@@ -77,6 +77,7 @@ fun JournalScreen(state: AppState) {
                                 if (e.sub.isNotBlank() && e.sub != e.title) add(e.sub)
                                 e.kcal?.let { add("$it ккал") }
                                 e.waterMl?.let { add("$it мл") }
+                                e.qty?.let { add("×" + Money.fmt(it)) }
                                 e.price?.let { add(Money.fmt(it) + " " + e.currency) }
                                 if (e.place.isNotBlank()) add(e.place)
                                 if (!e.hasLocation) add("без места")

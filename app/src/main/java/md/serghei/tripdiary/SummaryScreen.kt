@@ -63,6 +63,22 @@ class Period(
     val foods = entries.filter { it.type == EntryType.FOOD }
     val drinks = entries.filter { it.type == EntryType.WATER }
     val spent = entries.filter { it.price != null }
+    val supplies = entries.filter { it.type == EntryType.SUPPLY }
+
+    /** "Таблетки ×2 · Гель / батончик ×3" */
+    fun suppliesText(): String = supplies.groupBy { it.displayTitle() }
+        .map { (name, l) -> "$name ×" + Money.fmt(l.sumOf { it.qty ?: 1.0 }) }
+        .joinToString(" · ")
+}
+
+/** Totals between two moments of a recorded track (a stretch picked on the map). */
+fun segmentPeriod(own: List<Entry>, done: List<TrackPoints>, from: Long, to: Long, rates: Map<String, Double>): Period {
+    val end = to + 1
+    return Period(
+        "📏 Отрезок", "${Fmt.dateTime(from)} → ${Fmt.dateTime(to)}", "",
+        own.filter { it.time in from until end }, Geo.stats(done, from, end),
+        Geo.surfaceKm(done, Road.marks(own), from, end),
+    ) { list -> eur(list, rates) }
 }
 
 @Composable
@@ -120,8 +136,8 @@ fun SummaryScreen(state: AppState) {
 
 /** A day or stage: the headline numbers, and on tap what was eaten, drunk and paid for. */
 @Composable
-private fun PeriodCard(p: Period, highlight: Boolean = false) {
-    var open by remember { mutableStateOf(false) }
+fun PeriodCard(p: Period, highlight: Boolean = false, startOpen: Boolean = false) {
+    var open by remember(p) { mutableStateOf(startOpen) }
     Card(
         colors = if (highlight) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
         else CardDefaults.cardColors(),
@@ -144,6 +160,7 @@ private fun PeriodCard(p: Period, highlight: Boolean = false) {
             val perKm = if (s.distM > 1000 && p.kcal > 0) " · ${(p.kcal / (s.distM / 1000)).toInt()} ккал/км" else ""
             Text("🔥 ${p.kcal} ккал (${p.foods.size} приём.)$perKm")
             Text("💧 ${Fmt.liters(p.waterMl)}")
+            if (p.supplies.isNotEmpty()) Text("💊 " + p.suppliesText(), fontSize = 14.sp)
             if (p.spent.isNotEmpty()) {
                 Text("💰 ${Money.byCurrency(p.spent)}  ≈ ${Money.fmt(Math.round(p.eur * 100) / 100.0)} €", fontWeight = FontWeight.Medium)
                 val cats = p.spent.groupBy { Money.category(it) }
@@ -151,7 +168,7 @@ private fun PeriodCard(p: Period, highlight: Boolean = false) {
                     .sortedByDescending { it.second }
                 Text(cats.joinToString(" · ") { (c, v) -> "$c ${v.toInt()} €" }, fontSize = 13.sp)
             }
-            Text(if (open) "▲ свернуть" else "▼ что ел, пил, на что потратил", fontSize = 12.sp,
+            Text(if (open) "▲ свернуть" else "▼ что ел, пил, принял, на что потратил", fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp))
             if (open) {
                 HorizontalDivider(Modifier.padding(vertical = 6.dp))
@@ -163,12 +180,16 @@ private fun PeriodCard(p: Period, highlight: Boolean = false) {
                     Text("Питьё", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                     p.drinks.sortedBy { it.time }.forEach { Line(it, highlight) }
                 }
-                val other = p.spent.filter { it.type != EntryType.FOOD && it.type != EntryType.WATER }
+                if (p.supplies.isNotEmpty()) {
+                    Text("Расходники / аптечка", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    p.supplies.sortedBy { it.time }.forEach { Line(it, highlight) }
+                }
+                val other = p.spent.filter { it.type != EntryType.FOOD && it.type != EntryType.WATER && it.type != EntryType.SUPPLY }
                 if (other.isNotEmpty()) {
                     Text("Другие траты", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
                     other.sortedBy { it.time }.forEach { Line(it, highlight) }
                 }
-                if (p.foods.isEmpty() && p.drinks.isEmpty() && other.isEmpty()) Text("Записей нет")
+                if (p.foods.isEmpty() && p.drinks.isEmpty() && p.supplies.isEmpty() && other.isEmpty()) Text("Записей нет")
             }
         }
     }
@@ -179,6 +200,7 @@ private fun Line(e: Entry, withDate: Boolean) {
     val parts = buildList {
         e.kcal?.let { add("$it ккал") }
         e.waterMl?.let { add("$it мл") }
+        e.qty?.let { add("×" + Money.fmt(it)) }
         e.price?.let { add(Money.fmt(it) + " " + e.currency) }
         if (e.place.isNotBlank()) add(e.place)
     }.joinToString(" · ")

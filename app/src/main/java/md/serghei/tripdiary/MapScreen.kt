@@ -39,6 +39,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.net.Uri
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,6 +77,10 @@ fun MapScreen(state: AppState) {
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
+    // Stretch A–B picked on a recorded track
+    var segMode by remember { mutableStateOf(false) }
+    var segA by remember { mutableStateOf<Pick?>(null) }
+    var segPeriod by remember { mutableStateOf<Period?>(null) }
     var fitted by remember { mutableStateOf(state.mapLat != null) }
     var follow by remember { mutableStateOf(Recorder.active) }
     val scope = rememberCoroutineScope()
@@ -86,19 +94,13 @@ fun MapScreen(state: AppState) {
         }
     }
     var liveDrawn by remember { mutableIntStateOf(0) }
-
-    // Quick photo: camera straight away, saved as a note at the current point
-    var pendingCamera by remember { mutableStateOf<Uri?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val uri = pendingCamera ?: return@rememberLauncherForActivityResult
-        pendingCamera = null
-        if (!ok) { Photos.deleteGalleryUri(ctx, uri); return@rememberLauncherForActivityResult }
-        scope.launch {
-            val ph = Photos.import(ctx, uri) ?: return@launch
-            val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 120_000 }
-                ?: Locator.current(ctx)
-            state.save(Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude, photos = listOf(ph.path)))
-            state.message = "📷 Фото сохранено на карте"
+    val segLine = remember {
+        Polyline().apply {
+            outlinePaint.color = 0xCCFFEB3B.toInt()
+            outlinePaint.strokeWidth = 16f * ctx.resources.displayMetrics.density
+            outlinePaint.strokeCap = Paint.Cap.ROUND
+            infoWindow = null
+            setOnClickListener { _, _, _ -> false }
         }
     }
 
@@ -123,6 +125,66 @@ fun MapScreen(state: AppState) {
     }
     val myLocation = remember { MyLocationNewOverlay(GpsMyLocationProvider(ctx), mapView) }
     val icons = remember { HashMap<EntryType, Drawable>() }
+
+    fun pickSegment(p: GeoPoint) {
+        scope.launch {
+            var best: Pick? = null
+            for (t in state.tracks) {
+                if (!t.visible || t.kind != TrackKind.DONE) continue
+                val pts = state.points(t.id)
+                if (!pts.hasTime) continue
+                for (i in 0 until pts.size) {
+                    val d = Geo.dist(p.latitude, p.longitude, pts.lat[i], pts.lon[i])
+                    if (best == null || d < best.dist) best = Pick(t.id, i, pts.time[i], d)
+                }
+            }
+            val b = best
+            if (b == null || b.dist > 400) {
+                state.message = "Тапни ближе к записанному треку"
+                return@launch
+            }
+            val a = segA
+            if (a == null) {
+                segA = b
+                val pts = state.points(b.trackId)
+                segLine.setPoints(listOf(GeoPoint(pts.lat[b.index], pts.lon[b.index]), GeoPoint(pts.lat[b.index], pts.lon[b.index])))
+                mapView.invalidate()
+                state.message = "Начало отмечено. Теперь тапни конец отрезка"
+                return@launch
+            }
+            val from = minOf(a.time, b.time); val to = maxOf(a.time, b.time)
+            // Highlight the stretch on every recorded track between the two moments
+            val line = ArrayList<GeoPoint>()
+            for (t in state.tracks) {
+                if (t.kind != TrackKind.DONE) continue
+                val pts = state.points(t.id)
+                for (i in 0 until pts.size) if (pts.time[i] in from..to) line += GeoPoint(pts.lat[i], pts.lon[i])
+            }
+            segLine.setPoints(line)
+            mapView.invalidate()
+            val own = state.entries.filter { !it.imported }
+            val done = state.donePoints()
+            val rates = state.rates
+            segPeriod = withContext(Dispatchers.Default) { segmentPeriod(own, done, from, to, rates) }
+            segA = null
+        }
+    }
+
+    // Quick photo: camera straight away, saved as a note at the current point
+    var pendingCamera by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = pendingCamera ?: return@rememberLauncherForActivityResult
+        pendingCamera = null
+        if (!ok) { Photos.deleteGalleryUri(ctx, uri); return@rememberLauncherForActivityResult }
+        scope.launch {
+            val ph = Photos.import(ctx, uri) ?: return@launch
+            val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 120_000 }
+                ?: Locator.current(ctx)
+            state.save(Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude, photos = listOf(ph.path)))
+            state.message = "📷 Фото сохранено на карте"
+        }
+    }
+
 
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -154,7 +216,10 @@ fun MapScreen(state: AppState) {
     LaunchedEffect(state.version, state.colorBySurface) {
         val overlays = ArrayList<Overlay>()
         overlays += MapEventsOverlay(object : MapEventsReceiver {
-            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean { selected = null; return false }
+            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                if (segMode && p != null) { pickSegment(p); return true }
+                selected = null; return false
+            }
             override fun longPressHelper(p: GeoPoint?): Boolean {
                 if (p != null) state.editing = Entry(type = EntryType.POI, lat = p.latitude, lon = p.longitude)
                 return true
@@ -204,6 +269,7 @@ fun MapScreen(state: AppState) {
             overlays += m
             if (!e.imported) allPoints += m.position
         }
+        overlays += segLine
         if (Recorder.active && !Recorder.paused) overlays += liveLine
         overlays += myLocation
         overlays += CopyrightOverlay(ctx)
@@ -250,6 +316,14 @@ fun MapScreen(state: AppState) {
                 else mapView.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(pts), true, 60)
             }) { Text("⤢", fontSize = 20.sp) }
             SmallFloatingActionButton(onClick = { showLegend = !showLegend }) { Text("🎨", fontSize = 18.sp) }
+            SmallFloatingActionButton(
+                onClick = {
+                    segMode = !segMode; segA = null; segPeriod = null
+                    segLine.setPoints(emptyList()); mapView.invalidate()
+                    if (segMode) state.message = "📏 Тапни на треке начало отрезка, потом конец"
+                },
+                containerColor = if (segMode) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
+            ) { Text("📏", fontSize = 18.sp) }
             SmallFloatingActionButton(onClick = { state.colorBySurface = !state.colorBySurface }) {
                 Text(if (state.colorBySurface) "🛣" else "🚴", fontSize = 18.sp)
             }
@@ -290,7 +364,22 @@ fun MapScreen(state: AppState) {
         }
 
         val sel = selected
-        if (sel != null) {
+        val seg = segPeriod
+        if (seg != null) {
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(0.6f).padding(10.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                PeriodCard(seg, highlight = true, startOpen = true)
+                Row(Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(12.dp))) {
+                    TextButton(onClick = { segPeriod = null; segLine.setPoints(emptyList()); mapView.invalidate() }) { Text("Новый отрезок") }
+                    TextButton(onClick = {
+                        segPeriod = null; segMode = false; segLine.setPoints(emptyList()); mapView.invalidate()
+                    }) { Text("Закрыть") }
+                }
+            }
+        } else if (sel != null) {
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
                 EntryDetails(sel, onPhoto = { viewPhoto = it }) {
                     TextButton(onClick = { state.editing = sel; selected = null }) { Text("Изменить") }
@@ -321,6 +410,9 @@ fun MapScreen(state: AppState) {
     viewPhoto?.let { PhotoViewer(it) { viewPhoto = null } }
 }
 
+/** A recorded track point picked by a tap. */
+class Pick(val trackId: Long, val index: Int, val time: Long, val dist: Double)
+
 /** Text block describing one entry, used on the map and in lists. */
 @Composable
 fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () -> Unit = {}) {
@@ -331,6 +423,7 @@ fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () ->
             if (e.time > 0 && !e.imported) add(Fmt.dateTime(e.time))
             e.kcal?.let { add("$it ккал") }
             e.waterMl?.let { add("$it мл") }
+            e.qty?.let { add("×" + Money.fmt(it)) }
             e.price?.let { add(Money.fmt(it) + " " + e.currency) }
             if (e.imported) add("из GPX")
         }.joinToString(" · ")

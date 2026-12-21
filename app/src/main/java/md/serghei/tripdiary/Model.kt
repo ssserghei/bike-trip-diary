@@ -21,6 +21,9 @@ enum class EntryType(
         listOf("Дикая палатка", "Кемпинг", "Гостевой дом", "Отель", "Под крышей / у людей")),
     SHOP("Магазин / кафе", "🛒", 0xFF5D4037.toInt(),
         listOf("Магазин", "Кафе / ресторан", "Рынок", "Заправка")),
+    SUPPLY("Расходники / аптечка", "💊", 0xFF00897B.toInt(),
+        listOf("Таблетки", "Обезболивающее", "Электролит / соль", "Гель / батончик", "Крем от солнца",
+            "Пластырь / бинт", "Батарейки / пауэрбанк", "Камера / заплатка", "Смазка цепи", "Прочее")),
     EXPENSE("Расход", "💸", 0xFFAD1457.toInt(),
         listOf("Транспорт", "Ремонт / запчасти", "Связь", "Вход / музей", "Аптека", "Стирка / душ", "Прочее")),
     WEATHER("Погода", "🌦", 0xFF1E88E5.toInt(),
@@ -54,6 +57,8 @@ data class Entry(
     val note: String = "",
     val photos: List<String> = emptyList(),
     val price: Double? = null,
+    /** How many pieces were used (pills, gels…). */
+    val qty: Double? = null,
     val currency: String = "MDL",
     /** Waypoints that came from an imported GPX file, not from the diary. */
     val imported: Boolean = false,
@@ -97,11 +102,12 @@ object Money {
     val currencies = listOf("MDL", "RON", "EUR")
     /** Euro per unit of currency; editable on the Tracks screen. */
     val defaultRates = mapOf("MDL" to 1 / 19.5, "RON" to 1 / 5.0, "EUR" to 1.0)
-    val priced = setOf(EntryType.FOOD, EntryType.WATER, EntryType.CAMP, EntryType.SHOP, EntryType.EXPENSE)
+    val priced = setOf(EntryType.FOOD, EntryType.WATER, EntryType.CAMP, EntryType.SHOP, EntryType.EXPENSE, EntryType.SUPPLY)
 
     fun category(e: Entry): String = when (e.type) {
         EntryType.FOOD, EntryType.WATER, EntryType.SHOP -> "Еда и вода"
         EntryType.CAMP -> "Ночлег"
+        EntryType.SUPPLY -> "Аптечка / расходники"
         EntryType.EXPENSE -> e.sub.ifBlank { "Прочее" }
         else -> "Прочее"
     }
@@ -125,6 +131,9 @@ val subEmoji = mapOf(
     "Брусчатка" to "🧱", "Песок / грязь" to "🏜",
     "Родник" to "🚰", "Колонка" to "🚱", "Колодец" to "🪣", "Кран на кладбище/церкви" to "⛪",
     "Дикая палатка" to "⛺", "Кемпинг" to "🏕", "Гостевой дом" to "🏡", "Отель" to "🏨", "Под крышей / у людей" to "🏠",
+    "Таблетки" to "💊", "Обезболивающее" to "💊", "Электролит / соль" to "🧂", "Гель / батончик" to "🍫",
+    "Крем от солнца" to "🧴", "Пластырь / бинт" to "🩹", "Батарейки / пауэрбанк" to "🔋", "Камера / заплатка" to "🛞",
+    "Смазка цепи" to "🛢", "Прочее" to "📦",
     "Магазин" to "🛒", "Кафе / ресторан" to "🍽", "Рынок" to "🧺", "Заправка" to "⛽",
 )
 

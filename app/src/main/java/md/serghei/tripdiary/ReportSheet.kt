@@ -56,6 +56,7 @@ private val tiles = listOf(
     Tile.Kinds(EntryType.SHOP),
     Tile.Form(EntryType.FOOD),
     Tile.Form(EntryType.WATER),
+    Tile.Kinds(EntryType.SUPPLY),
     Tile.Form(EntryType.EXPENSE),
     Tile.Form(EntryType.STAGE),
 )
@@ -84,7 +85,8 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
             Recorder.prefs(ctx).edit().putString("surface", sub).apply()
         }
         scope.launch {
-            state.save(Entry(type = type, sub = sub, title = sub, lat = lat, lon = lon))
+            state.save(Entry(type = type, sub = sub, title = sub, lat = lat, lon = lon,
+                qty = if (type == EntryType.SUPPLY) 1.0 else null))
             state.message = "${subEmoji[sub] ?: type.emoji} $sub — отмечено" + (if (lat == null) " (без места: нет GPS)" else "")
         }
         onDismiss()
