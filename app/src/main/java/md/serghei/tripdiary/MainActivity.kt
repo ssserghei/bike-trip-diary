@@ -120,6 +120,14 @@ fun App(state: AppState) {
         // Daily safety copy; and a fresh one right after a recording ends
         runCatching { Backup.autoBackup(ctx, state, force = !Recorder.active && lastRecorded != null) }
     }
+    // Refresh the friends' page when the app is opened, at most every 30 min
+    LaunchedEffect(Unit) {
+        val s = Publisher.settings(ctx)
+        val last = ctx.getSharedPreferences("publish", 0).getLong("lastOk", 0L)
+        if (s.enabled && System.currentTimeMillis() - last > 30 * 60_000L) {
+            withContext(Dispatchers.IO) { Publisher.publish(ctx.applicationContext) }
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); state.message = null }
     }

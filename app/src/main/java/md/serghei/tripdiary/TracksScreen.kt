@@ -174,6 +174,8 @@ fun TracksScreen(state: AppState) {
         )
         OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
 
+        LiveSection(busy == null) { label, block -> run(label, block) }
+
         Text("Курсы валют", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text("Траты пишутся в той валюте, в которой платил; в итогах всё пересчитывается в евро по этим курсам.", fontSize = 13.sp)
         Money.currencies.filter { it != "EUR" }.forEach { c ->
@@ -313,4 +315,55 @@ suspend fun writeBackup(ctx: Context, state: AppState, os: java.io.OutputStream)
 private class NonClosing(private val out: java.io.OutputStream) : java.io.FilterOutputStream(out) {
     override fun write(b: ByteArray, off: Int, len: Int) = out.write(b, off, len)
     override fun close() = flush()
+}
+
+/** Settings of the public page that friends can follow. */
+@Composable
+private fun LiveSection(enabledButtons: Boolean, run: (String, suspend () -> String) -> Unit) {
+    val ctx = LocalContext.current
+    val initial = remember { Publisher.settings(ctx) }
+    var repo by remember { mutableStateOf(initial.repo) }
+    var token by remember { mutableStateOf(initial.token) }
+    var enabled by remember { mutableStateOf(initial.enabled) }
+    var delay by remember { mutableStateOf(initial.delayMin) }
+    var status by remember { mutableStateOf(Publisher.status(ctx)) }
+    fun store() = Publisher.save(ctx, Publisher.Settings(repo, token, enabled, delay))
+
+    Text("Страница для друзей", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        "Приложение выкладывает трек, метки, фото, еду и траты на страницу GitHub Pages: при открытии приложения, " +
+            "каждые 30 минут во время записи трека и после её остановки (когда есть интернет). " +
+            "Страница публичная: кто знает ссылку, тот видит. Задержка прячет самые свежие точки, чтобы не было видно, где ты сейчас ночуешь.",
+        fontSize = 13.sp,
+    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = enabled, onCheckedChange = { enabled = it; store() })
+        Text("Публиковать")
+    }
+    OutlinedTextField(
+        value = repo, onValueChange = { repo = it.trim(); store() },
+        label = { Text("Репозиторий (владелец/имя)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+    )
+    OutlinedTextField(
+        value = token, onValueChange = { token = it.trim(); store() },
+        label = { Text("Токен GitHub (Contents: read and write)") }, singleLine = true,
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Text("Задержка показа:", fontSize = 13.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(0 to "нет", 60 to "1 ч", 180 to "3 ч", 720 to "12 ч").forEach { (m, l) ->
+            FilterChip(selected = delay == m, onClick = { delay = m; store() }, label = { Text(l) })
+        }
+    }
+    if (repo.contains('/')) Text("Ссылка для друзей: " + Publisher.pageUrl(repo), fontWeight = FontWeight.Medium)
+    Text(status, fontSize = 13.sp)
+    Button(onClick = {
+        store()
+        run("Публикую…") {
+            val r = withContext(Dispatchers.IO) { Publisher.publish(ctx.applicationContext) }
+            status = Publisher.status(ctx)
+            r
+        }
+    }, enabled = enabledButtons && token.isNotBlank()) { Text("Опубликовать сейчас") }
 }

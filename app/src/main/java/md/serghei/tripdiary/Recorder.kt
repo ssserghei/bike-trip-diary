@@ -85,6 +85,20 @@ class RecordService : Service() {
     private var seg = 0
     private var last: Location? = null
     private var lastNotify = 0L
+    private val handler = android.os.Handler(Looper.getMainLooper())
+    private val publishTick = object : Runnable {
+        override fun run() {
+            publishInBackground()
+            handler.postDelayed(this, 30 * 60_000L)
+        }
+    }
+
+    /** Sends the live page update (every 30 min while recording) off the main thread. */
+    private fun publishInBackground() {
+        if (!Publisher.settings(this).enabled) return
+        val app = applicationContext
+        Thread { Publisher.publish(app) }.start()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -125,6 +139,8 @@ class RecordService : Service() {
             PAUSE -> { goForeground(); pauseNow() }
             STOP -> {
                 Recorder.trackId?.let { db.refreshTrack(it) }
+                handler.removeCallbacks(publishTick)
+                publishInBackground()
                 prefs.edit().remove("track").remove("paused").apply()
                 Recorder.active = false
                 Recorder.paused = false
@@ -164,6 +180,8 @@ class RecordService : Service() {
         Recorder.liveVersion++
         last = null
         listen()
+        handler.removeCallbacks(publishTick)
+        handler.postDelayed(publishTick, 30 * 60_000L)
     }
 
     private fun newSegment() {
@@ -271,6 +289,7 @@ class RecordService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(publishTick)
         unlisten()
         super.onDestroy()
     }
