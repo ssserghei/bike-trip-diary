@@ -176,6 +176,8 @@ fun TracksScreen(state: AppState) {
 
         LanguagePicker()
 
+        UpdateSection(state)
+
         Button(onClick = { Knowledge.open = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text("📚 База знаний: узлы, ремонт, первая помощь, лагерь")
         }

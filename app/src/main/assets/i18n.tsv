@@ -1045,3 +1045,22 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 Руки	Hands	Mâini
 Стопы	Feet	Tălpi
 Вело	Bike	Bicicletă
+Нет токена для обновлений	No token for updates	Nu există token pentru actualizări
+Токен не видит репозиторий приложения (ответ {})	The token cannot see the app repository (answer {})	Tokenul nu vede depozitul aplicației (răspuns {})
+Ошибка проверки: {}	Check failed: {}	Eroare la verificare: {}
+Есть сборка {} (установлена {})	Build {} is available (installed: {})	Există versiunea {} (instalată: {})
+Установлена последняя сборка: {}	The latest build is installed: {}	E instalată ultima versiune: {}
+Нет связи для проверки обновлений	No connection to check for updates	Fără conexiune pentru verificarea actualizărilor
+Не удалось скачать: {}	Download failed: {}	Descărcarea a eșuat: {}
+⬆️ Есть новая сборка {}	⬆️ New build {} is available	⬆️ Există o versiune nouă: {}
+У тебя сборка {}. Скачать ({} МБ) и установить? Дневник и рюкзак сохранятся.	You have build {}. Download ({} MB) and install? The diary and the backpack are kept.	Ai versiunea {}. Descarci ({} MB) și instalezi? Jurnalul și rucsacul se păstrează.
+Обновить	Update	Actualizează
+Позже	Later	Mai târziu
+Обновление приложения	App update	Actualizarea aplicației
+Установлена сборка {}. 	Build {} is installed. 	E instalată versiunea {}. 
+Проверять при открытии (через 10 секунд)	Check when the app opens (after 10 seconds)	Verifică la deschidere (după 10 secunde)
+Токен для обновлений (Contents: read)	Token for updates (Contents: read)	Token pentru actualizări (Contents: read)
+Репозиторий приложения закрытый, поэтому нужен токен GitHub с правом «Contents: Read-only» на {}. 	The app repository is private, so a GitHub token with “Contents: Read-only” on {} is needed. 	Depozitul aplicației este privat, deci e nevoie de un token GitHub cu „Contents: Read-only” pe {}. 
+Если поле пустое, берётся токен страницы для друзей.	If the field is empty, the token of the page for friends is used.	Dacă câmpul e gol, se folosește tokenul paginii pentru prieteni.
+Проверить сейчас	Check now	Verifică acum
+Установить сборку {}	Install build {}	Instalează versiunea {}

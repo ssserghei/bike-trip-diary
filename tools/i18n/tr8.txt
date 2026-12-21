@@ -1,0 +1,19 @@
+1142 | No token for updates | Nu există token pentru actualizări
+1143 | The token cannot see the app repository (answer {}) | Tokenul nu vede depozitul aplicației (răspuns {})
+1144 | Check failed: {} | Eroare la verificare: {}
+1145 | Build {} is available (installed: {}) | Există versiunea {} (instalată: {})
+1146 | The latest build is installed: {} | E instalată ultima versiune: {}
+1147 | No connection to check for updates | Fără conexiune pentru verificarea actualizărilor
+1148 | Download failed: {} | Descărcarea a eșuat: {}
+1149 | ⬆️ New build {} is available | ⬆️ Există o versiune nouă: {}
+1150 | You have build {}. Download ({} MB) and install? The diary and the backpack are kept. | Ai versiunea {}. Descarci ({} MB) și instalezi? Jurnalul și rucsacul se păstrează.
+1151 | Update | Actualizează
+1152 | Later | Mai târziu
+1153 | App update | Actualizarea aplicației
+1154 | Build {} is installed. | E instalată versiunea {}.
+1155 | Check when the app opens (after 10 seconds) | Verifică la deschidere (după 10 secunde)
+1156 | Token for updates (Contents: read) | Token pentru actualizări (Contents: read)
+1157 | The app repository is private, so a GitHub token with “Contents: Read-only” on {} is needed. | Depozitul aplicației este privat, deci e nevoie de un token GitHub cu „Contents: Read-only” pe {}.
+1158 | If the field is empty, the token of the page for friends is used. | Dacă câmpul e gol, se folosește tokenul paginii pentru prieteni.
+1159 | Check now | Verifică acum
+1160 | Install build {} | Instalează versiunea {}

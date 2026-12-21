@@ -202,6 +202,7 @@ fun App(state: AppState) {
             EntryEditor(state, editing)
             return@MaterialTheme
         }
+        UpdatePrompt(state)
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
