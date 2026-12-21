@@ -32,6 +32,30 @@ object Publisher {
             .putBoolean("enabled", s.enabled).putInt("delay", s.delayMin).apply()
     }
 
+    // ---------- privacy ----------
+
+    /** Home zone: nothing inside it is published (track points, markers, photos). */
+    class Privacy(val lat: Double?, val lon: Double?, val radiusM: Int, val onlyNearTrack: Boolean)
+
+    fun privacy(ctx: Context) = prefs(ctx).let {
+        Privacy(
+            if (it.contains("homeLat")) it.getFloat("homeLat", 0f).toDouble() else null,
+            if (it.contains("homeLon")) it.getFloat("homeLon", 0f).toDouble() else null,
+            it.getInt("homeR", 1000), it.getBoolean("nearTrack", true),
+        )
+    }
+
+    fun savePrivacy(ctx: Context, p: Privacy) {
+        prefs(ctx).edit().apply {
+            if (p.lat != null && p.lon != null) putFloat("homeLat", p.lat.toFloat()).putFloat("homeLon", p.lon.toFloat())
+            else remove("homeLat").remove("homeLon")
+            putInt("homeR", p.radiusM).putBoolean("nearTrack", p.onlyNearTrack)
+        }.apply()
+    }
+
+    private fun Privacy.hides(lat: Double, lon: Double) =
+        this.lat != null && this.lon != null && Geo.dist(this.lat, this.lon, lat, lon) < radiusM
+
     fun pageUrl(repo: String): String {
         val (owner, name) = repo.split("/").let { (it.getOrNull(0) ?: "") to (it.getOrNull(1) ?: "") }
         return "https://${owner.lowercase()}.github.io/$name/"
@@ -53,13 +77,33 @@ object Publisher {
         if (s.token.isBlank() || !s.repo.contains('/')) return "Не заданы репозиторий и токен"
         return try {
             val db = Db.get(ctx)
+            val priv = privacy(ctx)
             val cutoff = System.currentTimeMillis() - s.delayMin * 60_000L
             val entries = db.entries().filter { !it.imported && it.time <= cutoff }
             val tracks = db.tracks().filter { it.visible }
+            // Published track points, to know which markers lie on the route
+            val near = ArrayList<DoubleArray>()
+            for (t in tracks) {
+                if (t.kind != TrackKind.DONE) continue
+                val p = db.points(t.id)
+                var k = 0
+                while (k < p.size) {
+                    if (p.time[k] <= cutoff && !priv.hides(p.lat[k], p.lon[k])) near += doubleArrayOf(p.lat[k], p.lon[k])
+                    k += 5
+                }
+            }
+            /** May this place be shown? Not in the home zone, and (if asked) close to a published track. */
+            fun showPlace(lat: Double?, lon: Double?): Boolean {
+                if (lat == null || lon == null) return false
+                if (priv.hides(lat, lon)) return false
+                if (!priv.onlyNearTrack) return true
+                return near.any { Geo.dist(it[0], it[1], lat, lon) < 300 }
+            }
 
             val uploaded = prefs(ctx).getStringSet("photos", emptySet())!!.toMutableSet()
             var newPhotos = 0
             for (e in entries) for (path in e.photos) {
+                if (!showPlace(e.lat, e.lon)) continue // a photo can show where you live
                 val f = File(path)
                 if (!f.exists() || f.name in uploaded) continue
                 if (newPhotos >= 15) break // the rest goes with the next run
@@ -84,9 +128,12 @@ object Publisher {
                 val segs = JSONArray()
                 var cur = JSONArray()
                 var lastLat = Double.NaN; var lastLon = Double.NaN
+                var hiddenGap = false
                 for (i in 0 until p.size) {
                     if (t.kind == TrackKind.DONE && p.time[i] > cutoff) break
-                    val newSeg = i > 0 && p.seg[i] != p.seg[i - 1]
+                    if (priv.hides(p.lat[i], p.lon[i])) { hiddenGap = true; continue }
+                    val newSeg = i > 0 && (p.seg[i] != p.seg[i - 1] || hiddenGap)
+                    hiddenGap = false
                     if (newSeg && cur.length() > 0) { segs.put(cur); cur = JSONArray() }
                     // Thin out to one point per ~15 m to keep the file small
                     val far = lastLat.isNaN() || Geo.dist(lastLat, lastLon, p.lat[i], p.lon[i]) > 15 || newSeg
@@ -112,12 +159,12 @@ object Publisher {
                     .put("type", e.type.name).put("emoji", e.type.emoji).put("label", e.type.label)
                     .put("sub", e.sub).put("title", e.displayTitle()).put("time", e.time / 1000)
                     .put("place", e.place).put("note", e.note).put("cat", Money.category(e))
-                if (e.lat != null && e.lon != null) o.put("lat", round(e.lat)).put("lon", round(e.lon))
+                if (e.lat != null && e.lon != null && showPlace(e.lat, e.lon)) o.put("lat", round(e.lat)).put("lon", round(e.lon))
                 e.kcal?.let { o.put("kcal", it) }
                 e.waterMl?.let { o.put("water", it) }
                 e.qty?.let { o.put("qty", it) }
                 e.price?.let { o.put("price", it).put("cur", e.currency) }
-                if (e.photos.isNotEmpty()) o.put("photos", JSONArray(e.photos.map { File(it).name }.filter { it in uploaded }))
+                if (e.photos.isNotEmpty() && showPlace(e.lat, e.lon)) o.put("photos", JSONArray(e.photos.map { File(it).name }.filter { it in uploaded }))
                 ej.put(o)
             }
             json.put("entries", ej)

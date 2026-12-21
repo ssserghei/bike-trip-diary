@@ -391,6 +391,33 @@ private fun LiveSection(enabledButtons: Boolean, run: (String, suspend () -> Str
             FilterChip(selected = delay == m, onClick = { delay = m; store() }, label = { Text(l) })
         }
     }
+    // Privacy: home zone and markers only along the route
+    val p0 = remember { Publisher.privacy(ctx) }
+    var home by remember { mutableStateOf(if (p0.lat != null && p0.lon != null) p0.lat to p0.lon else null) }
+    var radius by remember { mutableStateOf(p0.radiusM) }
+    var nearTrack by remember { mutableStateOf(p0.onlyNearTrack) }
+    fun storePrivacy() = Publisher.savePrivacy(ctx, Publisher.Privacy(home?.first, home?.second, radius, nearTrack))
+    Text("🔒 Приватность", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = nearTrack, onCheckedChange = { nearTrack = it; storePrivacy() })
+        Text("Метки и фото на карте — только рядом с опубликованным треком (300 м). Остальные записи видны в списках без места.", fontSize = 13.sp)
+    }
+    Text(
+        if (home == null) "Зона «дом» не задана." else "Зона «дом»: радиус ${radius} м — ничего внутри неё не публикуется (трек, метки, фото).",
+        fontSize = 13.sp,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = {
+            val loc = Recorder.lastLocation ?: Locator.lastKnown(ctx)
+            if (loc != null) { home = loc.latitude to loc.longitude; storePrivacy() }
+        }) { Text(if (home == null) "🏠 Я сейчас дома" else "🏠 Обновить") }
+        if (home != null) TextButton(onClick = { home = null; storePrivacy() }) { Text("Убрать") }
+    }
+    if (home != null) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf(500, 1000, 2000, 5000).forEach { r ->
+            FilterChip(selected = radius == r, onClick = { radius = r; storePrivacy() }, label = { Text(if (r < 1000) "$r м" else "${r / 1000} км") })
+        }
+    }
     if (repo.contains('/')) Text("Ссылка для друзей: " + Publisher.pageUrl(repo), fontWeight = FontWeight.Medium)
     Text(status, fontSize = 13.sp)
     Button(onClick = {
