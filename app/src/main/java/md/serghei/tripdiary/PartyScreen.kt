@@ -152,6 +152,7 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
                 Text(m.label, fontWeight = FontWeight.Medium)
                 val where = when {
                     m.nearAt > 0 && System.currentTimeMillis() - m.nearAt < 90_000 -> "📡 рядом, на связи"
+                    m.nearAt > 0 -> "🤝 последний контакт ${Fmt.dateTime(m.nearAt)}"
                     m.seen > 0 -> "позиция от ${Fmt.dateTime(m.seen)}"
                     m.error != null -> m.error
                     else -> "ещё не видно"

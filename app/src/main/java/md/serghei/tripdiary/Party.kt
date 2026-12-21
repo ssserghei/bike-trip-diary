@@ -72,6 +72,9 @@ data class Mate(
     val secret: String = "",
     /** Last time we talked directly (offline), ms. */
     val nearAt: Long = 0,
+    /** Where that direct contact happened. */
+    val nearLat: Double? = null,
+    val nearLon: Double? = null,
 ) {
     /** Public id, derived from the secret: what the companion's phone advertises nearby. */
     val pid: String get() = if (secret.isBlank()) "" else Party.idOf(secret)
@@ -117,7 +120,9 @@ object Party {
         mates = (0 until a.length()).map { a.getJSONObject(it) }.map {
             Mate(it.optString("repo"), it.optString("name"), it.optString("avatar", "🚴"),
                 if (it.has("lat")) it.getDouble("lat") else null, if (it.has("lon")) it.getDouble("lon") else null,
-                it.optLong("seen"), secret = it.optString("secret"), nearAt = it.optLong("nearAt"))
+                it.optLong("seen"), secret = it.optString("secret"), nearAt = it.optLong("nearAt"),
+                nearLat = if (it.has("nearLat")) it.getDouble("nearLat") else null,
+                nearLon = if (it.has("nearLon")) it.getDouble("nearLon") else null)
         }
     }
 
@@ -127,6 +132,7 @@ object Party {
             val o = JSONObject().put("repo", m.repo).put("name", m.name).put("avatar", m.avatar).put("seen", m.seen)
                 .put("secret", m.secret).put("nearAt", m.nearAt)
             if (m.lat != null && m.lon != null) o.put("lat", m.lat).put("lon", m.lon)
+            if (m.nearLat != null && m.nearLon != null) o.put("nearLat", m.nearLat).put("nearLon", m.nearLon)
             a.put(o)
         }
         prefs(ctx).edit().putString("mates", a.toString()).apply()
@@ -173,12 +179,17 @@ object Party {
 
     /** A direct (offline) message from a companion: fresher position and identity. */
     fun heard(ctx: Context, mate: Mate, name: String, avatar: String, lat: Double?, lon: Double?, time: Long) {
+        // The meeting place: the companion's position, or ours if they have no GPS fix
+        val here = Recorder.lastLocation ?: Locator.lastKnown(ctx)
+        val meetLat = lat ?: here?.latitude
+        val meetLon = lon ?: here?.longitude
         store(ctx, mates.map {
             if (it.key != mate.key) it
             else it.copy(
                 name = name.ifBlank { it.name }, avatar = avatar.ifBlank { it.avatar },
                 lat = lat ?: it.lat, lon = lon ?: it.lon, seen = if (lat != null) time else it.seen,
                 nearAt = System.currentTimeMillis(), error = null,
+                nearLat = meetLat ?: it.nearLat, nearLon = meetLon ?: it.nearLon,
             )
         })
     }

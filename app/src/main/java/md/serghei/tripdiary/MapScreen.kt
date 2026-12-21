@@ -302,6 +302,22 @@ fun MapScreen(state: AppState) {
                 line.setOnClickListener { _, _, _ -> false }
                 overlays += line
             }
+            // Where and when we last talked directly (offline contact)
+            val nLat = mate.nearLat; val nLon = mate.nearLon
+            if (mate.nearAt > 0 && nLat != null && nLon != null) {
+                val h = Marker(mapView)
+                h.position = GeoPoint(nLat, nLon)
+                h.icon = avatarIcon(ctx, "🤝", Fmt.time(mate.nearAt), 0xFF455A64.toInt())
+                h.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                h.infoWindow = null
+                h.setOnMarkerClickListener { _, _ ->
+                    val ago = (System.currentTimeMillis() - mate.nearAt) / 60_000
+                    state.message = "🤝 Последний контакт с ${mate.avatar} ${mate.label}: " +
+                        (if (ago < 2) "прямо сейчас, рядом" else if (ago < 120) "$ago мин назад" else Fmt.dateTime(mate.nearAt)) + ", здесь"
+                    true
+                }
+                overlays += h
+            }
             val lat = mate.lat ?: return@forEachIndexed
             val lon = mate.lon ?: return@forEachIndexed
             if (lat.isNaN() || lon.isNaN()) return@forEachIndexed
