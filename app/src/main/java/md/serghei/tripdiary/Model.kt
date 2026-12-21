@@ -138,16 +138,22 @@ val subEmoji = mapOf(
 )
 
 object Road {
+    /**
+     * Colours from OsmAnd's "Road surface" route info (OsmAnd-resources,
+     * rendering_styles/default.render.xml). Gravel uses OsmAnd's night colour,
+     * because its day colour is almost white on the map; "bad asphalt" uses
+     * OsmAnd's "horrible smoothness" red, forest path its grass green.
+     */
     val colors = mapOf(
-        "Асфальт" to 0xFF424242.toInt(),
-        "Плохой асфальт" to 0xFF9E9E9E.toInt(),
-        "Гравий" to 0xFFFF8F00.toInt(),
-        "Грунт" to 0xFF8D6E63.toInt(),
-        "Лесная тропа" to 0xFF2E7D32.toInt(),
-        "Брусчатка" to 0xFF7E57C2.toInt(),
-        "Песок / грязь" to 0xFFD84315.toInt(),
+        "Асфальт" to 0xFF6F687E.toInt(),        // surface=asphalt
+        "Плохой асфальт" to 0xFFFF7F7F.toInt(), // smoothness=horrible
+        "Гравий" to 0xFF6093AC.toInt(),         // surface=gravel (night)
+        "Грунт" to 0xFFCC9900.toInt(),          // surface=ground
+        "Лесная тропа" to 0xFF1FBE1F.toInt(),   // surface=grass
+        "Брусчатка" to 0xFFA7CDF8.toInt(),      // surface=sett/cobblestone
+        "Песок / грязь" to 0xFF765902.toInt(),  // surface=mud
     )
-    const val UNKNOWN = 0xFF90A4AE.toInt()
+    const val UNKNOWN = 0xFFE8E8E8.toInt()      // surface=undefined
     fun color(name: String?) = colors[name] ?: UNKNOWN
 
     /** Surface marks of the diary, (time, surface) sorted by time. */

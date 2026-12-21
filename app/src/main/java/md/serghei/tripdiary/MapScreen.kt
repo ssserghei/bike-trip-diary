@@ -229,8 +229,8 @@ fun MapScreen(state: AppState) {
         val visibleTracks = state.tracks.filter { it.visible }
         val marks = Road.marks(state.entries)
         for (t in visibleTracks) {
-            // The track being recorded is drawn by the live line instead
-            if (Recorder.active && !Recorder.paused && t.id == Recorder.trackId) continue
+            // The track being recorded: take what is saved so far; the live line adds the newest points
+            if (t.id == Recorder.trackId) state.forget(t.id)
             val p = state.points(t.id)
             val plan = t.kind == TrackKind.PLAN
             val runs = when {
@@ -239,6 +239,20 @@ fun MapScreen(state: AppState) {
                 else -> Geo.speedRuns(p)
             }
             for (r in runs) {
+                if (!plan) {
+                    // Dark casing so that pale surface colours stay visible on the map
+                    val casing = Polyline()
+                    casing.setPoints((r.from..r.to).map { GeoPoint(p.lat[it], p.lon[it]) })
+                    casing.outlinePaint.apply {
+                        color = 0x66000000
+                        strokeWidth = 10f * ctx.resources.displayMetrics.density
+                        strokeCap = Paint.Cap.ROUND
+                        strokeJoin = Paint.Join.ROUND
+                    }
+                    casing.infoWindow = null
+                    casing.setOnClickListener { _, _, _ -> false }
+                    overlays += casing
+                }
                 val line = Polyline()
                 line.setPoints((r.from..r.to).map { GeoPoint(p.lat[it], p.lon[it]) })
                 line.outlinePaint.apply {
@@ -270,6 +284,12 @@ fun MapScreen(state: AppState) {
             if (!e.imported) allPoints += m.position
         }
         overlays += segLine
+        // Live tail starts at the newest saved point
+        val live = Recorder.live
+        val from = maxOf(0, live.size - 1)
+        liveLine.setPoints(if (live.isEmpty()) emptyList() else ArrayList(live.subList(from, live.size)))
+        liveDrawn = live.size
+        liveLine.outlinePaint.color = if (state.colorBySurface) Road.color(Recorder.surface) else 0xFFE53935.toInt()
         if (Recorder.active && !Recorder.paused) overlays += liveLine
         overlays += myLocation
         overlays += CopyrightOverlay(ctx)
@@ -287,8 +307,8 @@ fun MapScreen(state: AppState) {
 
     LaunchedEffect(Recorder.liveVersion) {
         val live = Recorder.live
-        if (live.size < liveDrawn || liveDrawn == 0) liveLine.setPoints(ArrayList(live))
-        else for (i in liveDrawn until live.size) liveLine.addPoint(live[i])
+        if (live.size < liveDrawn) liveDrawn = 0
+        for (i in liveDrawn until live.size) liveLine.addPoint(live[i])
         liveDrawn = live.size
         if (follow && live.isNotEmpty()) mapView.controller.animateTo(live.last())
         mapView.invalidate()
@@ -324,7 +344,7 @@ fun MapScreen(state: AppState) {
                 },
                 containerColor = if (segMode) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
             ) { Text("📏", fontSize = 18.sp) }
-            SmallFloatingActionButton(onClick = { state.colorBySurface = !state.colorBySurface }) {
+            SmallFloatingActionButton(onClick = { state.setColorBySurface(!state.colorBySurface) }) {
                 Text(if (state.colorBySurface) "🛣" else "🚴", fontSize = 18.sp)
             }
         }
