@@ -109,18 +109,22 @@ fun SummaryScreen(state: AppState) {
         val done = state.donePoints()
         val own = state.entries.filter { !it.imported }
         val rates = state.rates
-        val r = withContext(Dispatchers.Default) { compute(own, done) { list -> eur(list, rates) } }
+        val r = withContext(Dispatchers.Default) { computePeriods(own, done) { list -> eur(list, rates) } }
         days = r.first; stages = r.second; total = r.third
     }
 
     Column(Modifier.fillMaxSize()) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(8.dp)) {
-            listOf("Дни", "Этапы", "Графики").forEachIndexed { i, label ->
+            listOf("Дни", "Этапы", "Графики", "Герой").forEachIndexed { i, label ->
                 SegmentedButton(
                     selected = mode == i, onClick = { mode = i },
-                    shape = SegmentedButtonDefaults.itemShape(i, 3),
+                    shape = SegmentedButtonDefaults.itemShape(i, 4),
                 ) { Text(label) }
             }
+        }
+        if (mode == 3) {
+            HeroTab(state, days, total)
+            return@Column
         }
         if (mode == 2) {
             Charts(state, days.reversed(), total)
@@ -328,14 +332,14 @@ private fun CategoryChart(total: Period) {
 
 // ---------- computing ----------
 
-private fun eur(list: List<Entry>, rates: Map<String, Double>) =
+internal fun eur(list: List<Entry>, rates: Map<String, Double>) =
     list.sumOf { (it.price ?: 0.0) * (rates[it.currency] ?: 0.0) }
 
 private val shortF = DateTimeFormatter.ofPattern("d.MM")
 
 private fun dayStart(d: LocalDate) = d.atStartOfDay(Fmt.zone).toInstant().toEpochMilli()
 
-private fun compute(
+internal fun computePeriods(
     own: List<Entry>,
     done: List<TrackPoints>,
     toEur: (List<Entry>) -> Double,

@@ -144,6 +144,22 @@ fun App(state: AppState) {
             kotlinx.coroutines.delay(120_000L)
         }
     }
+    // Achievements: re-check a few seconds after data changes
+    LaunchedEffect(state.version) {
+        kotlinx.coroutines.delay(4000)
+        Recorder.trackId?.let { state.forget(it) }
+        val done = state.donePoints()
+        val own = state.entries.filter { !it.imported }
+        val rates = state.rates
+        val fresh = withContext(Dispatchers.Default) {
+            val (days, _, total) = computePeriods(own, done) { list -> eur(list, rates) }
+            Achievements.update(ctx, AchData(days, total, state.moves, state.items, Party.mates.size))
+        }
+        if (fresh.isNotEmpty()) {
+            state.message = "🏆 Достижение: " + fresh.joinToString { "${it.emoji} «${it.title}»" }
+            Sfx.play(Sfx.Kind.JOIN)
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); state.message = null }
     }

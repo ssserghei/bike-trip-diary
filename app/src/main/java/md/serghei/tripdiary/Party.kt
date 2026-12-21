@@ -30,6 +30,9 @@ object Hero {
         private set
     var sound by mutableStateOf(true)
         private set
+    /** Body weight, kg: for the food and water bars. */
+    var weight by mutableStateOf(80.0)
+        private set
     var isSet by mutableStateOf(false)
         private set
     /** The hero screen is open from the settings. */
@@ -40,11 +43,13 @@ object Hero {
         name = p.getString("name", "") ?: ""
         avatar = p.getString("avatar", "🚴") ?: "🚴"
         sound = p.getBoolean("sound", true)
+        weight = p.getFloat("weight", 80f).toDouble()
         isSet = name.isNotBlank()
     }
 
-    fun save(ctx: Context, newName: String, newAvatar: String) {
-        prefs(ctx).edit().putString("name", newName.trim()).putString("avatar", newAvatar).apply()
+    fun save(ctx: Context, newName: String, newAvatar: String, newWeight: Double? = null) {
+        prefs(ctx).edit().putString("name", newName.trim()).putString("avatar", newAvatar)
+            .apply { if (newWeight != null) putFloat("weight", newWeight.toFloat()) }.apply()
         load(ctx)
     }
 

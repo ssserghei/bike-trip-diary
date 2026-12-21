@@ -46,6 +46,7 @@ fun HeroScreen(onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     var name by remember { mutableStateOf(Hero.name) }
     var avatar by remember { mutableStateOf(Hero.avatar) }
+    var weight by remember { mutableStateOf(Money.fmt(Hero.weight)) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -62,6 +63,11 @@ fun HeroScreen(onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
                 modifier = Modifier.padding(start = 12.dp).fillMaxWidth(),
             )
         }
+        OutlinedTextField(
+            value = weight, onValueChange = { v -> weight = v.filter { it.isDigit() || it == '.' || it == ',' }.take(5) },
+            label = { Text("Вес, кг (для шкал сытости и воды)") }, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+        )
         Hero.groups.forEach { (title, list) ->
             Text(title, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -79,7 +85,7 @@ fun HeroScreen(onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
             Button(onClick = {
-                Hero.save(ctx, name, avatar)
+                Hero.save(ctx, name, avatar, weight.replace(',', '.').toDoubleOrNull()?.takeIf { it in 30.0..250.0 })
                 Sfx.play(Sfx.Kind.JOIN)
                 onDone()
             }, enabled = name.isNotBlank(), modifier = Modifier.height(52.dp)) { Text("В путь!", fontSize = 17.sp) }
