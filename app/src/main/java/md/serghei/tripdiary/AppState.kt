@@ -127,6 +127,36 @@ class AppState(context: Context) {
         reload()
     }
 
+    /** Handed to a companion: leaves our bag now, appears in theirs after our next publish. */
+    suspend fun give(i: Item, qty: Double, to: Mate) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            db.addMove(Move(itemId = i.id, delta = -qty, kind = "give", lat = lat, lon = lon,
+                note = "передал: ${to.name.ifBlank { to.repo }}"))
+            Party.send(appContext, Gift(
+                id = "${System.currentTimeMillis()}-${(Math.random() * 1e6).toInt()}",
+                to = to.repo, from = Party.myRepo(appContext), fromName = Hero.name,
+                name = i.name, cat = i.cat, emoji = i.emoji, unit = i.unit,
+                kcalPer = i.kcalPer, weightG = i.weightG, qty = qty, time = System.currentTimeMillis(),
+            ))
+        }
+        reload()
+    }
+
+    /** A companion's gift arrives: into the same item if we have it, otherwise a new one. */
+    suspend fun receive(g: Gift) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            val existing = db.items().firstOrNull { it.name.equals(g.name, ignoreCase = true) && it.cat == g.cat && it.unit == g.unit }
+            val id = existing?.id ?: db.saveItem(Item(name = g.name, cat = g.cat, emoji = g.emoji, unit = g.unit,
+                kcalPer = g.kcalPer, weightG = g.weightG))
+            db.addMove(Move(itemId = id, delta = g.qty, kind = "add", lat = lat, lon = lon,
+                note = "подарок от ${g.fromName.ifBlank { g.from }}"))
+            Party.markReceived(appContext, g.id)
+        }
+        reload()
+    }
+
     /** Wear: condition of clothes and gear, 0–100 %. */
     suspend fun wear(i: Item, condition: Int, why: String) {
         val (lat, lon) = here()

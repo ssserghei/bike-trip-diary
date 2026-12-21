@@ -73,6 +73,11 @@ object Publisher {
             json.put("updated", System.currentTimeMillis())
             json.put("delayMin", s.delayMin)
             json.put("rates", JSONObject(AppStateRates.load(ctx)))
+            Hero.load(ctx)
+            if (Hero.isSet) json.put("profile", JSONObject().put("name", Hero.name).put("avatar", Hero.avatar))
+            val gifts = Party.outbox(ctx)
+            if (gifts.isNotEmpty()) json.put("gifts", JSONArray(gifts.map { it.toJson() }))
+            var lastPos: JSONObject? = null
             val tj = JSONArray()
             for (t in tracks) {
                 val p = db.points(t.id)
@@ -90,10 +95,17 @@ object Publisher {
                     cur.put(JSONArray().put(round(p.lat[i])).put(round(p.lon[i])).put(p.time[i] / 1000).put(p.ele[i].toInt()))
                 }
                 if (cur.length() > 0) segs.put(cur)
+                if (t.kind == TrackKind.DONE && cur.length() > 0) {
+                    val lp = cur.getJSONArray(cur.length() - 1)
+                    if (lastPos == null || lp.getLong(2) > lastPos!!.getLong("time")) {
+                        lastPos = JSONObject().put("lat", lp.getDouble(0)).put("lon", lp.getDouble(1)).put("time", lp.getLong(2))
+                    }
+                }
                 if (segs.length() == 0) continue
                 tj.put(JSONObject().put("name", t.name).put("plan", t.kind == TrackKind.PLAN).put("segs", segs))
             }
             json.put("tracks", tj)
+            lastPos?.let { json.put("last", it) }
             val ej = JSONArray()
             for (e in entries) {
                 val o = JSONObject()

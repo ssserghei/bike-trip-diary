@@ -36,13 +36,17 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** What a bag action does: put in (buy/pack), take out (eat/drink/use), throw away. */
 enum class BagMode(val title: String, val emoji: String) {
     ADD("Пополнить", "🛒"),
     TAKE("Потратить", "😋"),
     LOSE("Выбросить", "🗑"),
+    GIVE("Передать", "🤝"),
 }
 
 fun takeVerb(cat: ItemCat) = when (cat) {
@@ -62,17 +66,20 @@ fun portions(unit: String) = when (unit) {
 @Composable
 fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val inBag = state.stock()[item.id] ?: 0.0
     var amount by remember { mutableStateOf(Money.fmt(portions(item.unit)[if (item.unit == "г" || item.unit == "мл") 1 else 0])) }
     var price by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf(state.lastCurrency) }
     var place by remember { mutableStateOf("") }
     var why by remember { mutableStateOf("") }
+    var mate by remember { mutableStateOf(Party.mates.firstOrNull()) }
     val q = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
     val title = when (mode) {
         BagMode.ADD -> "🛒 Пополнить: ${item.name}"
         BagMode.TAKE -> "😋 ${takeVerb(item.cat)}: ${item.name}"
         BagMode.LOSE -> "🗑 Выбросить: ${item.name}"
+        BagMode.GIVE -> "🤝 Передать: ${item.name}"
     }
 
     AlertDialog(
@@ -110,13 +117,25 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                         OutlinedTextField(value = place, onValueChange = { place = it }, label = { Text("Где купил") }, singleLine = true)
                     }
                 }
+                if (mode == BagMode.GIVE) {
+                    if (Party.mates.isEmpty()) Text("В отряде пока никого. Добавь спутника: Ещё → Отряд.", fontSize = 13.sp)
+                    Text("Кому:", fontSize = 13.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Party.mates.forEach { m ->
+                            FilterChip(selected = mate?.repo == m.repo, onClick = { mate = m },
+                                label = { Text("${m.avatar} ${m.name.ifBlank { m.repo }}") })
+                        }
+                    }
+                    Text("Вещь уйдёт из твоего рюкзака сейчас. У спутника появится после твоей следующей публикации, " +
+                        "когда его приложение заглянет на твою страницу.", fontSize = 12.sp)
+                }
                 if (mode == BagMode.LOSE) {
                     OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Почему (порвалось, испортилось…)") }, singleLine = true)
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = q != null, onClick = {
+            TextButton(enabled = q != null && (mode != BagMode.GIVE || mate != null), onClick = {
                 val n = q ?: return@TextButton
                 scope.launch {
                     val nice = "${Money.fmt(Math.round(n * 100) / 100.0)} ${item.unit}"
@@ -125,14 +144,28 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                             val p = price.replace(',', '.').toDoubleOrNull()
                             state.putIn(item, n, p, currency, place.trim())
                             state.message = "🎒 ${if (p != null) "Купил" else "Положил"}: ${item.name} +$nice"
+                            Sfx.play(Sfx.Kind.ADD)
                         }
                         BagMode.TAKE -> {
                             state.take(item, n)
                             state.message = "😋 ${takeVerb(item.cat)}: ${item.name} −$nice"
+                            Sfx.play(Sfx.Kind.EAT)
                         }
                         BagMode.LOSE -> {
                             state.lose(item, n, why.trim().ifBlank { "выбросил" })
                             state.message = "🗑 ${item.name} −$nice"
+                            Sfx.play(Sfx.Kind.LOSE)
+                        }
+                        BagMode.GIVE -> {
+                            val m = mate ?: return@launch
+                            state.give(item, n, m)
+                            state.message = "🤝 ${item.name} $nice → ${m.avatar} ${m.name}"
+                            Sfx.play(Sfx.Kind.GIVE)
+                            if (Publisher.settings(context).enabled) {
+                                withContext(Dispatchers.IO) { Publisher.publish(context.applicationContext) }
+                            } else {
+                                state.message = "🤝 Передано. Дойдёт до ${m.name}, когда включишь публикацию (Ещё → Страница для друзей)"
+                            }
                         }
                     }
                     onClose()
@@ -154,17 +187,23 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
     val list = state.items.filter {
         when (mode) {
             BagMode.ADD -> true
-            else -> it.cat.consumable && (stock[it.id] ?: 0.0) > 0.0001
+            BagMode.TAKE -> it.cat.consumable && (stock[it.id] ?: 0.0) > 0.0001
+            else -> (stock[it.id] ?: 0.0) > 0.0001
         }
     }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
             Text(
-                if (mode == BagMode.ADD) "🛒 Что пополнить?" else "😋 Что съел, выпил или использовал?",
+                when (mode) {
+                    BagMode.ADD -> "🛒 Что пополнить?"
+                    BagMode.TAKE -> "😋 Что съел, выпил или использовал?"
+                    BagMode.LOSE -> "🗑 Что выбросить?"
+                    BagMode.GIVE -> "🤝 Что передать спутнику?"
+                },
                 fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 10.dp),
             )
             if (list.isEmpty()) {
-                Text(if (mode == BagMode.ADD) "Вещей пока нет." else "В рюкзаке нет еды и расходников. Сначала пополни.")
+                Text(if (mode == BagMode.ADD) "Вещей пока нет." else "В рюкзаке пусто. Сначала пополни.")
             }
             ItemCat.entries.forEach { cat ->
                 val l = list.filter { it.cat == cat }

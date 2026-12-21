@@ -216,7 +216,7 @@ fun MapScreen(state: AppState) {
     }
 
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.colorBySurface) {
+    LaunchedEffect(state.version, state.colorBySurface, Party.mates) {
         val overlays = ArrayList<Overlay>()
         overlays += MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
@@ -285,6 +285,42 @@ fun MapScreen(state: AppState) {
             m.setOnMarkerClickListener { _, _ -> selected = e; true }
             overlays += m
             if (!e.imported) allPoints += m.position
+        }
+        // Companions: their recent track and an avatar where they were last seen
+        val mateColors = intArrayOf(0xFF8E24AA.toInt(), 0xFF00897B.toInt(), 0xFFD81B60.toInt(), 0xFF3949AB.toInt())
+        Party.mates.forEachIndexed { k, mate ->
+            if (mate.tail.size >= 2) {
+                val line = Polyline()
+                line.setPoints(mate.tail.map { GeoPoint(it[0], it[1]) })
+                line.outlinePaint.apply {
+                    color = mateColors[k % mateColors.size]
+                    strokeWidth = 5f * ctx.resources.displayMetrics.density
+                    strokeCap = Paint.Cap.ROUND
+                    pathEffect = DashPathEffect(floatArrayOf(14f, 10f), 0f)
+                }
+                line.infoWindow = null
+                line.setOnClickListener { _, _, _ -> false }
+                overlays += line
+            }
+            val lat = mate.lat ?: return@forEachIndexed
+            val lon = mate.lon ?: return@forEachIndexed
+            if (lat.isNaN() || lon.isNaN()) return@forEachIndexed
+            val m = Marker(mapView)
+            m.position = GeoPoint(lat, lon)
+            m.icon = avatarIcon(ctx, mate.avatar, mate.name, mateColors[k % mateColors.size])
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            m.infoWindow = null
+            m.setOnMarkerClickListener { _, _ ->
+                val ago = if (mate.seen > 0) (System.currentTimeMillis() - mate.seen) / 60_000 else -1
+                state.message = "${mate.avatar} ${mate.name}: " + when {
+                    ago < 0 -> "время неизвестно"
+                    ago < 2 -> "только что здесь"
+                    ago < 120 -> "был здесь $ago мин назад"
+                    else -> "был здесь ${Fmt.dateTime(mate.seen)}"
+                }
+                true
+            }
+            overlays += m
         }
         overlays += segLine
         // Live tail starts at the newest saved point
@@ -507,5 +543,32 @@ private fun markerIcon(ctx: Context, type: EntryType): Drawable {
     val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 15 * d; textAlign = Paint.Align.CENTER }
     val y = size / 2f - (text.ascent() + text.descent()) / 2
     c.drawText(type.emoji, size / 2f, y, text)
+    return BitmapDrawable(ctx.resources, bmp)
+}
+
+/** A companion on the map: avatar in a coloured circle with the name under it. */
+private fun avatarIcon(ctx: Context, avatar: String, name: String, color: Int): Drawable {
+    val d = ctx.resources.displayMetrics.density
+    val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = 12 * d; textAlign = Paint.Align.CENTER; this.color = android.graphics.Color.WHITE
+        isFakeBoldText = true
+    }
+    val circle = (44 * d).toInt()
+    val labelW = (label.measureText(name) + 12 * d).toInt()
+    val w = maxOf(circle, labelW)
+    val h = circle + (18 * d).toInt()
+    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    val cx = w / 2f
+    val r = circle / 2f - 2 * d
+    c.drawCircle(cx, circle / 2f, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = android.graphics.Color.WHITE })
+    c.drawCircle(cx, circle / 2f, r - 3 * d, Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
+    val emoji = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 24 * d; textAlign = Paint.Align.CENTER }
+    c.drawText(avatar, cx, circle / 2f - (emoji.ascent() + emoji.descent()) / 2, emoji)
+    if (name.isNotBlank()) {
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        c.drawRoundRect(cx - labelW / 2f, circle.toFloat(), cx + labelW / 2f, h.toFloat() - 1, 6 * d, 6 * d, bg)
+        c.drawText(name, cx, circle + 13 * d, label)
+    }
     return BitmapDrawable(ctx.resources, bmp)
 }

@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
             tileFileSystemCacheTrimBytes = 1200L * 1024 * 1024
         }
         state = AppState(this)
+        Hero.load(this)
+        Party.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }
@@ -128,11 +130,37 @@ fun App(state: AppState) {
             withContext(Dispatchers.IO) { Publisher.publish(ctx.applicationContext) }
         }
     }
+    // Party: read the companions' pages every 2 minutes while the app is open, take their gifts
+    LaunchedEffect(Unit) {
+        while (true) {
+            if (Party.mates.isNotEmpty()) {
+                val gifts = withContext(Dispatchers.IO) { runCatching { Party.refresh(ctx.applicationContext) }.getOrDefault(emptyList()) }
+                for (g in gifts) {
+                    state.receive(g)
+                    state.message = "🎁 ${g.fromName.ifBlank { g.from }} передал тебе: ${g.emoji} ${g.name} ×${Money.fmt(g.qty)} ${g.unit}"
+                    Sfx.play(Sfx.Kind.GET)
+                }
+            }
+            kotlinx.coroutines.delay(120_000L)
+        }
+    }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); state.message = null }
     }
 
     MaterialTheme(colorScheme = scheme) {
+        if (!Hero.isSet || Hero.editing) {
+            if (Hero.editing) BackHandler { Hero.editing = false }
+            Scaffold { pad ->
+                Box(Modifier.padding(pad)) {
+                    HeroScreen(
+                        onDone = { Hero.editing = false },
+                        onCancel = if (Hero.isSet) ({ Hero.editing = false }) else null,
+                    )
+                }
+            }
+            return@MaterialTheme
+        }
         val editing = state.editing
         if (editing != null) {
             BackHandler { state.editing = null }

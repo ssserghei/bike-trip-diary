@@ -89,7 +89,7 @@ class RecordService : Service() {
     private val publishTick = object : Runnable {
         override fun run() {
             publishInBackground()
-            handler.postDelayed(this, 30 * 60_000L)
+            handler.postDelayed(this, publishEvery())
         }
     }
 
@@ -102,6 +102,12 @@ class RecordService : Service() {
                 handler.postDelayed(this, 30 * 60_000L)
             } else handler.postDelayed(this, 60_000L) // no GPS fix yet
         }
+    }
+
+    /** With companions in the party, publish more often so they see where we are. */
+    private fun publishEvery(): Long {
+        Party.load(this)
+        return if (Party.mates.isNotEmpty()) 10 * 60_000L else 30 * 60_000L
     }
 
     /** Sends the live page update (every 30 min while recording) off the main thread. */
@@ -195,7 +201,7 @@ class RecordService : Service() {
         last = null
         listen()
         handler.removeCallbacks(publishTick)
-        handler.postDelayed(publishTick, 30 * 60_000L)
+        handler.postDelayed(publishTick, publishEvery())
         handler.removeCallbacks(weatherTick)
         handler.postDelayed(weatherTick, 60_000L)
         HeartRate.connect(this)

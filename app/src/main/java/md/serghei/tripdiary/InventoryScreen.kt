@@ -89,11 +89,13 @@ private class DragCtl {
     var pos by mutableStateOf(Offset.Zero)
     var eatZone by mutableStateOf(Rect.Zero)
     var loseZone by mutableStateOf(Rect.Zero)
+    var giveZone by mutableStateOf(Rect.Zero)
     var origin by mutableStateOf(Offset.Zero)
     fun over(): BagMode? = when {
         item == null -> null
         eatZone.contains(pos) -> BagMode.TAKE
         loseZone.contains(pos) -> BagMode.LOSE
+        Party.mates.isNotEmpty() && giveZone.contains(pos) -> BagMode.GIVE
         else -> null
     }
 }
@@ -134,6 +136,12 @@ fun InventoryScreen(state: AppState) {
                         "🗑", "Выбросить", hover == BagMode.LOSE, drag.item != null, Color(0xFFC62828),
                         Modifier.weight(1f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
                     )
+                    if (Party.mates.isNotEmpty()) {
+                        DropZone(
+                            "🤝", "Передать", hover == BagMode.GIVE, drag.item != null, Color(0xFF6A1B9A),
+                            Modifier.weight(1f).onGloballyPositioned { drag.giveZone = it.boundsInRoot() },
+                        )
+                    }
                 }
                 Text(
                     "Тап по вещи — подробности. Долгий тап и тяни вещь в «😋» или «🗑».",
@@ -150,7 +158,8 @@ fun InventoryScreen(state: AppState) {
                     .sumOf { weightOf(it.copy(weightG = null), stock[it.id] ?: 0.0) ?: 0.0 }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(Modifier.padding(12.dp)) {
-                        Text("🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(if (Hero.isSet) "${Hero.avatar} ${Hero.name}: рюкзак" else "🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
                         val worn = state.items.filter { !it.cat.consumable && it.condition < 40 }
                         if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
@@ -328,8 +337,15 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     ) { Text("😋 ${takeVerb(item.cat)}") }
                 }
             }
-            OutlinedButton(onClick = { onAction(BagMode.LOSE) }, enabled = qty > 0.0001, modifier = Modifier.fillMaxWidth()) {
-                Text(if (item.cat.consumable) "🗑 Испортилось / потерял" else "🗑 Выбросил")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onAction(BagMode.LOSE) }, enabled = qty > 0.0001, modifier = Modifier.weight(1f)) {
+                    Text(if (item.cat.consumable) "🗑 Испортилось" else "🗑 Выбросил")
+                }
+                if (Party.mates.isNotEmpty()) {
+                    OutlinedButton(onClick = { onAction(BagMode.GIVE) }, enabled = qty > 0.0001, modifier = Modifier.weight(1f)) {
+                        Text("🤝 Передать")
+                    }
+                }
             }
 
             if (!item.cat.consumable) {
@@ -348,7 +364,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 Text("История", fontWeight = FontWeight.Medium)
                 history.forEach { m ->
                     val what = when (m.kind) {
-                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; else -> "🔧 "
+                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; else -> "🔧 "
                     }
                     val amountText = if (m.kind == "wear") "" else qtyText(kotlin.math.abs(m.delta), item.unit)
                     Text("${Fmt.dateTime(m.time)}  $what$amountText" + (if (m.note.isNotBlank()) " · ${m.note}" else ""), fontSize = 13.sp)

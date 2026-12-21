@@ -174,6 +174,8 @@ fun TracksScreen(state: AppState) {
         )
         OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
 
+        PartySection(state) { Hero.editing = true }
+
         SensorSection()
 
         LiveSection(busy == null) { label, block -> run(label, block) }

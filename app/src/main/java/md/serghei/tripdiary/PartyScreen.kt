@@ -1,0 +1,173 @@
+package md.serghei.tripdiary
+
+import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Choosing a name and an avatar: shown on first start and from «Ещё → Отряд». */
+@Composable
+fun HeroScreen(onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
+    val ctx = LocalContext.current
+    var name by remember { mutableStateOf(Hero.name) }
+    var avatar by remember { mutableStateOf(Hero.avatar) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Новый герой", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Выбери имя и аватар. Их увидят спутники по отряду и друзья на странице похода.", fontSize = 14.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(84.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) { Text(avatar, fontSize = 48.sp) }
+            OutlinedTextField(
+                value = name, onValueChange = { name = it.take(24) }, label = { Text("Имя героя") }, singleLine = true,
+                modifier = Modifier.padding(start = 12.dp).fillMaxWidth(),
+            )
+        }
+        Hero.groups.forEach { (title, list) ->
+            Text(title, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                list.forEach { a ->
+                    val sel = a == avatar
+                    Box(
+                        Modifier.size(56.dp).clip(RoundedCornerShape(14.dp))
+                            .background(if (sel) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
+                            .border(if (sel) 3.dp else 0.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp))
+                            .clickable { avatar = a },
+                        contentAlignment = Alignment.Center,
+                    ) { Text(a, fontSize = 30.sp) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+            Button(onClick = {
+                Hero.save(ctx, name, avatar)
+                Sfx.play(Sfx.Kind.JOIN)
+                onDone()
+            }, enabled = name.isNotBlank(), modifier = Modifier.height(52.dp)) { Text("В путь!", fontSize = 17.sp) }
+            if (onCancel != null) TextButton(onClick = onCancel) { Text("Отмена") }
+        }
+        Box(Modifier.height(40.dp))
+    }
+}
+
+/** «Ещё → Отряд»: hero, invitation, companions, sound. */
+@Composable
+fun PartySection(state: AppState, onEditHero: () -> Unit) {
+    val ctx = LocalContext.current
+    var adding by remember { mutableStateOf(false) }
+    val repo = Party.myRepo(ctx)
+    val publishing = Publisher.settings(ctx).enabled
+
+    Text("Отряд", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(Hero.avatar, fontSize = 36.sp)
+            Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                Text(Hero.name.ifBlank { "Герой без имени" }, fontWeight = FontWeight.Bold)
+                Text(if (Party.mates.isEmpty()) "Пока идёшь один" else "В отряде: ${Party.mates.size + 1}", fontSize = 13.sp)
+            }
+            TextButton(onClick = onEditHero) { Text("Изменить") }
+        }
+    }
+    Text(
+        "Спутники видят друг друга на карте и могут передавать вещи из рюкзака. Связь через интернет: " +
+            "каждый выкладывает свою страницу (как для друзей), а приложение спутника её читает раз в 2 минуты, " +
+            "пока открыто. Обновление позиции — при каждой публикации, с отрядом это раз в 10 минут во время записи. " +
+            "Задержка публикации для друзей действует и на отряд: для отряда лучше поставить «сразу».",
+        fontSize = 13.sp,
+    )
+    if (!publishing) {
+        Text(
+            "⚠️ Сначала включи «Страницу для друзей» ниже: без неё спутники тебя не увидят и не получат передачи.",
+            color = MaterialTheme.colorScheme.error, fontSize = 13.sp,
+        )
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = {
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Party.invite(ctx))
+            ctx.startActivity(Intent.createChooser(send, "Позвать в отряд"))
+        }, enabled = repo.contains('/')) { Text("📨 Позвать в отряд") }
+        OutlinedButton(onClick = { adding = true }) { Text("＋ Добавить спутника") }
+    }
+    Party.mates.forEach { m ->
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(m.avatar, fontSize = 26.sp)
+            Column(Modifier.padding(start = 8.dp).weight(1f)) {
+                Text(m.name.ifBlank { m.repo }, fontWeight = FontWeight.Medium)
+                val where = when {
+                    m.error != null -> m.error
+                    m.seen > 0 -> "был на связи: ${Fmt.dateTime(m.seen)}"
+                    else -> "ещё не видно"
+                }
+                Text("${m.repo} · $where", fontSize = 12.sp)
+            }
+            TextButton(onClick = { Party.remove(ctx, m) }) { Text("Убрать") }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("🔊 Игровые звуки", modifier = Modifier.weight(1f))
+        Switch(checked = Hero.sound, onCheckedChange = { Hero.setSound(ctx, it); if (it) Sfx.play(Sfx.Kind.ADD) })
+    }
+
+    if (adding) {
+        var text by remember { mutableStateOf("") }
+        val parsed = Party.parse(text)
+        AlertDialog(
+            onDismissRequest = { adding = false },
+            title = { Text("Новый спутник") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Вставь приглашение, которое прислал спутник. Подойдёт и адрес его страницы (…github.io/…) или «владелец/репозиторий».", fontSize = 13.sp)
+                    OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Приглашение") }, minLines = 3)
+                    if (text.isNotBlank()) Text(if (parsed != null) "${parsed.avatar} ${parsed.name} (${parsed.repo})" else "Не понимаю этот текст", fontSize = 13.sp)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = parsed != null, onClick = {
+                    parsed?.let { state.message = Party.add(ctx, it); Sfx.play(Sfx.Kind.JOIN) }
+                    adding = false
+                }) { Text("Принять в отряд") }
+            },
+            dismissButton = { TextButton(onClick = { adding = false }) { Text("Отмена") } },
+        )
+    }
+}

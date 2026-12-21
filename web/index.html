@@ -172,6 +172,10 @@ async function load(){
     const r = await fetch('data.json?t='+Date.now(), {cache:'no-store'});
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
+    if (data.profile && data.profile.name) {
+      const t = `${data.profile.avatar||'🚴'} ${data.profile.name} — в пути`;
+      document.querySelector('h1').textContent = t; document.title = t;
+    }
     const upd = new Date(data.updated).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
     const used = [...new Set(data.entries.filter(e=>e.type==='SURFACE').map(e=>e.sub))].filter(s=>ROAD[s]);
     document.getElementById('legend').innerHTML = used.map(s=>`<span style="background:${ROAD[s]}"></span>${s}`).join(' &nbsp; ');
