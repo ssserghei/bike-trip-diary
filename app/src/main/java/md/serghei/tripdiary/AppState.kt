@@ -62,7 +62,86 @@ class AppState(context: Context) {
     suspend fun reload() {
         val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves()) }
         entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves
+        kmWorn = withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            l.items.filter { it.wearMode == WearMode.KM && it.equippedSince != null }
+                .associate { it.id to kmBetween(l.tracks, it.equippedSince!!, now) }
+        }
         version++
+    }
+
+    // ---------- equipment and wear ----------
+
+    /** Km ridden while each km-wearing item was mounted (current period). */
+    var kmWorn by mutableStateOf<Map<Long, Double>>(emptyMap())
+        private set
+
+    /** Distance of recorded tracks between two moments. */
+    private fun kmBetween(tracks: List<Track>, from: Long, to: Long): Double {
+        var m = 0.0
+        for (t in tracks) {
+            if (t.kind != TrackKind.DONE) continue
+            val p = synchronized(pointCache) { pointCache[t.id] } ?: db.points(t.id).also { synchronized(pointCache) { pointCache[t.id] = it } }
+            for (i in 1 until p.size) {
+                if (p.time[i - 1] < from || p.time[i] > to || p.seg[i] != p.seg[i - 1]) continue
+                m += Geo.dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i])
+            }
+        }
+        return m / 1000
+    }
+
+    fun hoursWorn(i: Item): Double = i.usedH + (i.equippedSince?.let { (System.currentTimeMillis() - it) / 3_600_000.0 } ?: 0.0)
+    fun kmRidden(i: Item): Double = i.usedKm + (kmWorn[i.id] ?: 0.0)
+
+    /** Automatic wear in percent of the item's life, or null. */
+    fun autoWear(i: Item): Double? {
+        val life = i.life?.takeIf { it > 0 } ?: return null
+        return when (i.wearMode) {
+            WearMode.HOURS -> hoursWorn(i) / life * 100
+            WearMode.KM -> kmRidden(i) / life * 100
+            WearMode.NONE -> null
+        }
+    }
+
+    /** Condition shown to the player: manual condition minus automatic wear. */
+    fun condition(i: Item): Int = (i.condition - (autoWear(i) ?: 0.0)).toInt().coerceIn(0, 100)
+
+    /** "просрочено" / "годно ещё 2 дн" for food and meds close to the date, else null. */
+    fun expiryNote(i: Item): String? {
+        val e = i.expires ?: return null
+        val days = Math.floorDiv(e - System.currentTimeMillis(), 86_400_000L)
+        return when {
+            e < System.currentTimeMillis() -> "просрочено"
+            days <= 3 -> "годно ещё ${days + 1} дн"
+            else -> null
+        }
+    }
+
+    /** Put on or mount. A one-item slot gives its old item back to the bag. */
+    suspend fun equip(i: Item, slot: EquipSlot) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            if (!slot.many) items.filter { it.slot == slot && it.equipped && it.id != i.id }.forEach { unequipNow(it) }
+            if (!i.equipped || i.slot != slot) {
+                db.saveItem(i.copy(slot = slot, equippedSince = System.currentTimeMillis()))
+                db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", lat = lat, lon = lon,
+                    note = if (slot == EquipSlot.BIKE) "поставил на велосипед" else "надел"))
+            }
+        }
+        reload()
+    }
+
+    suspend fun unequip(i: Item) {
+        withContext(Dispatchers.IO) { unequipNow(i) }
+        reload()
+    }
+
+    private fun unequipNow(i: Item) {
+        val since = i.equippedSince ?: return
+        val now = System.currentTimeMillis()
+        val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
+        db.saveItem(i.copy(equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
+        db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", note = if (i.slot == EquipSlot.BIKE) "снял с велосипеда" else "снял"))
     }
 
     // ---------- inventory ----------
@@ -116,6 +195,8 @@ class AppState(context: Context) {
             }
             val entryId = entry?.let { db.save(it) }
             db.addMove(Move(itemId = i.id, delta = -qty, kind = "use", lat = lat, lon = lon, entryId = entryId))
+            // A mounted consumable used again (chain lube applied): its wear starts over
+            if (i.equipped) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, equippedSince = System.currentTimeMillis()))
         }
         reload()
     }
@@ -123,7 +204,13 @@ class AppState(context: Context) {
     /** Thrown away, torn, lost, given away. */
     suspend fun lose(i: Item, qty: Double, why: String) {
         val (lat, lon) = here()
-        withContext(Dispatchers.IO) { db.addMove(Move(itemId = i.id, delta = -qty, kind = "lose", lat = lat, lon = lon, note = why)) }
+        withContext(Dispatchers.IO) {
+            db.addMove(Move(itemId = i.id, delta = -qty, kind = "lose", lat = lat, lon = lon, note = why))
+            // Gear thrown away: the next one starts new
+            val left = (stock()[i.id] ?: 0.0) - qty
+            if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0,
+                equippedSince = if (i.equipped && left > 0.0001) System.currentTimeMillis() else null))
+        }
         reload()
     }
 

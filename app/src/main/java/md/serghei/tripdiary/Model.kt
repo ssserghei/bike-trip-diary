@@ -149,7 +149,45 @@ data class Item(
     /** 0–100 %, for gear and clothes. */
     val condition: Int = 100,
     val note: String = "",
-)
+    /** Where it is worn or mounted; null — goes nowhere (food, tent…). */
+    val slot: EquipSlot? = null,
+    val wearMode: WearMode = WearMode.NONE,
+    /** Hours of wearing or km of riding until worn out. */
+    val life: Double? = null,
+    /** Best before, ms (food, meds). */
+    val expires: Long? = null,
+    /** Put on / mounted since; null — lies in the bag. */
+    val equippedSince: Long? = null,
+    /** Wear collected in earlier periods of wearing. */
+    val usedH: Double = 0.0,
+    val usedKm: Double = 0.0,
+) {
+    val equipped: Boolean get() = equippedSince != null
+}
+
+/** Paper-doll slots of the hero. BIKE holds many parts, the others one item each. */
+enum class EquipSlot(val label: String, val emoji: String, val many: Boolean = false) {
+    HEAD("Голова", "⛑"),
+    EYES("Очки", "🕶"),
+    OUTER("Куртка", "🧥"),
+    TORSO("Тело", "👕"),
+    HANDS("Перчатки", "🧤"),
+    LEGS("Ноги", "🩳"),
+    SOCKS("Носки", "🧦"),
+    FEET("Обувь", "👟"),
+    BIKE("Велосипед", "🚲", many = true);
+
+    companion object { fun of(n: String?) = entries.firstOrNull { it.name == n } }
+}
+
+/** How an item wears out by itself. */
+enum class WearMode(val label: String, val unit: String) {
+    NONE("Не изнашивается само", ""),
+    HOURS("По времени ношения", "ч"),
+    KM("По километрам", "км");
+
+    companion object { fun of(n: String?) = entries.firstOrNull { it.name == n } ?: NONE }
+}
 
 /**
  * One change in the bags. kind: "add" (packed), "buy" (bought), "use" (taken/eaten),
@@ -235,4 +273,28 @@ object Fmt {
     fun liters(ml: Int): String = String.format("%.1f л", ml / 1000.0)
 
     fun duration(sec: Long): String = "%d:%02d".format(sec / 3600, (sec % 3600) / 60)
+}
+
+/** Typical life of a thing put on a slot, so wear works without filling forms. Edit in «Изменить». */
+fun defaultWear(item: Item, slot: EquipSlot): Pair<WearMode, Double>? {
+    val n = item.name.lowercase()
+    return when (slot) {
+        EquipSlot.SOCKS -> WearMode.HOURS to 200.0
+        EquipSlot.TORSO -> WearMode.HOURS to 600.0
+        EquipSlot.LEGS -> WearMode.HOURS to 800.0
+        EquipSlot.HANDS -> WearMode.HOURS to 500.0
+        EquipSlot.OUTER -> WearMode.HOURS to 1500.0
+        EquipSlot.FEET -> WearMode.HOURS to 2000.0
+        EquipSlot.HEAD, EquipSlot.EYES -> null
+        EquipSlot.BIKE -> WearMode.KM to when {
+            "смаз" in n -> 250.0
+            "цеп" in n -> 3000.0
+            "колод" in n -> 1500.0
+            "покрыш" in n || "шин" in n -> 4000.0
+            "кассет" in n -> 8000.0
+            "трос" in n -> 5000.0
+            "камер" in n -> 5000.0
+            else -> 3000.0
+        }
+    }
 }

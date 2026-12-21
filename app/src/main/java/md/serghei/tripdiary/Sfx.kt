@@ -11,7 +11,7 @@ import kotlin.math.sin
  * so there are no borrowed sound files.
  */
 object Sfx {
-    enum class Kind { ADD, EAT, LOSE, GIVE, GET, JOIN }
+    enum class Kind { ADD, EAT, LOSE, GIVE, GET, JOIN, EQUIP }
 
     private const val RATE = 22050
 
@@ -31,6 +31,8 @@ object Sfx {
                     // received: arpeggio down and up
                     Kind.GET -> notes(1047.0 to 70, 784.0 to 70, 1047.0 to 70, 1568.0 to 220)
                     // someone joins: small fanfare
+                    // put on armour: low thud and a ring
+                    Kind.EQUIP -> notes(196.0 to 60, 392.0 to 50, 784.0 to 180)
                     Kind.JOIN -> notes(523.0 to 110, 523.0 to 110, 523.0 to 110, 698.0 to 380)
                 }
                 val track = AudioTrack.Builder()

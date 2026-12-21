@@ -50,10 +50,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -90,6 +92,8 @@ private class DragCtl {
     var eatZone by mutableStateOf(Rect.Zero)
     var loseZone by mutableStateOf(Rect.Zero)
     var giveZone by mutableStateOf(Rect.Zero)
+    val slots = mutableStateMapOf<EquipSlot, Rect>()
+    fun overSlot(): EquipSlot? = if (item == null) null else slots.entries.firstOrNull { it.value.contains(pos) }?.key
     var origin by mutableStateOf(Offset.Zero)
     fun over(): BagMode? = when {
         item == null -> null
@@ -114,8 +118,24 @@ fun InventoryScreen(state: AppState) {
     fun drop() {
         val item = drag.item ?: return
         val mode = drag.over()
+        val slot = drag.overSlot()
         drag.item = null
         when {
+            slot != null -> when {
+                item.cat == ItemCat.FOOD || item.cat == ItemCat.WATER || item.cat == ItemCat.MEDS ->
+                    state.message = "${item.emoji} ${item.name} не надевается. Еду — в «😋»."
+                item.cat == ItemCat.SUPPLY && slot != EquipSlot.BIKE ->
+                    state.message = "${item.emoji} ${item.name}: расходник можно только поставить на велосипед"
+                (stock[item.id] ?: 0.0) <= 0.0001 -> state.message = "${item.emoji} ${item.name}: в рюкзаке нет"
+                else -> scope.launch {
+                    val def = if (item.wearMode == WearMode.NONE && item.life == null) defaultWear(item, slot) else null
+                    val ready = if (def != null) item.copy(wearMode = def.first, life = def.second) else item
+                    state.equip(ready, slot)
+                    Sfx.play(Sfx.Kind.EQUIP)
+                    state.message = "${item.emoji} ${item.name} → ${slot.emoji} ${slot.label}" +
+                        (def?.let { " · ресурс ${Money.fmt(it.second)} ${it.first.unit}, поправь в «Изменить»" } ?: "")
+                }
+            }
             mode == BagMode.TAKE && !item.cat.consumable -> state.message = "${item.emoji} ${item.name} — не расходник. Его можно только выбросить или отметить износ."
             mode == BagMode.TAKE && (stock[item.id] ?: 0.0) <= 0.0001 -> state.message = "${item.emoji} ${item.name}: в рюкзаке пусто — сначала пополни"
             mode != null -> action = item to mode
@@ -161,10 +181,14 @@ fun InventoryScreen(state: AppState) {
                         Text(if (Hero.isSet) "${Hero.avatar} ${Hero.name}: рюкзак" else "🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
-                        val worn = state.items.filter { !it.cat.consumable && it.condition < 40 }
-                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.condition(it) < 40 }
+                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        val old = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 && state.expiryNote(it) != null }
+                        if (old.isNotEmpty()) Text("⏳ Срок: " + old.joinToString { "${it.name} — ${state.expiryNote(it)}" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     }
                 }
+
+                if (state.items.isNotEmpty()) HeroDoll(state, drag) { open = it }
 
                 if (state.items.isEmpty()) {
                     Text(
@@ -182,7 +206,7 @@ fun InventoryScreen(state: AppState) {
                     Text("${cat.emoji} ${cat.label}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         list.forEach { item ->
-                            Slot(item, stock[item.id] ?: 0.0, dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
+                            Slot(item, stock[item.id] ?: 0.0, state.condition(item), state.expiryNote(item), dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
                         }
                     }
                 }
@@ -238,6 +262,83 @@ fun InventoryScreen(state: AppState) {
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
 
+/** The hero as a paper doll: drop clothes and bike parts on the slots. */
+@Composable
+private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
+    val hover = drag.overSlot()
+    val on = state.items.filter { it.equipped }
+    @Composable
+    fun cell(slot: EquipSlot) {
+        val item = on.firstOrNull { it.slot == slot }
+        val hot = hover == slot
+        Column(
+            Modifier.padding(3.dp).size(66.dp)
+                .onGloballyPositioned { drag.slots[slot] = it.boundsInRoot() }
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (hot) Color(0x553949AB) else MaterialTheme.colorScheme.surfaceVariant)
+                .border(if (hot) 3.dp else 1.dp, if (hot) Color(0xFF3949AB) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .clickable(enabled = item != null) { item?.let(onTap) }
+                .padding(3.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+        ) {
+            if (item == null) {
+                Text(slot.emoji, fontSize = 22.sp, modifier = Modifier.alpha(0.3f))
+                Text(slot.label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                val c = state.condition(item)
+                Text(item.emoji, fontSize = 24.sp)
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x22000000))) {
+                    Box(Modifier.fillMaxWidth(c / 100f).fillMaxHeight().background(conditionColor(c)))
+                }
+                Text("$c %", fontSize = 10.sp)
+            }
+        }
+    }
+    Card(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Column(Modifier.padding(8.dp)) {
+            Text("Экипировка — долгий тап по вещи и тяни на слот", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column { cell(EquipSlot.HEAD); cell(EquipSlot.OUTER); cell(EquipSlot.HANDS); cell(EquipSlot.LEGS) }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier.size(110.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(Hero.avatar, fontSize = 64.sp) }
+                    Text(Hero.name, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+                    val worn = on.filter { it.slot != EquipSlot.BIKE }
+                    if (worn.isNotEmpty()) {
+                        val avg = worn.map { state.condition(it) }.average().toInt()
+                        Text("🛡 экипировка $avg %", fontSize = 12.sp, color = conditionColor(avg))
+                    }
+                }
+                Column { cell(EquipSlot.EYES); cell(EquipSlot.TORSO); cell(EquipSlot.SOCKS); cell(EquipSlot.FEET) }
+            }
+            // The bike: holds many parts
+            val parts = on.filter { it.slot == EquipSlot.BIKE }
+            val hot = hover == EquipSlot.BIKE
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp).height(64.dp)
+                    .onGloballyPositioned { drag.slots[EquipSlot.BIKE] = it.boundsInRoot() }
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (hot) Color(0x553949AB) else MaterialTheme.colorScheme.surfaceVariant)
+                    .border(if (hot) 3.dp else 1.dp, if (hot) Color(0xFF3949AB) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("🚲", fontSize = 30.sp)
+                if (parts.isEmpty()) Text("Велосипед: тяни сюда цепь, смазку, покрышки, колодки", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                parts.forEach { p ->
+                    val c = state.condition(p)
+                    Column(Modifier.clickable { onTap(p) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(p.emoji, fontSize = 22.sp)
+                        Text("${p.name.take(10)} $c %", fontSize = 10.sp, color = conditionColor(c))
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boolean, color: Color, modifier: Modifier) {
     val bg = when {
@@ -258,7 +359,7 @@ private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boole
 
 /** An inventory slot, like in a game. Long-press and drag to eat or throw away. */
 @Composable
-private fun Slot(item: Item, qty: Double, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
+private fun Slot(item: Item, qty: Double, cond: Int, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
     val empty = item.cat.consumable && qty <= 0.0001
     val where = remember { mutableStateOf(Offset.Zero) }
     val dropNow by rememberUpdatedState(onDrop)
@@ -292,12 +393,13 @@ private fun Slot(item: Item, qty: Double, dragging: Boolean, drag: DragCtl, onDr
             Text(if (empty) "нет" else "×" + qtyText(qty, item.unit), fontSize = 12.sp, fontWeight = FontWeight.Bold,
                 color = if (empty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
-        if (!item.cat.consumable) {
+        if (!item.cat.consumable || item.equipped) {
             Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0x22000000))) {
-                Box(Modifier.fillMaxWidth(item.condition / 100f).fillMaxHeight().background(conditionColor(item.condition)))
+                Box(Modifier.fillMaxWidth(cond / 100f).fillMaxHeight().background(conditionColor(cond)))
             }
-            Text("${item.condition} %", fontSize = 11.sp)
+            Text("$cond %" + if (item.equipped) " · ${item.slot?.emoji ?: ""} на герое" else "", fontSize = 11.sp)
         }
+        if (expiry != null && !empty) Text("⏳ $expiry", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -319,6 +421,8 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                         add("в рюкзаке: " + qtyText(qty, item.unit))
                         item.kcalPer?.let { add("${Money.fmt(it)} ккал/${item.unit}") }
                         item.weightG?.let { add("${Money.fmt(it)} г/${item.unit}") }
+                        state.expiryNote(item)?.let { add("⏳ $it") }
+                        item.expires?.let { add("годно до ${Fmt.date(Fmt.day(it))}") }
                     }
                     Text(facts.joinToString(" · "), fontSize = 13.sp)
                 }
@@ -337,6 +441,33 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     ) { Text("😋 ${takeVerb(item.cat)}") }
                 }
             }
+            // Wear and equipment
+            val life = item.life
+            if (item.wearMode != WearMode.NONE && life != null) {
+                val used = if (item.wearMode == WearMode.HOURS) state.hoursWorn(item) else state.kmRidden(item)
+                Text("Износ ${item.wearMode.label.lowercase()}: ${used.toInt()} из ${life.toInt()} ${item.wearMode.unit} · состояние ${state.condition(item)} %",
+                    fontSize = 13.sp)
+            }
+            if (item.equipped) {
+                OutlinedButton(onClick = { scope.launch { state.unequip(item); Sfx.play(Sfx.Kind.LOSE); onClose() } }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (item.slot == EquipSlot.BIKE) "🔧 Снять с велосипеда" else "🎒 Снять и убрать в рюкзак")
+                }
+            } else if (item.cat != ItemCat.FOOD && item.cat != ItemCat.WATER && item.cat != ItemCat.MEDS && qty > 0.0001) {
+                Text("Надеть на героя:", fontSize = 13.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val allowed = if (item.cat == ItemCat.SUPPLY) listOf(EquipSlot.BIKE) else EquipSlot.entries
+                    allowed.forEach { sl ->
+                        FilterChip(selected = item.slot == sl, onClick = {
+                            scope.launch {
+                                val def = if (item.wearMode == WearMode.NONE && item.life == null) defaultWear(item, sl) else null
+                                state.equip(if (def != null) item.copy(wearMode = def.first, life = def.second) else item, sl)
+                                Sfx.play(Sfx.Kind.EQUIP)
+                                onClose()
+                            }
+                        }, label = { Text("${sl.emoji} ${sl.label}") })
+                    }
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onAction(BagMode.LOSE) }, enabled = qty > 0.0001, modifier = Modifier.weight(1f)) {
                     Text(if (item.cat.consumable) "🗑 Испортилось" else "🗑 Выбросил")
@@ -350,7 +481,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
 
             if (!item.cat.consumable) {
                 HorizontalDivider()
-                Text("Состояние: ${condition.toInt()} %", fontWeight = FontWeight.Medium)
+                Text("Состояние вручную: ${condition.toInt()} %" + if (state.autoWear(item) != null) " (минус автоматический износ)" else "", fontWeight = FontWeight.Medium)
                 Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = 19)
                 OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Что случилось (дырка, порвалось…)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -390,6 +521,14 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
     var kcal by remember { mutableStateOf(initial.kcalPer?.let { Money.fmt(it) } ?: "") }
     var weight by remember { mutableStateOf(initial.weightG?.let { Money.fmt(it) } ?: "") }
     var startQty by remember { mutableStateOf(if (isNew) "1" else "") }
+    var slot by remember { mutableStateOf(initial.slot) }
+    var wearMode by remember { mutableStateOf(initial.wearMode) }
+    var life by remember { mutableStateOf(initial.life?.let { Money.fmt(it) } ?: "") }
+    val dateF = remember { java.time.format.DateTimeFormatter.ofPattern("d.M.yyyy") }
+    var expires by remember { mutableStateOf(initial.expires?.let { Fmt.day(it).format(dateF) } ?: "") }
+    val expiresMs = runCatching {
+        java.time.LocalDate.parse(expires.trim(), dateF).atTime(23, 59).atZone(Fmt.zone).toInstant().toEpochMilli()
+    }.getOrNull()
 
     AlertDialog(
         onDismissRequest = onClose,
@@ -420,6 +559,41 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                 OutlinedTextField(value = weight, onValueChange = { v -> weight = v.filter { it.isDigit() || it == '.' || it == ',' } },
                     label = { Text("Вес 1 $unit, г (необязательно)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                if (cat.consumable) {
+                    OutlinedTextField(value = expires, onValueChange = { expires = it.take(10) },
+                        label = { Text("Годно до (д.м.гггг), если важно") }, singleLine = true,
+                        isError = expires.isNotBlank() && expiresMs == null)
+                }
+                if (cat != ItemCat.FOOD && cat != ItemCat.WATER && cat != ItemCat.MEDS) {
+                    Text("Куда надевается или ставится:", fontSize = 13.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(selected = slot == null, onClick = { slot = null }, label = { Text("никуда") })
+                        EquipSlot.entries.forEach { sl ->
+                            FilterChip(selected = slot == sl, onClick = {
+                                slot = sl
+                                if (wearMode == WearMode.NONE && life.isBlank()) {
+                                    defaultWear(Item(name = name), sl)?.let { (m, l) -> wearMode = m; life = Money.fmt(l) }
+                                }
+                            }, label = { Text("${sl.emoji} ${sl.label}", fontSize = 12.sp) })
+                        }
+                    }
+                    Text("Изнашивается само:", fontSize = 13.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        WearMode.entries.forEach { m ->
+                            FilterChip(selected = wearMode == m, onClick = { wearMode = m }, label = { Text(m.label, fontSize = 12.sp) })
+                        }
+                    }
+                    if (wearMode != WearMode.NONE) {
+                        OutlinedTextField(value = life, onValueChange = { v -> life = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                            label = { Text(if (wearMode == WearMode.HOURS) "Хватает на, часов ношения" else "Хватает на, км") },
+                            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        Text(
+                            if (wearMode == WearMode.HOURS) "Считается, пока вещь надета на героя. Носки ≈ 200 ч, футболка ≈ 600 ч."
+                            else "Считаются км записанного трека, пока деталь стоит на велосипеде. Смазка ≈ 250 км, цепь ≈ 3000 км, колодки ≈ 1500 км.",
+                            fontSize = 12.sp,
+                        )
+                    }
+                }
                 if (isNew) {
                     OutlinedTextField(value = startQty, onValueChange = { v -> startQty = v.filter { it.isDigit() || it == '.' || it == ',' } },
                         label = { Text("Сколько кладу сейчас, $unit") }, singleLine = true,
@@ -435,6 +609,9 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                         name = name.trim(), cat = cat, emoji = emoji.ifBlank { cat.emoji }, unit = unit,
                         kcalPer = kcal.replace(',', '.').toDoubleOrNull(),
                         weightG = weight.replace(',', '.').toDoubleOrNull(),
+                        slot = slot, wearMode = wearMode,
+                        life = life.replace(',', '.').toDoubleOrNull()?.takeIf { wearMode != WearMode.NONE },
+                        expires = expiresMs,
                     )
                     val id = state.saveItem(item)
                     val q = startQty.replace(',', '.').toDoubleOrNull()
@@ -455,13 +632,19 @@ private suspend fun starterKit(state: AppState) {
         Item(name = "Батончик", cat = ItemCat.FOOD, emoji = "🍫", unit = "шт", kcalPer = 200.0, weightG = 50.0) to 4.0,
         Item(name = "Электролит", cat = ItemCat.MEDS, emoji = "🧂", unit = "шт", weightG = 5.0) to 6.0,
         Item(name = "Обезболивающее", cat = ItemCat.MEDS, emoji = "💊", unit = "шт") to 10.0,
-        Item(name = "Смазка цепи", cat = ItemCat.SUPPLY, emoji = "🛢", unit = "шт", weightG = 60.0) to 1.0,
-        Item(name = "Носки", cat = ItemCat.CLOTHES, emoji = "🧦", unit = "пара", weightG = 50.0) to 3.0,
-        Item(name = "Куртка", cat = ItemCat.CLOTHES, emoji = "🧥", unit = "шт", weightG = 350.0) to 1.0,
+        Item(name = "Смазка цепи", cat = ItemCat.SUPPLY, emoji = "🛢", unit = "шт", weightG = 60.0,
+            slot = EquipSlot.BIKE, wearMode = WearMode.KM, life = 250.0) to 1.0,
+        Item(name = "Носки", cat = ItemCat.CLOTHES, emoji = "🧦", unit = "пара", weightG = 50.0,
+            slot = EquipSlot.SOCKS, wearMode = WearMode.HOURS, life = 200.0) to 3.0,
+        Item(name = "Куртка", cat = ItemCat.CLOTHES, emoji = "🧥", unit = "шт", weightG = 350.0,
+            slot = EquipSlot.OUTER, wearMode = WearMode.HOURS, life = 1500.0) to 1.0,
+        Item(name = "Цепь", cat = ItemCat.BIKE, emoji = "⛓", unit = "шт", weightG = 280.0,
+            slot = EquipSlot.BIKE, wearMode = WearMode.KM, life = 3000.0) to 1.0,
         Item(name = "Палатка", cat = ItemCat.GEAR, emoji = "⛺", unit = "шт", weightG = 2000.0) to 1.0,
         Item(name = "Спальник", cat = ItemCat.GEAR, emoji = "🛌", unit = "шт", weightG = 1200.0) to 1.0,
         Item(name = "Запасная камера", cat = ItemCat.BIKE, emoji = "🛞", unit = "шт", weightG = 180.0) to 2.0,
-        Item(name = "Тормозные колодки", cat = ItemCat.BIKE, emoji = "🛑", unit = "пара", weightG = 30.0) to 1.0,
+        Item(name = "Тормозные колодки", cat = ItemCat.BIKE, emoji = "🛑", unit = "пара", weightG = 30.0,
+            slot = EquipSlot.BIKE, wearMode = WearMode.KM, life = 1500.0) to 1.0,
         Item(name = "Пауэрбанк", cat = ItemCat.ELECTRONICS, emoji = "🔋", unit = "шт", weightG = 350.0) to 1.0,
     )
     for ((item, q) in kit) {

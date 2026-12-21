@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 5) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 6) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -63,6 +63,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         createSensors(db)
         db.execSQL("CREATE INDEX entries_time ON entries(time)")
         createInventory(db)
+        addEquipment(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -73,6 +74,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 3) db.execSQL("ALTER TABLE entries ADD COLUMN qty REAL")
         if (oldVersion < 4) createSensors(db)
         if (oldVersion < 5) createInventory(db)
+        if (oldVersion < 6) addEquipment(db)
     }
 
     private fun createInventory(db: SQLiteDatabase) {
@@ -94,6 +96,17 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         db.execSQL("CREATE INDEX moves_time ON moves(time)")
     }
 
+    /** v6: equipment slot, automatic wear (by hours worn or km ridden), expiry date. */
+    private fun addEquipment(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE items ADD COLUMN slot TEXT")
+        db.execSQL("ALTER TABLE items ADD COLUMN wear_mode TEXT NOT NULL DEFAULT 'NONE'")
+        db.execSQL("ALTER TABLE items ADD COLUMN life REAL")
+        db.execSQL("ALTER TABLE items ADD COLUMN expires INTEGER")
+        db.execSQL("ALTER TABLE items ADD COLUMN equipped_since INTEGER")
+        db.execSQL("ALTER TABLE items ADD COLUMN used_h REAL NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE items ADD COLUMN used_km REAL NOT NULL DEFAULT 0")
+    }
+
     // ---------- inventory ----------
 
     fun items(): List<Item> =
@@ -108,6 +121,12 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
                     kcalPer = if (c.isNull(col("kcal_per"))) null else c.getDouble(col("kcal_per")),
                     weightG = if (c.isNull(col("weight_g"))) null else c.getDouble(col("weight_g")),
                     condition = c.getInt(col("condition")), note = c.getString(col("note")),
+                    slot = EquipSlot.of(c.getString(col("slot"))),
+                    wearMode = WearMode.of(c.getString(col("wear_mode"))),
+                    life = if (c.isNull(col("life"))) null else c.getDouble(col("life")),
+                    expires = if (c.isNull(col("expires"))) null else c.getLong(col("expires")),
+                    equippedSince = if (c.isNull(col("equipped_since"))) null else c.getLong(col("equipped_since")),
+                    usedH = c.getDouble(col("used_h")), usedKm = c.getDouble(col("used_km")),
                 )
             }
             out
@@ -119,6 +138,12 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             if (i.kcalPer != null) put("kcal_per", i.kcalPer) else putNull("kcal_per")
             if (i.weightG != null) put("weight_g", i.weightG) else putNull("weight_g")
             put("condition", i.condition); put("note", i.note)
+            if (i.slot != null) put("slot", i.slot.name) else putNull("slot")
+            put("wear_mode", i.wearMode.name)
+            if (i.life != null) put("life", i.life) else putNull("life")
+            if (i.expires != null) put("expires", i.expires) else putNull("expires")
+            if (i.equippedSince != null) put("equipped_since", i.equippedSince) else putNull("equipped_since")
+            put("used_h", i.usedH); put("used_km", i.usedKm)
         }
         return if (i.id == 0L) writableDatabase.insert("items", null, v)
         else { writableDatabase.update("items", v, "id=?", arrayOf(i.id.toString())); i.id }
