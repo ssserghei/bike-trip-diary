@@ -1,0 +1,5 @@
+1137 | Equipment · drop an item here, it finds its place · layers left to right, tap an icon to take it off | Echipament · aruncă un lucru aici, își găsește locul · straturi de la stânga la dreapta, atinge pictograma ca să-l scoți
+1138 | Torso | Trunchi
+1139 | Hands | Mâini
+1140 | Feet | Tălpi
+1141 | Bike | Bicicletă

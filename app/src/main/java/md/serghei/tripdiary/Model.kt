@@ -194,6 +194,22 @@ enum class EquipSlot(val label: String, val emoji: String, val many: Boolean = f
     companion object { fun of(n: String?) = entries.firstOrNull { it.name == n } }
 }
 
+/** A part of the body (or the bike) that holds layers of things, bottom layer first. */
+enum class Zone(val label: String, val emoji: String, val slots: List<EquipSlot>) {
+    HEAD("Голова", "🧢", listOf(EquipSlot.HEAD, EquipSlot.EYES)),
+    TORSO("Торс", "👕", listOf(EquipSlot.TORSO, EquipSlot.OUTER)),
+    HANDS("Руки", "🧤", listOf(EquipSlot.HANDS)),
+    LEGS("Ноги", "🩳", listOf(EquipSlot.LEGS)),
+    FEET("Стопы", "👟", listOf(EquipSlot.SOCKS, EquipSlot.FEET)),
+    BIKE("Вело", "🚲", listOf(EquipSlot.BIKE));
+
+    /** What is worn here, from the skin outwards. */
+    fun layers(on: List<Item>): List<Item> =
+        on.filter { it.slot in slots }.sortedWith(compareBy({ slots.indexOf(it.slot) }, { it.equippedSince ?: 0L }))
+
+    companion object { fun of(slot: EquipSlot?) = entries.firstOrNull { slot in it.slots } }
+}
+
 /** Where a thing belongs on the hero, guessed from its name and icon; null when it is not wearable. */
 fun guessSlot(item: Item): EquipSlot? {
     val n = item.name.lowercase()

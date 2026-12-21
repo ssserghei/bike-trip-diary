@@ -322,10 +322,10 @@ fun InventoryScreen(state: AppState) {
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
 
-/** The hero in full height: a thing dropped anywhere on the card goes to its own slot. */
+/** Equipment as one compact strip of body zones; each zone holds layers. A thing dropped on the card finds its zone. */
 @Composable
 private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
-    val hover = drag.overSlot()
+    val hover = Zone.of(drag.overSlot())
     val on = state.items.filter { it.equipped }
     // Things that an older version let into a wrong slot move to their own
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -336,98 +336,58 @@ private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
             prefs.edit().putBoolean("slots_fixed", true).apply()
         }
     }
-    // Slot → where its icon sits (fractions of the picture) and the body point it belongs to (x from the centre, in heights)
-    val spots = listOf(
-        Triple(EquipSlot.HEAD, 0.18f to 0.03f, -0.04f to 0.06f),
-        Triple(EquipSlot.EYES, 0.82f to 0.03f, 0.035f to 0.115f),
-        Triple(EquipSlot.OUTER, 0.10f to 0.33f, -0.11f to 0.30f),
-        Triple(EquipSlot.TORSO, 0.90f to 0.33f, 0.05f to 0.36f),
-        Triple(EquipSlot.HANDS, 0.10f to 0.62f, -0.19f to 0.52f),
-        Triple(EquipSlot.LEGS, 0.90f to 0.62f, 0.07f to 0.64f),
-        Triple(EquipSlot.SOCKS, 0.18f to 0.95f, -0.072f to 0.84f),
-        Triple(EquipSlot.FEET, 0.82f to 0.95f, 0.11f to 0.93f),
-    )
-    val chip = 44.dp
-    val ink = MaterialTheme.colorScheme.onSurface
     val all = drag.overDoll()
     Card(Modifier.fillMaxWidth().padding(top = 8.dp).onGloballyPositioned { drag.doll = it.boundsInRoot() }
         .border(if (all) 3.dp else 0.dp, if (all) Color(0xFF3949AB) else Color.Transparent, RoundedCornerShape(12.dp))) {
         Column(Modifier.padding(8.dp)) {
-            Text("Экипировка — долгий тап по вещи и брось её на героя, она сама встанет на место", fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Box(Modifier.fillMaxWidth().height(300.dp)) {
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val h = size.height; val cx = size.width / 2
-                    val body = ink.copy(alpha = 0.16f)
-                    val round = androidx.compose.ui.graphics.StrokeCap.Round
-                    // legs, feet, arms, torso, head
-                    for (sgn in listOf(-1f, 1f)) {
-                        drawLine(body, Offset(cx + sgn * 0.055f * h, 0.53f * h), Offset(cx + sgn * 0.075f * h, 0.90f * h), 0.075f * h, round)
-                        drawLine(body, Offset(cx + sgn * 0.075f * h, 0.92f * h), Offset(cx + sgn * 0.125f * h, 0.93f * h), 0.05f * h, round)
-                        drawLine(body, Offset(cx + sgn * 0.12f * h, 0.26f * h), Offset(cx + sgn * 0.19f * h, 0.52f * h), 0.055f * h, round)
+            val worn = on.filter { it.slot != EquipSlot.BIKE }
+            Text("Экипировка · брось вещь сюда, встанет сама · слои слева направо, тап по значку — снять" +
+                (if (worn.isNotEmpty()) " · 🛡 ${worn.map { state.condition(it) }.average().toInt()} %" else ""),
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+                Box(Modifier.size(66.dp, 150.dp)) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val h = size.height; val cx = size.width / 2
+                        val round = androidx.compose.ui.graphics.StrokeCap.Round
+                        for (sgn in listOf(-1f, 1f)) {
+                            drawLine(ink, Offset(cx + sgn * 0.055f * h, 0.53f * h), Offset(cx + sgn * 0.075f * h, 0.92f * h), 0.075f * h, round)
+                            drawLine(ink, Offset(cx + sgn * 0.12f * h, 0.26f * h), Offset(cx + sgn * 0.17f * h, 0.52f * h), 0.055f * h, round)
+                        }
+                        drawRoundRect(ink, Offset(cx - 0.11f * h, 0.215f * h), androidx.compose.ui.geometry.Size(0.22f * h, 0.33f * h),
+                            androidx.compose.ui.geometry.CornerRadius(0.05f * h))
+                        drawCircle(ink, 0.085f * h, Offset(cx, 0.115f * h))
                     }
-                    drawRoundRect(body, Offset(cx - 0.11f * h, 0.215f * h), androidx.compose.ui.geometry.Size(0.22f * h, 0.33f * h),
-                        androidx.compose.ui.geometry.CornerRadius(0.05f * h))
-                    drawCircle(body, 0.08f * h, Offset(cx, 0.115f * h))
-                    // callout lines from the icons to the body
-                    val c = chip.toPx()
-                    spots.forEach { (slot, at, to) ->
-                        val from = Offset(c / 2 + at.first * (size.width - c), c / 2 + at.second * (h - c))
-                        val hot = hover == slot
-                        drawLine(if (hot) Color(0xFF3949AB) else ink.copy(alpha = 0.25f), from, Offset(cx + to.first * h, to.second * h), if (hot) 5f else 2.5f)
-                    }
+                    Text(Hero.avatar, fontSize = 18.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
                 }
-                Text(Hero.avatar, fontSize = 34.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 12.dp))
-                spots.forEach { (slot, at, _) ->
-                    val item = on.firstOrNull { it.slot == slot }
-                    val hot = hover == slot
-                    Column(
-                        Modifier.align(androidx.compose.ui.BiasAlignment(at.first * 2 - 1, at.second * 2 - 1)).size(chip)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (hot) Color(0xFFC5CAE9) else MaterialTheme.colorScheme.surfaceVariant)
-                            .border(if (hot) 3.dp else 1.dp, if (hot) Color(0xFF3949AB) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
-                            .clickable(enabled = item != null) { item?.let(onTap) }
-                            .padding(3.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-                    ) {
-                        if (item == null) {
-                            Text(slot.emoji, fontSize = 20.sp, modifier = Modifier.alpha(0.3f))
-                        } else {
-                            val c = state.condition(item)
-                            Text(item.emoji, fontSize = 20.sp)
-                            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x33000000))) {
-                                Box(Modifier.fillMaxWidth(c / 100f).fillMaxHeight().background(conditionColor(c)))
+                Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                    Zone.entries.forEach { z ->
+                        val layers = z.layers(on)
+                        val hot = hover == z
+                        Row(
+                            Modifier.fillMaxWidth().height(26.dp).clip(RoundedCornerShape(7.dp))
+                                .background(if (hot) Color(0xFFC5CAE9) else Color.Transparent)
+                                .horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(z.label, fontSize = 10.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(42.dp))
+                            if (layers.isEmpty()) Text(z.emoji, fontSize = 14.sp, modifier = Modifier.alpha(0.25f))
+                            // From the skin outwards, left to right
+                            layers.forEach { item ->
+                                val c = state.condition(item)
+                                Column(
+                                    Modifier.size(30.dp, 24.dp).clip(RoundedCornerShape(7.dp)).background(MaterialTheme.colorScheme.surface)
+                                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(7.dp))
+                                        .clickable { onTap(item) }.padding(horizontal = 3.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(item.emoji, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1)
+                                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x22000000))) {
+                                        Box(Modifier.fillMaxWidth(c / 100f).fillMaxHeight().background(conditionColor(c)))
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(Hero.name, fontWeight = FontWeight.Bold)
-                val worn = on.filter { it.slot != EquipSlot.BIKE }
-                if (worn.isNotEmpty()) {
-                    val avg = worn.map { state.condition(it) }.average().toInt()
-                    Text("   🛡 экипировка $avg %", fontSize = 12.sp, color = conditionColor(avg))
-                }
-            }
-            // The bike: holds many parts
-            val parts = on.filter { it.slot == EquipSlot.BIKE }
-            val hot = hover == EquipSlot.BIKE
-            Row(
-                Modifier.fillMaxWidth().padding(top = 6.dp).height(64.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                    .background(if (hot) Color(0x553949AB) else MaterialTheme.colorScheme.surfaceVariant)
-                    .border(if (hot) 3.dp else 1.dp, if (hot) Color(0xFF3949AB) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                    .horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("🚲", fontSize = 30.sp)
-                if (parts.isEmpty()) Text("Велосипед: цепь, смазка, покрышки, колодки встают сюда сами", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                parts.forEach { p ->
-                    val c = state.condition(p)
-                    Column(Modifier.clickable { onTap(p) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(p.emoji, fontSize = 22.sp)
-                        Text("${p.name.take(10)} $c %", fontSize = 10.sp, color = conditionColor(c))
                     }
                 }
             }

@@ -121,7 +121,7 @@ class AppState(context: Context) {
     suspend fun equip(i: Item, slot: EquipSlot) {
         val (lat, lon) = here()
         withContext(Dispatchers.IO) {
-            if (!slot.many) items.filter { it.slot == slot && it.equipped && it.id != i.id }.forEach { unequipNow(it) }
+            // Layers: several things can be worn on one place at once
             if (!i.equipped || i.slot != slot) {
                 db.saveItem(i.copy(slot = slot, equippedSince = System.currentTimeMillis()))
                 db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", lat = lat, lon = lon,
