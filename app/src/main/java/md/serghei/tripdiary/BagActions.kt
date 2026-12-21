@@ -138,12 +138,12 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                     Text("Кому:", fontSize = 13.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Party.mates.forEach { m ->
-                            FilterChip(selected = mate?.repo == m.repo, onClick = { mate = m },
-                                label = { Text("${m.avatar} ${m.name.ifBlank { m.repo }}") })
+                            FilterChip(selected = mate?.key == m.key, onClick = { mate = m },
+                                label = { Text("${m.avatar} ${m.label}") })
                         }
                     }
-                    Text("Вещь уйдёт из твоего рюкзака сейчас. У спутника появится после твоей следующей публикации, " +
-                        "когда его приложение заглянет на твою страницу.", fontSize = 12.sp)
+                    Text("Вещь уйдёт из твоего рюкзака сейчас. У спутника появится, когда ваши телефоны окажутся рядом " +
+                        "(офлайн-связь), либо через интернет после твоей следующей публикации.", fontSize = 12.sp)
                 }
                 if (mode == BagMode.LOSE) {
                     OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Почему (порвалось, испортилось…)") }, singleLine = true)
@@ -188,7 +188,7 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                             if (Publisher.settings(context).enabled) {
                                 withContext(Dispatchers.IO) { Publisher.publish(context.applicationContext) }
                             } else {
-                                state.message = "🤝 Передано. Дойдёт до ${m.name}, когда включишь публикацию (Ещё → Страница для друзей)"
+                                state.message = "🤝 Передано. Дойдёт до ${m.label} при встрече рядом (офлайн-связь)"
                             }
                         }
                     }

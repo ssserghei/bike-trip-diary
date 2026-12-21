@@ -100,8 +100,11 @@ fun HeroScreen(onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
 fun PartySection(state: AppState, onEditHero: () -> Unit) {
     val ctx = LocalContext.current
     var adding by remember { mutableStateOf(false) }
-    val repo = Party.myRepo(ctx)
     val publishing = Publisher.settings(ctx).enabled
+    var near by remember { mutableStateOf(Near.enabled(ctx)) }
+    val nearPerm = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { Near.restart(ctx) }
 
     Text("Отряд", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
     Card(Modifier.fillMaxWidth()) {
@@ -115,36 +118,46 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
         }
     }
     Text(
-        "Спутники видят друг друга на карте и могут передавать вещи из рюкзака. Связь через интернет: " +
-            "каждый выкладывает свою страницу (как для друзей), а приложение спутника её читает раз в 2 минуты, " +
-            "пока открыто. Обновление позиции — при каждой публикации, с отрядом это раз в 10 минут во время записи. " +
-            "Задержка публикации для друзей действует и на отряд: для отряда лучше поставить «сразу».",
+        "Спутники видят друг друга на карте и передают вещи из рюкзака. Каналов два.\n" +
+            "📡 Рядом, без интернета: телефоны сами находят друг друга по Bluetooth и Wi-Fi (десятки метров) " +
+            "и обмениваются позицией и передачами. Всё шифруется ключом вашей пары (AES-256), посторонний телефон ничего не прочтёт. " +
+            "Работает, пока приложение открыто или идёт запись трека.\n" +
+            "🌐 Далеко, через интернет: если у спутника включена «Страница для друзей», его позиция читается с неё раз в 2 минуты. Это необязательно.",
         fontSize = 13.sp,
     )
-    if (!publishing) {
-        Text(
-            "⚠️ Сначала включи «Страницу для друзей» ниже: без неё спутники тебя не увидят и не получат передачи.",
-            color = MaterialTheme.colorScheme.error, fontSize = 13.sp,
-        )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("📡 Офлайн-связь рядом", modifier = Modifier.weight(1f))
+        Switch(checked = near, onCheckedChange = {
+            near = it
+            Near.setEnabled(ctx, it)
+            if (it && !Near.hasPermissions(ctx)) nearPerm.launch(Near.permissions())
+        })
     }
+    Text("Статус: ${Near.status}", fontSize = 13.sp)
+    if (near && !Near.hasPermissions(ctx)) {
+        TextButton(onClick = { nearPerm.launch(Near.permissions()) }) { Text("Дать разрешения для офлайн-связи") }
+    }
+    if (!publishing) Text("Страница для друзей выключена: вдали друг от друга спутники тебя не видят, рядом — видят.", fontSize = 12.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Party.invite(ctx))
             ctx.startActivity(Intent.createChooser(send, "Позвать в отряд"))
-        }, enabled = repo.contains('/')) { Text("📨 Позвать в отряд") }
+        }) { Text("📨 Позвать в отряд") }
         OutlinedButton(onClick = { adding = true }) { Text("＋ Добавить спутника") }
     }
     Party.mates.forEach { m ->
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(m.avatar, fontSize = 26.sp)
             Column(Modifier.padding(start = 8.dp).weight(1f)) {
-                Text(m.name.ifBlank { m.repo }, fontWeight = FontWeight.Medium)
+                Text(m.label, fontWeight = FontWeight.Medium)
                 val where = when {
+                    m.nearAt > 0 && System.currentTimeMillis() - m.nearAt < 90_000 -> "📡 рядом, на связи"
+                    m.seen > 0 -> "позиция от ${Fmt.dateTime(m.seen)}"
                     m.error != null -> m.error
-                    m.seen > 0 -> "был на связи: ${Fmt.dateTime(m.seen)}"
                     else -> "ещё не видно"
                 }
-                Text("${m.repo} · $where", fontSize = 12.sp)
+                val key = if (m.secret.isBlank()) "🔓 нет ключа: попроси новое приглашение" else "🔐 ключ есть"
+                Text(listOf(m.repo, where, key).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp)
             }
             TextButton(onClick = { Party.remove(ctx, m) }) { Text("Убрать") }
         }
@@ -162,14 +175,15 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
             title = { Text("Новый спутник") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Вставь приглашение, которое прислал спутник. Подойдёт и адрес его страницы (…github.io/…) или «владелец/репозиторий».", fontSize = 13.sp)
+                    Text("Вставь приглашение, которое прислал спутник, целиком. Чтобы заработала офлайн-связь и шифрование, " +
+                        "обменяться приглашениями должны оба: ты ему и он тебе.", fontSize = 13.sp)
                     OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Приглашение") }, minLines = 3)
-                    if (text.isNotBlank()) Text(if (parsed != null) "${parsed.avatar} ${parsed.name} (${parsed.repo})" else "Не понимаю этот текст", fontSize = 13.sp)
+                    if (text.isNotBlank()) Text(if (parsed != null) "${parsed.avatar} ${parsed.label}" + (if (parsed.secret.isNotBlank()) " · 🔐 с ключом" else " · без ключа") else "Не понимаю этот текст", fontSize = 13.sp)
                 }
             },
             confirmButton = {
                 TextButton(enabled = parsed != null, onClick = {
-                    parsed?.let { state.message = Party.add(ctx, it); Sfx.play(Sfx.Kind.JOIN) }
+                    parsed?.let { state.message = Party.add(ctx, it); Sfx.play(Sfx.Kind.JOIN); Near.restart(ctx) }
                     adding = false
                 }) { Text("Принять в отряд") }
             },

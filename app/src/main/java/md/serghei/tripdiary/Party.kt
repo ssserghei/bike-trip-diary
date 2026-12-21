@@ -68,7 +68,17 @@ data class Mate(
     /** Last stretch of the companion's track: lat, lon pairs. */
     val tail: List<DoubleArray> = emptyList(),
     val error: String? = null,
-)
+    /** The companion's secret from their invitation; with ours it makes the pair's encryption key. */
+    val secret: String = "",
+    /** Last time we talked directly (offline), ms. */
+    val nearAt: Long = 0,
+) {
+    /** Public id, derived from the secret: what the companion's phone advertises nearby. */
+    val pid: String get() = if (secret.isBlank()) "" else Party.idOf(secret)
+    /** Stable key: the repository, or the id for companions without a page. */
+    val key: String get() = repo.ifBlank { "p:$pid" }
+    val label: String get() = name.ifBlank { repo.ifBlank { pid } }
+}
 
 /** Something handed to a companion. It travels inside the giver's data.json. */
 data class Gift(
@@ -105,9 +115,9 @@ object Party {
     fun load(ctx: Context) {
         val a = JSONArray(prefs(ctx).getString("mates", "[]"))
         mates = (0 until a.length()).map { a.getJSONObject(it) }.map {
-            Mate(it.getString("repo"), it.optString("name"), it.optString("avatar", "🚴"),
+            Mate(it.optString("repo"), it.optString("name"), it.optString("avatar", "🚴"),
                 if (it.has("lat")) it.getDouble("lat") else null, if (it.has("lon")) it.getDouble("lon") else null,
-                it.optLong("seen"))
+                it.optLong("seen"), secret = it.optString("secret"), nearAt = it.optLong("nearAt"))
         }
     }
 
@@ -115,6 +125,7 @@ object Party {
         val a = JSONArray()
         list.forEach { m ->
             val o = JSONObject().put("repo", m.repo).put("name", m.name).put("avatar", m.avatar).put("seen", m.seen)
+                .put("secret", m.secret).put("nearAt", m.nearAt)
             if (m.lat != null && m.lon != null) o.put("lat", m.lat).put("lon", m.lon)
             a.put(o)
         }
@@ -122,11 +133,59 @@ object Party {
         mates = list
     }
 
-    fun myRepo(ctx: Context) = Publisher.settings(ctx).repo.trim()
+    /** Our repository, or "" when the friends' page is not set up (offline-only party). */
+    fun myRepo(ctx: Context) = Publisher.settings(ctx).let { if (it.token.isBlank()) "" else it.repo.trim() }
+
+    // ---------- keys ----------
+
+    /** Our own secret, made once; it travels inside invitations. */
+    fun mySecret(ctx: Context): String {
+        prefs(ctx).getString("secret", null)?.let { return it }
+        val b = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val s = Base64.encodeToString(b, Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING)
+        prefs(ctx).edit().putString("secret", s).apply()
+        return s
+    }
+
+    private fun sha(s: String) = java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray(Charsets.UTF_8))
+    fun idOf(secret: String): String = sha("id:$secret").take(8).joinToString("") { "%02x".format(it) }
+    fun myPid(ctx: Context) = idOf(mySecret(ctx))
+
+    /** AES-256 key shared by us and one companion: both secrets, in a fixed order. */
+    fun pairKey(ctx: Context, mate: Mate): ByteArray {
+        val a = mySecret(ctx); val b = mate.secret
+        return sha("pair:" + if (a < b) "$a|$b" else "$b|$a")
+    }
+
+    fun encrypt(key: ByteArray, plain: ByteArray): ByteArray {
+        val iv = ByteArray(12).also { java.security.SecureRandom().nextBytes(it) }
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(javax.crypto.Cipher.ENCRYPT_MODE, javax.crypto.spec.SecretKeySpec(key, "AES"), javax.crypto.spec.GCMParameterSpec(128, iv))
+        return iv + c.doFinal(plain)
+    }
+
+    /** Null when the data was not made with this key or was changed on the way. */
+    fun decrypt(key: ByteArray, data: ByteArray): ByteArray? = runCatching {
+        val c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        c.init(javax.crypto.Cipher.DECRYPT_MODE, javax.crypto.spec.SecretKeySpec(key, "AES"), javax.crypto.spec.GCMParameterSpec(128, data, 0, 12))
+        c.doFinal(data, 12, data.size - 12)
+    }.getOrNull()
+
+    /** A direct (offline) message from a companion: fresher position and identity. */
+    fun heard(ctx: Context, mate: Mate, name: String, avatar: String, lat: Double?, lon: Double?, time: Long) {
+        store(ctx, mates.map {
+            if (it.key != mate.key) it
+            else it.copy(
+                name = name.ifBlank { it.name }, avatar = avatar.ifBlank { it.avatar },
+                lat = lat ?: it.lat, lon = lon ?: it.lon, seen = if (lat != null) time else it.seen,
+                nearAt = System.currentTimeMillis(), error = null,
+            )
+        })
+    }
 
     /** Text to send to a companion in any messenger. */
     fun invite(ctx: Context): String {
-        val o = JSONObject().put("r", myRepo(ctx)).put("n", Hero.name).put("a", Hero.avatar)
+        val o = JSONObject().put("r", myRepo(ctx)).put("n", Hero.name).put("a", Hero.avatar).put("s", mySecret(ctx))
         val code = Base64.encodeToString(o.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP or Base64.URL_SAFE)
         return "${Hero.avatar} ${Hero.name} зовёт тебя в отряд в Rucksaga.\n" +
             "Открой Rucksaga → Ещё → Отряд → «Добавить спутника» и вставь это сообщение целиком.\n" +
@@ -138,7 +197,7 @@ object Party {
         Regex("VELO-OTRYAD:([A-Za-z0-9_=-]+)").find(text)?.let { m ->
             return runCatching {
                 val o = JSONObject(String(Base64.decode(m.groupValues[1], Base64.URL_SAFE), Charsets.UTF_8))
-                Mate(o.getString("r"), o.optString("n"), o.optString("a", "🚴"))
+                Mate(o.optString("r"), o.optString("n"), o.optString("a", "🚴"), secret = o.optString("s"))
             }.getOrNull()
         }
         Regex("https?://([A-Za-z0-9-]+)\\.github\\.io/([A-Za-z0-9._-]+)").find(text)?.let {
@@ -151,13 +210,30 @@ object Party {
     }
 
     fun add(ctx: Context, m: Mate): String {
-        if (m.repo.equals(myRepo(ctx), ignoreCase = true)) return "Это твоя собственная страница"
-        if (mates.any { it.repo.equals(m.repo, ignoreCase = true) }) return "${m.name} уже в отряде"
+        if (m.repo.isBlank() && m.secret.isBlank()) return "В приглашении нет ни страницы, ни ключа"
+        if ((m.repo.isNotBlank() && m.repo.equals(myRepo(ctx), ignoreCase = true)) || (m.secret.isNotBlank() && m.secret == mySecret(ctx)))
+            return "Это твоё собственное приглашение"
+        val old = mates.firstOrNull {
+            (m.repo.isNotBlank() && it.repo.equals(m.repo, ignoreCase = true)) || (m.secret.isNotBlank() && it.secret == m.secret)
+        }
+        if (old != null) {
+            // A newer invitation: take the key and the page from it
+            store(ctx, mates.map { if (it === old) it.copy(secret = m.secret.ifBlank { it.secret }, repo = m.repo.ifBlank { it.repo }, name = m.name.ifBlank { it.name }, avatar = m.avatar) else it })
+            return "${m.avatar} ${m.label}: приглашение обновлено"
+        }
         store(ctx, mates + m)
-        return "${m.avatar} ${m.name.ifBlank { m.repo }} вступает в отряд!"
+        return "${m.avatar} ${m.label} вступает в отряд!"
     }
 
-    fun remove(ctx: Context, m: Mate) = store(ctx, mates.filter { it.repo != m.repo })
+    fun remove(ctx: Context, m: Mate) = store(ctx, mates.filter { it.key != m.key })
+
+    /** Is this gift for us? Addressed by our page or by our id. */
+    fun isForMe(ctx: Context, g: Gift): Boolean {
+        val repo = myRepo(ctx)
+        return (repo.isNotBlank() && g.to.equals(repo, ignoreCase = true)) || g.to == "p:" + myPid(ctx)
+    }
+
+    fun isReceived(ctx: Context, id: String) = id in received(ctx)
 
     // ---------- gifts ----------
 
@@ -182,10 +258,10 @@ object Party {
      * Blocking; call from a background thread.
      */
     fun refresh(ctx: Context): List<Gift> {
-        val me = myRepo(ctx)
         val got = received(ctx)
         val gifts = ArrayList<Gift>()
         val fresh = mates.map { m ->
+            if (m.repo.isBlank()) return@map m // offline-only companion
             try {
                 val json = JSONObject(download("https://raw.githubusercontent.com/${m.repo}/main/data.json"))
                 val prof = json.optJSONObject("profile")
@@ -210,15 +286,17 @@ object Party {
                 json.optJSONArray("gifts")?.let { a ->
                     for (i in 0 until a.length()) {
                         val g = Gift.from(a.getJSONObject(i))
-                        if (g.to.equals(me, ignoreCase = true) && g.id !in got) gifts += g
+                        if (isForMe(ctx, g) && g.id !in got) gifts += g
                     }
                 }
+                val seen = last?.optLong("time")?.let { it * 1000 } ?: recent.lastOrNull()?.let { (it[2] * 1000).toLong() } ?: 0L
+                val newer = seen > m.seen // a direct offline contact may be fresher than the page
                 m.copy(
                     name = prof?.optString("name")?.takeIf { it.isNotBlank() } ?: m.name,
                     avatar = prof?.optString("avatar")?.takeIf { it.isNotBlank() } ?: m.avatar,
-                    lat = last?.optDouble("lat") ?: recent.lastOrNull()?.get(0) ?: m.lat,
-                    lon = last?.optDouble("lon") ?: recent.lastOrNull()?.get(1) ?: m.lon,
-                    seen = last?.optLong("time")?.let { it * 1000 } ?: recent.lastOrNull()?.let { (it[2] * 1000).toLong() } ?: m.seen,
+                    lat = if (newer) last?.optDouble("lat") ?: recent.lastOrNull()?.get(0) ?: m.lat else m.lat,
+                    lon = if (newer) last?.optDouble("lon") ?: recent.lastOrNull()?.get(1) ?: m.lon else m.lon,
+                    seen = if (newer) seen else m.seen,
                     tail = recent, error = null,
                 )
             } catch (e: Exception) {

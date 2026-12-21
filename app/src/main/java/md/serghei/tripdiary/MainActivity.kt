@@ -59,6 +59,9 @@ class MainActivity : ComponentActivity() {
         setContent { App(state) }
     }
 
+    override fun onStart() { super.onStart(); Near.acquire(this, "ui") }
+    override fun onStop() { super.onStop(); Near.release("ui") }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
@@ -142,6 +145,15 @@ fun App(state: AppState) {
                 }
             }
             kotlinx.coroutines.delay(120_000L)
+        }
+    }
+    // Items handed over directly by a companion nearby (offline channel)
+    LaunchedEffect(Near.inbox) {
+        for (g in Near.inbox) {
+            state.receive(g)
+            Near.taken(g.id)
+            state.message = "🎁 ${g.fromName.ifBlank { "Спутник" }} передал тебе: ${g.emoji} ${g.name} ×${Money.fmt(g.qty)} ${g.unit}"
+            Sfx.play(Sfx.Kind.GET)
         }
     }
     // Achievements: re-check a few seconds after data changes

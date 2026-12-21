@@ -225,10 +225,10 @@ class AppState(context: Context) {
         val (lat, lon) = here()
         withContext(Dispatchers.IO) {
             db.addMove(Move(itemId = i.id, delta = -qty, kind = "give", lat = lat, lon = lon,
-                note = "передал: ${to.name.ifBlank { to.repo }}"))
+                note = "передал: ${to.label}"))
             Party.send(appContext, Gift(
                 id = "${System.currentTimeMillis()}-${(Math.random() * 1e6).toInt()}",
-                to = to.repo, from = Party.myRepo(appContext), fromName = Hero.name,
+                to = to.key, from = Party.myRepo(appContext).ifBlank { "p:" + Party.myPid(appContext) }, fromName = Hero.name,
                 name = i.name, cat = i.cat, emoji = i.emoji, unit = i.unit,
                 kcalPer = i.kcalPer, weightG = i.weightG, qty = qty, time = System.currentTimeMillis(),
             ))

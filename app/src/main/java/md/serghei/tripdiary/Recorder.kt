@@ -159,6 +159,7 @@ class RecordService : Service() {
                 handler.removeCallbacks(publishTick)
                 handler.removeCallbacks(weatherTick)
                 HeartRate.disconnect()
+                Near.release("rec")
                 Temperature.stop(this)
                 publishInBackground()
                 prefs.edit().remove("track").remove("paused").apply()
@@ -205,6 +206,7 @@ class RecordService : Service() {
         handler.removeCallbacks(weatherTick)
         handler.postDelayed(weatherTick, 60_000L)
         HeartRate.connect(this)
+        Near.acquire(this, "rec")
         Temperature.start(this)
     }
 
