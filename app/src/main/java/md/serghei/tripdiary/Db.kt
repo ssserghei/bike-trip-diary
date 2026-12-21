@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 3) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 4) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -14,6 +14,9 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         fun get(context: Context): Db = instance ?: synchronized(this) {
             instance ?: Db(context.applicationContext).also { instance = it }
         }
+
+        /** The shared helper if the app has opened it, for code without a Context. */
+        fun peek(): Db? = instance
 
         /** Closes the shared helper so the database file can be replaced (restore). */
         fun closeShared() = synchronized(this) { instance?.close(); instance = null }
@@ -57,6 +60,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
                 ele REAL NOT NULL, time INTEGER NOT NULL)"""
         )
         db.execSQL("CREATE INDEX points_track ON points(track_id, seq)")
+        createSensors(db)
         db.execSQL("CREATE INDEX entries_time ON entries(time)")
     }
 
@@ -66,7 +70,30 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             db.execSQL("ALTER TABLE entries ADD COLUMN currency TEXT NOT NULL DEFAULT 'MDL'")
         }
         if (oldVersion < 3) db.execSQL("ALTER TABLE entries ADD COLUMN qty REAL")
+        if (oldVersion < 4) createSensors(db)
     }
+
+    /** Time series from sensors: kind = "hr" (beats/min) or "temp" (°C). */
+    private fun createSensors(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE sensors(time INTEGER NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL)")
+        db.execSQL("CREATE INDEX sensors_time ON sensors(kind, time)")
+    }
+
+    fun addSample(kind: String, time: Long, value: Double) {
+        val v = ContentValues().apply { put("time", time); put("kind", kind); put("value", value) }
+        writableDatabase.insert("sensors", null, v)
+    }
+
+    /** Samples of one kind between two moments, as (time, value) arrays. */
+    fun samples(kind: String, from: Long, to: Long): Pair<LongArray, DoubleArray> =
+        readableDatabase.rawQuery(
+            "SELECT time, value FROM sensors WHERE kind=? AND time>=? AND time<? ORDER BY time",
+            arrayOf(kind, from.toString(), to.toString())
+        ).use { c ->
+            val t = LongArray(c.count); val v = DoubleArray(c.count); var i = 0
+            while (c.moveToNext()) { t[i] = c.getLong(0); v[i] = c.getDouble(1); i++ }
+            t to v
+        }
 
     // ---------- entries ----------
 

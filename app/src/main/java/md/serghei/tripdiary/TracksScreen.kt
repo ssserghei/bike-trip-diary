@@ -174,6 +174,8 @@ fun TracksScreen(state: AppState) {
         )
         OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
 
+        SensorSection()
+
         LiveSection(busy == null) { label, block -> run(label, block) }
 
         Text("Курсы валют", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
@@ -366,4 +368,49 @@ private fun LiveSection(enabledButtons: Boolean, run: (String, suspend () -> Str
             r
         }
     }, enabled = enabledButtons && token.isNotBlank()) { Text("Опубликовать сейчас") }
+}
+
+/** Chest heart-rate strap and air temperature. */
+@Composable
+private fun SensorSection() {
+    val ctx = LocalContext.current
+    var saved by remember { mutableStateOf(HeartRate.savedName(ctx)) }
+    val perm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r.values.all { it }) HeartRate.scan(ctx) else HeartRate.status = "нет разрешения Bluetooth"
+    }
+
+    Text("Датчики", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Text(
+        "Нагрудный датчик пульса по Bluetooth: подходят почти все, включая китайские (Coospo, Magene, iGPSport и т. п.), " +
+            "если они умеют Bluetooth, а не только ANT+. Надень датчик и смочи контакты, иначе он не включится. " +
+            "Пульс пишется на графики, пока идёт запись трека.",
+        fontSize = 13.sp,
+    )
+    Text(
+        "❤️ " + (saved ?: "датчик не выбран") + " — " + HeartRate.status +
+            (HeartRate.bpm?.let { " · $it уд/мин" } ?: ""),
+        fontWeight = FontWeight.Medium,
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedButton(onClick = {
+            if (HeartRate.hasPermission(ctx)) HeartRate.scan(ctx) else perm.launch(HeartRate.permissions())
+        }, enabled = !HeartRate.scanning) { Text(if (HeartRate.scanning) "Ищу…" else "Найти датчик") }
+        if (saved != null) {
+            OutlinedButton(onClick = { HeartRate.connect(ctx) }) { Text("Проверить") }
+            TextButton(onClick = { HeartRate.forget(ctx); saved = null }) { Text("Забыть") }
+        }
+    }
+    HeartRate.found.forEach { f ->
+        TextButton(onClick = { HeartRate.choose(ctx, f); saved = f.name }) { Text("➕ ${f.name}  (${f.address})") }
+    }
+    if (HeartRate.scanning.not() && HeartRate.found.isEmpty() && HeartRate.status == "не подключён" && saved == null) {
+        Text("Если датчик не находится: он должен быть на теле и не подключён к другому телефону или часам.", fontSize = 12.sp)
+    }
+
+    Text(
+        "🌡 Температура: " + if (Temperature.phoneHasSensor(ctx)) "в телефоне есть термометр, пишу с него."
+        else "в этом телефоне термометра нет (как почти во всех). Во время записи раз в 30 минут беру температуру воздуха " +
+            "для твоей точки из погоды Open-Meteo, если есть интернет. Без интернета точек на графике не будет.",
+        fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
+    )
 }

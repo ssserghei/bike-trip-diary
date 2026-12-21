@@ -54,8 +54,15 @@ class Period(
     val entries: List<Entry>,
     val stats: Geo.Stats,
     val surfaces: Map<String, Double>,
+    val from: Long,
+    val to: Long,
     private val toEur: (List<Entry>) -> Double,
 ) {
+    /** Heart rate (average, max) and air temperature (min, max) in this period. */
+    val hr: Pair<Int, Int>? = Db.peek()?.samples("hr", from, to)?.second
+        ?.takeIf { it.isNotEmpty() }?.let { it.average().toInt() to it.max().toInt() }
+    val temp: Pair<Double, Double>? = Db.peek()?.samples("temp", from, to)?.second
+        ?.takeIf { it.isNotEmpty() }?.let { it.min() to it.max() }
     val eur = toEur(entries)
     fun eurOf(list: List<Entry>) = toEur(list)
     val kcal = entries.sumOf { it.kcal ?: 0 }
@@ -77,7 +84,7 @@ fun segmentPeriod(own: List<Entry>, done: List<TrackPoints>, from: Long, to: Lon
     return Period(
         "📏 Отрезок", "${Fmt.dateTime(from)} → ${Fmt.dateTime(to)}", "",
         own.filter { it.time in from until end }, Geo.stats(done, from, end),
-        Geo.surfaceKm(done, Road.marks(own), from, end),
+        Geo.surfaceKm(done, Road.marks(own), from, end), from, end,
     ) { list -> eur(list, rates) }
 }
 
@@ -107,7 +114,7 @@ fun SummaryScreen(state: AppState) {
             }
         }
         if (mode == 2) {
-            Charts(days.reversed(), total)
+            Charts(state, days.reversed(), total)
             return@Column
         }
         val list = if (mode == 0) days else stages
@@ -157,6 +164,11 @@ fun PeriodCard(p: Period, highlight: Boolean = false, startOpen: Boolean = false
                     fontSize = 13.sp,
                 )
             }
+            val sensorLine = buildList {
+                p.hr?.let { (avg, max) -> add("❤️ ср. $avg, макс. $max уд/мин") }
+                p.temp?.let { (lo, hi) -> add(if (hi - lo < 1) "🌡 ${lo.toInt()}°" else "🌡 ${lo.toInt()}…${hi.toInt()}°") }
+            }.joinToString(" · ")
+            if (sensorLine.isNotEmpty()) Text(sensorLine)
             val perKm = if (s.distM > 1000 && p.kcal > 0) " · ${(p.kcal / (s.distM / 1000)).toInt()} ккал/км" else ""
             Text("🔥 ${p.kcal} ккал (${p.foods.size} приём.)$perKm")
             Text("💧 ${Fmt.liters(p.waterMl)}")
@@ -213,7 +225,7 @@ private fun Line(e: Entry, withDate: Boolean) {
 private class Series(val title: String, val unit: String, val color: Color, val value: (Period) -> Double)
 
 @Composable
-private fun Charts(days: List<Period>, total: Period?) {
+private fun Charts(state: AppState, days: List<Period>, total: Period?) {
     if (days.isEmpty()) {
         Text("Графики появятся, когда будут записи или треки.", Modifier.padding(16.dp))
         return
@@ -224,8 +236,11 @@ private fun Charts(days: List<Period>, total: Period?) {
         Series("Выпил", "л", Color(0xFF0288D1)) { it.waterMl / 1000.0 },
         Series("Потратил", "€", Color(0xFFAD1457)) { it.eur },
         Series("Набор высоты", "м", Color(0xFF6D4C41)) { it.stats.ascentM },
+        Series("Средний пульс", "уд/мин", Color(0xFFD81B60)) { (it.hr?.first ?: 0).toDouble() },
+        Series("Самая высокая температура", "°C", Color(0xFFF57C00)) { it.temp?.second ?: 0.0 },
     )
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { DayCharts(state, days) }
         items(series) { s ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
@@ -312,7 +327,7 @@ private fun compute(
 ): Triple<List<Period>, List<Period>, Period?> {
     val roadMarks = Road.marks(own)
     fun period(title: String, subtitle: String, short: String, list: List<Entry>, from: Long, to: Long) =
-        Period(title, subtitle, short, list, Geo.stats(done, from, to), Geo.surfaceKm(done, roadMarks, from, to), toEur)
+        Period(title, subtitle, short, list, Geo.stats(done, from, to), Geo.surfaceKm(done, roadMarks, from, to), from, to, toEur)
 
     // Days that have entries or recorded track points
     val daySet = own.map { Fmt.day(it.time) }.toMutableSet()

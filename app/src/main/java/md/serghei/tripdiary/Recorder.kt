@@ -93,6 +93,17 @@ class RecordService : Service() {
         }
     }
 
+    private val weatherTick = object : Runnable {
+        override fun run() {
+            val loc = Recorder.lastLocation
+            if (loc != null) {
+                val app = applicationContext
+                Thread { Temperature.fetchWeather(app, loc.latitude, loc.longitude) }.start()
+                handler.postDelayed(this, 30 * 60_000L)
+            } else handler.postDelayed(this, 60_000L) // no GPS fix yet
+        }
+    }
+
     /** Sends the live page update (every 30 min while recording) off the main thread. */
     private fun publishInBackground() {
         if (!Publisher.settings(this).enabled) return
@@ -140,6 +151,9 @@ class RecordService : Service() {
             STOP -> {
                 Recorder.trackId?.let { db.refreshTrack(it) }
                 handler.removeCallbacks(publishTick)
+                handler.removeCallbacks(weatherTick)
+                HeartRate.disconnect()
+                Temperature.stop(this)
                 publishInBackground()
                 prefs.edit().remove("track").remove("paused").apply()
                 Recorder.active = false
@@ -182,6 +196,10 @@ class RecordService : Service() {
         listen()
         handler.removeCallbacks(publishTick)
         handler.postDelayed(publishTick, 30 * 60_000L)
+        handler.removeCallbacks(weatherTick)
+        handler.postDelayed(weatherTick, 60_000L)
+        HeartRate.connect(this)
+        Temperature.start(this)
     }
 
     private fun newSegment() {
@@ -290,6 +308,7 @@ class RecordService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(publishTick)
+        handler.removeCallbacks(weatherTick)
         unlisten()
         super.onDestroy()
     }

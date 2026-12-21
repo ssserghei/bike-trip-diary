@@ -75,6 +75,11 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
                     (if (Recorder.lastLocation == null) " · жду спутники…" else ""),
                 fontSize = 12.sp,
             )
+            val sensors = listOfNotNull(
+                HeartRate.bpm?.let { "❤️ $it" },
+                Temperature.celsius?.let { "🌡 ${it.toInt()}°" },
+            )
+            if (sensors.isNotEmpty()) Text(sensors.joinToString("   "), fontSize = 13.sp, fontWeight = FontWeight.Medium)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (Recorder.paused) Button(onClick = { Recorder.resume(ctx) }) { Text("▶ Дальше") }
                 else OutlinedButton(onClick = { Recorder.pause(ctx) }) { Text("⏸ Пауза") }
