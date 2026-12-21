@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
@@ -54,19 +56,66 @@ object Game {
         return ((h - 6) / 16).coerceIn(0.15, 1.0)
     }
 
-    fun bars(today: Period): Bars {
+    /**
+     * Simulates today in 5-minute steps, like a game: food and water tanks burn down with time and
+     * kilometres and fill up with what was eaten and drunk; stamina drops with km and climbs and
+     * comes back during stops, a rest («Привал») and sleep.
+     */
+    fun bars(own: List<Entry>, done: List<TrackPoints>, hot: Boolean, now: Long = System.currentTimeMillis()): Bars {
         val w = Hero.weight
-        val km = today.stats.distM / 1000
-        val hours = today.stats.movingSec / 3600.0
-        val hot = (today.temp?.second ?: 20.0) > 25
-        val needKcal = (22 * w * dayShare() + km * 28 * w / 85).toInt().coerceAtLeast(300)
-        val needMl = (35 * w * dayShare() + hours * (if (hot) 750 else 500)).toInt().coerceAtLeast(300)
-        val fatigue = km * 0.8 + today.stats.ascentM * 0.06
+        val dayStart = LocalDate.now().atTime(6, 0).atZone(Fmt.zone).toInstant().toEpochMilli()
+        val midnight = LocalDate.now().atStartOfDay(Fmt.zone).toInstant().toEpochMilli()
+        val step = 5 * 60_000L
+        val n = (((now - dayStart) / step).toInt() + 1).coerceAtLeast(1)
+        val km = DoubleArray(n); val up = DoubleArray(n)
+        for (p in done) {
+            if (!p.hasTime) continue
+            for (i in 1 until p.size) {
+                val t = p.time[i]
+                if (t < midnight || t > now || p.seg[i] != p.seg[i - 1]) continue
+                val k = ((t - dayStart) / step).toInt().coerceIn(0, n - 1)
+                km[k] += Geo.dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i]) / 1000
+                val dh = p.ele[i] - p.ele[i - 1]
+                if (dh in 0.5..30.0) up[k] += dh
+            }
+        }
+        val today = own.filter { it.time in midnight..now }
+        val kcalIn = DoubleArray(n); val mlIn = DoubleArray(n); val rest = IntArray(n)
+        for (e in today) {
+            val k = ((e.time - dayStart) / step).toInt().coerceIn(0, n - 1)
+            e.kcal?.let { kcalIn[k] += it }
+            e.waterMl?.let { mlIn[k] += it }
+            if (e.type == EntryType.REST) rest[k] = when (e.sub) { "Сон" -> 3; "Дневной сон" -> 2; else -> 1 }
+        }
+        val foodCap = 1500.0; val waterCap = 1500.0
+        var food = 0.7 * foodCap; var water = 0.8 * waterCap; var stamina = 100.0
+        var still = 0 // steps in a row without moving
+        var needK = 0.0; var needW = 0.0
+        for (k in 0 until n) {
+            val h = step / 3_600_000.0
+            val moving = km[k] > 0.05
+            val burnK = 1.0 * w * h + km[k] * 28 * w / 85 + up[k] * w / 85 * 0.3
+            val burnW = 2.0 * w * h + (if (moving) (if (hot) 750.0 else 500.0) * h else 0.0)
+            needK += burnK; needW += burnW
+            food = (food - burnK + kcalIn[k]).coerceIn(0.0, foodCap * 1.2)
+            water = (water - burnW + mlIn[k]).coerceIn(0.0, waterCap * 1.2)
+            stamina -= km[k] * 0.8 + up[k] * 0.06
+            still = if (moving) 0 else still + 1
+            // stopped for more than 10 minutes: resting
+            if (still > 2) stamina += 12 * h * (if (food < 0.2 * foodCap || water < 0.2 * waterCap) 0.3 else 1.0)
+            if (kcalIn[k] > 0) stamina += minOf(8.0, kcalIn[k] / 100)
+            if (mlIn[k] > 0) stamina += minOf(4.0, mlIn[k] / 250)
+            when (rest[k]) { 1 -> stamina += 10.0; 2 -> stamina += 35.0; 3 -> stamina = 100.0 }
+            // running empty hurts
+            if (food < 0.1 * foodCap || water < 0.1 * waterCap) stamina -= if (moving) 2.0 else 0.5
+            stamina = stamina.coerceIn(0.0, 100.0)
+        }
         return Bars(
-            food = (today.kcal * 100.0 / needKcal).toInt().coerceIn(0, 100),
-            water = (today.waterMl * 100.0 / needMl).toInt().coerceIn(0, 100),
-            stamina = (100 - fatigue).toInt().coerceIn(0, 100),
-            needKcal = needKcal, needMl = needMl, kcal = today.kcal, ml = today.waterMl,
+            food = (food * 100 / foodCap).toInt().coerceIn(0, 100),
+            water = (water * 100 / waterCap).toInt().coerceIn(0, 100),
+            stamina = stamina.toInt(),
+            needKcal = needK.toInt(), needMl = needW.toInt(),
+            kcal = today.sumOf { it.kcal ?: 0 }, ml = today.sumOf { it.waterMl ?: 0 },
         )
     }
 
@@ -128,6 +177,32 @@ object Achievements {
         Ach("party", "👥", "Отряд собран", "спутник в отряде") { d -> d.mates > 0 },
         Ach("equip5", "🛡", "В полной выкладке", "5 слотов экипировки заняты") { d -> d.items.count { it.equipped && it.slot != EquipSlot.BIKE } >= 5 },
         Ach("cheap", "🪙", "Скупой рыцарь", "день 50+ км меньше чем за 5 €") { d -> d.days.any { it.stats.distM >= 50_000 && it.eur < 5 && it.entries.isNotEmpty() } },
+        Ach("km200", "🦾", "Железный", "200 км за день") { d -> d.days.any { it.stats.distM >= 200_000 } },
+        Ach("tot2000", "🧭", "Две тысячи", "2000 км за поездку") { d -> (d.total?.stats?.distM ?: 0.0) >= 2_000_000 },
+        Ach("tot5000", "👑", "Король дорог", "5000 км за поездку") { d -> (d.total?.stats?.distM ?: 0.0) >= 5_000_000 },
+        Ach("everest", "🗻", "Свой Эверест", "8849 м набора за поездку") { d -> (d.total?.stats?.ascentM ?: 0.0) >= 8849 },
+        Ach("days30", "🗓", "Месяц в пути", "30 дней с треком") { d -> d.days.count { it.stats.distM > 5_000 } >= 30 },
+        Ach("rest", "😴", "Привал!", "отметил отдых") { d -> d.total?.entries?.any { it.type == EntryType.REST } == true },
+        Ach("rest5", "🧘", "Неспешный", "5 привалов за день") { d -> d.days.any { p -> p.entries.count { it.type == EntryType.REST } >= 5 } },
+        Ach("sleep", "🛌", "Богатырский сон", "отметил сон") { d -> d.total?.entries?.any { it.type == EntryType.REST && it.sub.contains("сон", true) } == true },
+        Ach("gourmet", "🍽", "Гурман", "8 разных блюд за день") { d -> d.days.any { p -> p.foods.map { it.displayTitle().lowercase() }.distinct().size >= 8 } },
+        Ach("hermit", "🏕", "Отшельник", "день 30+ км без трат") { d -> d.days.any { it.stats.distM >= 30_000 && it.spent.isEmpty() } },
+        Ach("night", "🦉", "Ночной гонщик", "в пути после 22:00") { d ->
+            Db.peek()?.let { db ->
+                db.tracks().any { t -> t.kind == TrackKind.DONE && db.points(t.id).let { p -> (0 until p.size).any { i -> Fmt.time(p.time[i]) >= "22:00" } } }
+            } == true
+        },
+        Ach("rain", "☔", "Промокший", "отметил дождь") { d -> d.total?.entries?.any { it.type == EntryType.WEATHER && (it.sub.contains("Дожд") || it.sub.contains("Ливень") || it.sub.contains("Гроза")) } == true },
+        Ach("hot35", "🔥", "Пекло", "35° и выше") { d -> d.days.any { (it.temp?.second ?: 0.0) >= 35 } },
+        Ach("cold0", "🥶", "Морозостойкий", "ниже 0°") { d -> d.days.any { (it.temp?.first ?: 10.0) < 0 } },
+        Ach("hr170", "❤️‍🔥", "Сердце льва", "пульс 170+") { d -> d.days.any { (it.hr?.second ?: 0) >= 170 } },
+        Ach("danger10", "☢️", "Сталкер", "10 отмеченных опасностей") { d -> (d.total?.entries?.count { it.type == EntryType.DANGER } ?: 0) >= 10 },
+        Ach("spring10", "🪄", "Лозоходец", "10 родников") { d -> (d.total?.entries?.count { it.type == EntryType.SPRING } ?: 0) >= 10 },
+        Ach("photo100", "🎞", "Кинохроника", "100 записей с фото") { d -> (d.total?.entries?.count { it.photos.isNotEmpty() } ?: 0) >= 100 },
+        Ach("craft10", "🧙", "Зельевар", "10 крафтов") { d -> d.moves.count { it.kind == "craft" && it.delta > 0 } >= 10 },
+        Ach("give5", "🎁", "Меценат", "5 передач спутникам") { d -> d.moves.count { it.kind == "give" } >= 5 },
+        Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.cat.consumable } } },
+        Ach("stage5", "🏁", "Пять этапов", "5 этапов") { d -> (d.total?.entries?.count { it.type == EntryType.STAGE } ?: 0) >= 5 },
     )
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("ach", Context.MODE_PRIVATE)
@@ -208,13 +283,13 @@ fun Bar(emoji: String, label: String, value: Int, color: Color, hint: String) {
 
 @Composable
 fun HeroBars(b: Bars) {
-    Bar("🍗", "Сытость", b.food, Color(0xFFEF6C00), "${b.kcal} из ~${b.needKcal} ккал к этому часу")
-    Bar("💧", "Вода", b.water, Color(0xFF1E88E5), "${Fmt.liters(b.ml)} из ~${Fmt.liters(b.needMl)}")
-    Bar("⚡", "Выносливость", b.stamina, Color(0xFF43A047), "падает с километрами и подъёмами, утром снова 100 %")
+    Bar("🍗", "Сытость", b.food, Color(0xFFEF6C00), "съедено ${b.kcal} ккал, потрачено ~${b.needKcal} · еда наполняет")
+    Bar("💧", "Вода", b.water, Color(0xFF1E88E5), "выпито ${Fmt.liters(b.ml)}, ушло ~${Fmt.liters(b.needMl)} · питьё наполняет")
+    Bar("⚡", "Выносливость", b.stamina, Color(0xFF43A047), "км и подъёмы отнимают; стоянка, еда, «😴 Привал» и сон возвращают")
     val warn = buildList {
-        if (b.food < 50 && b.needKcal > 600) add("🍗 Герой голоден — пора перекусить")
-        if (b.water < 50 && b.needMl > 600) add("💧 Пора попить")
-        if (b.stamina < 25) add("⚡ Силы на исходе — подумай о ночлеге")
+        if (b.food < 30) add("🍗 Герой голоден — пора перекусить")
+        if (b.water < 30) add("💧 Пора попить")
+        if (b.stamina < 25) add("⚡ Силы на исходе — привал или ночлег")
     }
     warn.forEach { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, fontWeight = FontWeight.Medium) }
 }
@@ -229,6 +304,15 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
         unlocked = Achievements.unlocked(ctx)
     }
     val today = days.firstOrNull { Fmt.day(it.from) == LocalDate.now() }
+    var bars by remember { mutableStateOf<Bars?>(null) }
+    val tick by produceState(0) { while (true) { delay(300_000); value++ } }
+    LaunchedEffect(state.version, today, tick) {
+        Recorder.trackId?.let { state.forget(it) }
+        val done = state.donePoints()
+        val own = state.entries.filter { !it.imported }
+        val hot = (today?.temp?.second ?: 20.0) > 25
+        bars = withContext(Dispatchers.Default) { Game.bars(own, done, hot) }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val xp = Game.xp(total, unlocked.size)
         val lvl = Game.level(xp)
@@ -249,7 +333,7 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
                 Text("Сегодня", fontWeight = FontWeight.Bold)
-                if (today != null) HeroBars(Game.bars(today)) else Text("Сегодня ещё ничего не записано", fontSize = 13.sp)
+                bars?.let { HeroBars(it) }
             }
         }
         Text("🏆 Достижения ${unlocked.size} из ${Achievements.all.size}", fontWeight = FontWeight.Bold, fontSize = 16.sp)

@@ -120,13 +120,17 @@ fun InventoryScreen(state: AppState) {
     var book by remember { mutableStateOf(false) }
     val drag = remember { DragCtl() }
     var today by remember { mutableStateOf<Period?>(null) }
-    LaunchedEffect(state.version) {
+    var bars by remember { mutableStateOf<Bars?>(null) }
+    val tick by androidx.compose.runtime.produceState(0) { while (true) { kotlinx.coroutines.delay(300_000); value++ } }
+    LaunchedEffect(state.version, tick) {
         Recorder.trackId?.let { state.forget(it) }
         val done = state.donePoints()
         val own = state.entries.filter { !it.imported }
         val from = java.time.LocalDate.now().atStartOfDay(Fmt.zone).toInstant().toEpochMilli()
         val rates = state.rates
-        today = withContext(Dispatchers.Default) { segmentPeriod(own, done, from, System.currentTimeMillis(), rates) }
+        val p = withContext(Dispatchers.Default) { segmentPeriod(own, done, from, System.currentTimeMillis(), rates) }
+        today = p
+        bars = withContext(Dispatchers.Default) { Game.bars(own, done, (p.temp?.second ?: 20.0) > 25) }
     }
     val stock = state.stock()
     val inBag = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 || !it.cat.consumable }
@@ -205,7 +209,7 @@ fun InventoryScreen(state: AppState) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(Modifier.padding(12.dp)) {
                         Text(if (Hero.isSet) "${Hero.avatar} ${Hero.name}: рюкзак" else "🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        today?.let { HeroBars(Game.bars(it)) }
+                        bars?.let { HeroBars(it) }
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
                         val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.condition(it) < 40 }

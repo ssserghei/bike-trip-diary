@@ -50,6 +50,7 @@ private val tiles = listOf(
     Tile.Kinds(EntryType.WEATHER),
     Tile.Kinds(EntryType.SURFACE),
     Tile.Kinds(EntryType.DANGER),
+    Tile.Kinds(EntryType.REST),
     Tile.Bag,
     Tile.Photo,
     Tile.Note,
