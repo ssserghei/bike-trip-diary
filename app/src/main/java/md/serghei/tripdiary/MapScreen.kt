@@ -28,7 +28,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.net.Uri
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,6 +69,33 @@ fun MapScreen(state: AppState) {
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
     var fitted by remember { mutableStateOf(state.mapLat != null) }
+    var follow by remember { mutableStateOf(Recorder.active) }
+    val scope = rememberCoroutineScope()
+    val liveLine = remember {
+        Polyline().apply {
+            outlinePaint.color = 0xFFE53935.toInt()
+            outlinePaint.strokeWidth = 7f * ctx.resources.displayMetrics.density
+            outlinePaint.strokeCap = Paint.Cap.ROUND
+            infoWindow = null
+            setOnClickListener { _, _, _ -> false }
+        }
+    }
+    var liveDrawn by remember { mutableIntStateOf(0) }
+
+    // Quick photo: camera straight away, saved as a note at the current point
+    var pendingCamera by remember { mutableStateOf<Uri?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val uri = pendingCamera ?: return@rememberLauncherForActivityResult
+        pendingCamera = null
+        if (!ok) { Photos.deleteGalleryUri(ctx, uri); return@rememberLauncherForActivityResult }
+        scope.launch {
+            val ph = Photos.import(ctx, uri) ?: return@launch
+            val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 120_000 }
+                ?: Locator.current(ctx)
+            state.save(Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude, photos = listOf(ph.path)))
+            state.message = "📷 Фото сохранено на карте"
+        }
+    }
 
     val mapView = remember {
         MapView(ctx).apply {
@@ -113,7 +146,7 @@ fun MapScreen(state: AppState) {
     }
 
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version) {
+    LaunchedEffect(state.version, state.colorBySurface) {
         val overlays = ArrayList<Overlay>()
         overlays += MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean { selected = null; return false }
@@ -124,10 +157,17 @@ fun MapScreen(state: AppState) {
         })
         val allPoints = ArrayList<GeoPoint>()
         val visibleTracks = state.tracks.filter { it.visible }
+        val marks = Road.marks(state.entries)
         for (t in visibleTracks) {
+            // The track being recorded is drawn by the live line instead
+            if (Recorder.active && !Recorder.paused && t.id == Recorder.trackId) continue
             val p = state.points(t.id)
             val plan = t.kind == TrackKind.PLAN
-            val runs = if (plan) Geo.splitBySeg(p, Geo.PLAN_COLOR) else Geo.speedRuns(p)
+            val runs = when {
+                plan -> Geo.splitBySeg(p, Geo.PLAN_COLOR)
+                state.colorBySurface -> Geo.surfaceRuns(p, marks)
+                else -> Geo.speedRuns(p)
+            }
             for (r in runs) {
                 val line = Polyline()
                 line.setPoints((r.from..r.to).map { GeoPoint(p.lat[it], p.lon[it]) })
@@ -159,6 +199,7 @@ fun MapScreen(state: AppState) {
             overlays += m
             if (!e.imported) allPoints += m.position
         }
+        if (Recorder.active && !Recorder.paused) overlays += liveLine
         overlays += myLocation
         overlays += CopyrightOverlay(ctx)
         mapView.overlays.clear()
@@ -173,8 +214,19 @@ fun MapScreen(state: AppState) {
         }
     }
 
+    LaunchedEffect(Recorder.liveVersion) {
+        val live = Recorder.live
+        if (live.size < liveDrawn || liveDrawn == 0) liveLine.setPoints(ArrayList(live))
+        else for (i in liveDrawn until live.size) liveLine.addPoint(live[i])
+        liveDrawn = live.size
+        if (follow && live.isNotEmpty()) mapView.controller.animateTo(live.last())
+        mapView.invalidate()
+    }
+
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+
+        RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 64.dp))
 
         // Right side: map buttons
         Column(
@@ -193,16 +245,29 @@ fun MapScreen(state: AppState) {
                 else mapView.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(pts), true, 60)
             }) { Text("⤢", fontSize = 20.sp) }
             SmallFloatingActionButton(onClick = { showLegend = !showLegend }) { Text("🎨", fontSize = 18.sp) }
+            SmallFloatingActionButton(onClick = { state.colorBySurface = !state.colorBySurface }) {
+                Text(if (state.colorBySurface) "🛣" else "⚡", fontSize = 18.sp)
+            }
         }
 
         if (showLegend) {
-            Card(Modifier.align(Alignment.TopStart).padding(10.dp)) {
+            Card(Modifier.align(Alignment.CenterStart).padding(10.dp)) {
                 Column(Modifier.padding(10.dp)) {
-                    Text("Скорость, км/ч", fontWeight = FontWeight.Bold)
-                    Geo.speedBands.forEach { b ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.size(18.dp, 6.dp).background(Color(b.color)))
-                            Text("  " + b.label, fontSize = 13.sp)
+                    if (state.colorBySurface) {
+                        Text("Покрытие (кнопка ⚡/🛣)", fontWeight = FontWeight.Bold)
+                        Road.colors.forEach { (name, c) ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(18.dp, 6.dp).background(Color(c)))
+                                Text("  $name", fontSize = 13.sp)
+                            }
+                        }
+                    } else {
+                        Text("Скорость, км/ч (кнопка ⚡/🛣)", fontWeight = FontWeight.Bold)
+                        Geo.speedBands.forEach { b ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(Modifier.size(18.dp, 6.dp).background(Color(b.color)))
+                                Text("  " + b.label, fontSize = 13.sp)
+                            }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,8 +300,17 @@ fun MapScreen(state: AppState) {
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 4.dp),
             ) {
-                listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.NOTE, EntryType.SPRING, EntryType.CAMP,
-                    EntryType.DANGER, EntryType.SURFACE).forEach { t ->
+                TextButton(onClick = {
+                    val uri = Photos.newGalleryUri(ctx)
+                    if (uri == null) state.message = "Не удалось создать файл для фото"
+                    else { pendingCamera = uri; camera.launch(uri) }
+                }) { Text("📷", fontSize = 22.sp) }
+                TextButton(onClick = {
+                    val loc = Recorder.lastLocation
+                    state.editing = Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude)
+                }) { Text("📝", fontSize = 22.sp) }
+                listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.SPRING, EntryType.CAMP,
+                    EntryType.DANGER).forEach { t ->
                     TextButton(onClick = { state.editing = Entry(type = t) }) { Text(t.emoji, fontSize = 22.sp) }
                 }
             }

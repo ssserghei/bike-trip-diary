@@ -112,6 +112,32 @@ object Money {
             .joinToString(" + ")
 }
 
+object Road {
+    val colors = mapOf(
+        "Асфальт" to 0xFF424242.toInt(),
+        "Плохой асфальт" to 0xFF9E9E9E.toInt(),
+        "Гравий" to 0xFFFF8F00.toInt(),
+        "Грунт" to 0xFF8D6E63.toInt(),
+        "Лесная тропа" to 0xFF2E7D32.toInt(),
+        "Брусчатка" to 0xFF7E57C2.toInt(),
+        "Песок / грязь" to 0xFFD84315.toInt(),
+    )
+    const val UNKNOWN = 0xFF90A4AE.toInt()
+    fun color(name: String?) = colors[name] ?: UNKNOWN
+
+    /** Surface marks of the diary, (time, surface) sorted by time. */
+    fun marks(entries: List<Entry>): List<Pair<Long, String>> =
+        entries.filter { it.type == EntryType.SURFACE && !it.imported && it.sub.isNotBlank() }
+            .sortedBy { it.time }.map { it.time to it.sub }
+
+    /** Surface in effect at a moment: the last mark before it. */
+    fun at(marks: List<Pair<Long, String>>, ms: Long): String? {
+        var lo = 0; var hi = marks.size
+        while (lo < hi) { val mid = (lo + hi) / 2; if (marks[mid].first <= ms) lo = mid + 1 else hi = mid }
+        return if (lo == 0) null else marks[lo - 1].second
+    }
+}
+
 object Fmt {
     val zone: ZoneId get() = ZoneId.systemDefault()
     private val timeF = DateTimeFormatter.ofPattern("HH:mm")

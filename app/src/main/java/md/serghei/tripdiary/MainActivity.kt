@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -83,13 +84,18 @@ fun App(state: AppState) {
     val scheme = if (Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(ctx) else lightColorScheme()
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
+    var lastRecorded by remember { mutableStateOf<Long?>(null) }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
     LaunchedEffect(Unit) {
         state.reload()
-        if (!Locator.hasPermission(ctx)) {
-            permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-        }
+        val wanted = buildList {
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }.filter { androidx.core.content.ContextCompat.checkSelfPermission(ctx, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (wanted.isNotEmpty()) permission.launch(wanted.toTypedArray())
+        if (Locator.hasPermission(ctx)) Recorder.restoreIfNeeded(ctx)
     }
     LaunchedEffect(state.incoming) {
         val uris = state.incoming
@@ -105,6 +111,12 @@ fun App(state: AppState) {
             n++
         }
         state.message = if (n > 0) "Импортировано GPX: $n. Смотри вкладку «Треки»." else "Не удалось прочитать GPX"
+    }
+    // When recording pauses or stops, show the saved part of the track everywhere
+    LaunchedEffect(Recorder.active, Recorder.paused) {
+        lastRecorded?.let { state.forget(it) }
+        Recorder.trackId?.let { lastRecorded = it; state.forget(it) }
+        state.reload()
     }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); state.message = null }

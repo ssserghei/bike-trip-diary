@@ -60,7 +60,7 @@ fun AheadScreen(state: AppState) {
         locating = true
         scope.launch { me = Locator.current(ctx); locating = false }
     }
-    LaunchedEffect(Unit) { me = Locator.lastKnown(ctx); locate() }
+    LaunchedEffect(Unit) { me = Recorder.lastLocation ?: Locator.lastKnown(ctx); locate() }
 
     LaunchedEffect(routeId, me, radius, state.version) {
         val id = routeId ?: return@LaunchedEffect

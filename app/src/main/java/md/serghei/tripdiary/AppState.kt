@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
-    val db = Db(context.applicationContext)
+    val db = Db.get(context)
 
     var entries by mutableStateOf<List<Entry>>(emptyList())
         private set
@@ -97,6 +97,12 @@ class AppState(context: Context) {
         synchronized(pointCache) { pointCache.remove(id) }
         reload()
     }
+
+    /** Drops cached points of a track that is being recorded. */
+    fun forget(trackId: Long) { synchronized(pointCache) { pointCache.remove(trackId) } }
+
+    /** Map colours the recorded tracks by surface instead of speed. */
+    var colorBySurface by mutableStateOf(false)
 
     /** Recent distinct foods, to fill the form in one tap. */
     fun recentFoods(limit: Int = 10): List<Entry> =

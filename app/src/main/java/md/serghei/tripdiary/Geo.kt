@@ -67,6 +67,23 @@ object Geo {
             val kmh = if (wdt > 0) (cum[i] - cum[j]) / wdt * 3.6 else 0.0
             colors[i] = speedBands.first { kmh < it.maxKmh }.color
         }
+        return groupRuns(colors)
+    }
+
+    /** Runs coloured by the road surface marked in the diary at the time of each point. */
+    fun surfaceRuns(p: TrackPoints, marks: List<Pair<Long, String>>): List<Run> {
+        if (p.size < 2) return emptyList()
+        if (!p.hasTime || marks.isEmpty()) return splitBySeg(p, Road.UNKNOWN)
+        val colors = IntArray(p.size)
+        for (i in 1 until p.size) {
+            colors[i] = if (p.seg[i] != p.seg[i - 1]) -1 else Road.color(Road.at(marks, p.time[i - 1]))
+        }
+        return groupRuns(colors)
+    }
+
+    /** Groups per-segment colours (index i = segment i-1 -> i, -1 = gap) into runs. */
+    private fun groupRuns(colors: IntArray): List<Run> {
+        val n = colors.size
         val runs = ArrayList<Run>()
         var start = 0
         for (i in 2..n) {
@@ -77,6 +94,21 @@ object Geo {
             }
         }
         return runs
+    }
+
+    /** Kilometres ridden on each surface between two moments. */
+    fun surfaceKm(tracks: List<TrackPoints>, marks: List<Pair<Long, String>>, fromMs: Long, toMs: Long): Map<String, Double> {
+        val out = HashMap<String, Double>()
+        if (marks.isEmpty()) return out
+        for (p in tracks) {
+            if (!p.hasTime) continue
+            for (i in 1 until p.size) {
+                if (p.seg[i] != p.seg[i - 1] || p.time[i] < fromMs || p.time[i] >= toMs || p.time[i - 1] < fromMs) continue
+                val s = Road.at(marks, p.time[i - 1]) ?: continue
+                out[s] = (out[s] ?: 0.0) + dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i]) / 1000
+            }
+        }
+        return out
     }
 
     fun splitBySeg(p: TrackPoints, color: Int): List<Run> {

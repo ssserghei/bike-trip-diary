@@ -6,7 +6,15 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 2) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 2) {
+
+    companion object {
+        @Volatile private var instance: Db? = null
+        /** One shared helper for the app and the recording service. */
+        fun get(context: Context): Db = instance ?: synchronized(this) {
+            instance ?: Db(context.applicationContext).also { instance = it }
+        }
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -180,6 +188,34 @@ class Db(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 2) {
         } finally {
             db.endTransaction()
         }
+    }
+
+    // ---------- live recording ----------
+
+    fun createRecordingTrack(name: String): Long {
+        val v = ContentValues().apply {
+            put("name", name); put("kind", TrackKind.DONE.name); put("visible", 1)
+            put("created", System.currentTimeMillis()); put("point_count", 0); put("length_m", 0.0)
+        }
+        return writableDatabase.insert("tracks", null, v)
+    }
+
+    fun appendPoint(trackId: Long, seq: Int, seg: Int, lat: Double, lon: Double, ele: Double, time: Long) {
+        val v = ContentValues().apply {
+            put("track_id", trackId); put("seq", seq); put("seg", seg)
+            put("lat", lat); put("lon", lon); put("ele", ele); put("time", time)
+        }
+        writableDatabase.insert("points", null, v)
+    }
+
+    fun trackExists(id: Long): Boolean =
+        readableDatabase.rawQuery("SELECT 1 FROM tracks WHERE id=?", arrayOf(id.toString())).use { it.moveToFirst() }
+
+    /** Recomputes the point count and length after recording. */
+    fun refreshTrack(id: Long) {
+        val p = points(id)
+        val v = ContentValues().apply { put("point_count", p.size); put("length_m", Geo.length(p)) }
+        writableDatabase.update("tracks", v, "id=?", arrayOf(id.toString()))
     }
 
     fun updateTrack(id: Long, kind: TrackKind? = null, visible: Boolean? = null) {

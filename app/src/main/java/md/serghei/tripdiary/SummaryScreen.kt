@@ -53,6 +53,7 @@ class Period(
     val shortLabel: String,
     val entries: List<Entry>,
     val stats: Geo.Stats,
+    val surfaces: Map<String, Double>,
     private val toEur: (List<Entry>) -> Double,
 ) {
     val eur = toEur(entries)
@@ -72,6 +73,7 @@ fun SummaryScreen(state: AppState) {
     var total by remember { mutableStateOf<Period?>(null) }
 
     LaunchedEffect(state.version, state.rates) {
+        Recorder.trackId?.let { state.forget(it) } // include what has been recorded so far
         val done = state.donePoints()
         val own = state.entries.filter { !it.imported }
         val rates = state.rates
@@ -131,6 +133,13 @@ private fun PeriodCard(p: Period, highlight: Boolean = false) {
             val s = p.stats
             if (s.distM > 0) {
                 Text("🚴 ${Fmt.km(s.distM)} · в движении ${Fmt.duration(s.movingSec)} · ↗ ${s.ascentM.toInt()} м")
+            }
+            if (p.surfaces.isNotEmpty()) {
+                Text(
+                    "🛣 " + p.surfaces.entries.sortedByDescending { it.value }
+                        .joinToString(" · ") { "${it.key} ${num(it.value)} км" },
+                    fontSize = 13.sp,
+                )
             }
             val perKm = if (s.distM > 1000 && p.kcal > 0) " · ${(p.kcal / (s.distM / 1000)).toInt()} ккал/км" else ""
             Text("🔥 ${p.kcal} ккал (${p.foods.size} приём.)$perKm")
@@ -279,8 +288,9 @@ private fun compute(
     done: List<TrackPoints>,
     toEur: (List<Entry>) -> Double,
 ): Triple<List<Period>, List<Period>, Period?> {
+    val roadMarks = Road.marks(own)
     fun period(title: String, subtitle: String, short: String, list: List<Entry>, from: Long, to: Long) =
-        Period(title, subtitle, short, list, Geo.stats(done, from, to), toEur)
+        Period(title, subtitle, short, list, Geo.stats(done, from, to), Geo.surfaceKm(done, roadMarks, from, to), toEur)
 
     // Days that have entries or recorded track points
     val daySet = own.map { Fmt.day(it.time) }.toMutableSet()
