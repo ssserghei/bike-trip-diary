@@ -194,6 +194,28 @@ enum class EquipSlot(val label: String, val emoji: String, val many: Boolean = f
     companion object { fun of(n: String?) = entries.firstOrNull { it.name == n } }
 }
 
+/** Where a thing belongs on the hero, guessed from its name and icon; null when it is not wearable. */
+fun guessSlot(item: Item): EquipSlot? {
+    val n = item.name.lowercase()
+    fun has(vararg w: String) = w.any { it in n }
+    val icon = item.emoji
+    fun emo(set: String) = icon.isNotEmpty() && icon in set
+    return when {
+        item.cat == ItemCat.FOOD || item.cat == ItemCat.WATER || item.cat == ItemCat.MEDS -> null
+        has("носк", "носок", "гетр", "sock", "șosete", "sosete") || emo("🧦") -> EquipSlot.SOCKS
+        has("перчат", "варежк", "glove", "mănuș", "manus") || emo("🧤") -> EquipSlot.HANDS
+        has("очки", "glasses", "ochelari") || emo("🕶👓🥽") -> EquipSlot.EYES
+        has("шлем", "каск", "кепк", "шапк", "бандан", "бафф", "панам", "helmet", "cap", "hat", "casc", "șapc") || emo("⛑🧢🎩👒🪖") -> EquipSlot.HEAD
+        has("обув", "кроссов", "ботин", "сандал", "туфл", "тапк", "кед", "shoe", "boot", "pantofi", "ghete") || emo("👟🥾👞🩴") -> EquipSlot.FEET
+        has("шорт", "штан", "брюк", "трус", "леггин", "тайтс", "памперс", "pants", "shorts", "pantalon") || emo("🩳👖") -> EquipSlot.LEGS
+        has("куртк", "ветровк", "дождевик", "плащ", "жилет", "пуховик", "флис", "кофт", "худи", "свитер", "jacket", "geac", "hanorac") || emo("🧥") -> EquipSlot.OUTER
+        has("футболк", "майк", "джерси", "термобел", "рубашк", "велоформ", "shirt", "jersey", "tricou") || emo("👕🎽👚") -> EquipSlot.TORSO
+        item.cat == ItemCat.BIKE -> EquipSlot.BIKE
+        has("смаз", "цеп", "колод", "покрыш", "шин", "кассет", "трос", "камер", "lube", "chain") -> EquipSlot.BIKE
+        else -> null
+    }
+}
+
 /** How an item wears out by itself. */
 enum class WearMode(val label: String, val unit: String) {
     NONE("Не изнашивается само", ""),

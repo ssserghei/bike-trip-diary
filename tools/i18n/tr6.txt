@@ -1,0 +1,4 @@
+1090 | {} {}: not sure where this goes — choose a place | {} {}: nu știu unde se pune — alege locul
+1091 | Equipment — long-press an item and drop it on the hero, it finds its own place | Echipament — ține apăsat pe un lucru și aruncă-l pe erou, își găsește singur locul
+1092 | 🛡 equipment {} % | 🛡 echipament {} %
+1093 | Bike: chain, lube, tyres and brake pads land here by themselves | Bicicletă: lanțul, lubrifiantul, anvelopele și plăcuțele ajung aici singure
