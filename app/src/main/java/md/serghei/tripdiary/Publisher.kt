@@ -140,7 +140,7 @@ object Publisher {
             if (code == 200) JSONObject(body).optString("sha", "") else ""
         }
         val body = JSONObject()
-            .put("message", "Velodnevnik: $what")
+            .put("message", "Rucksaga: $what")
             .put("content", Base64.encodeToString(bytes, Base64.NO_WRAP))
         if (sha.isNotEmpty()) body.put("sha", sha)
         val (code, resp) = request("PUT", url, s.token, body.toString())

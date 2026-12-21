@@ -99,7 +99,7 @@ object Backup {
                 d.rawQuery("SELECT count(*) FROM tracks", null).use { it.moveToFirst() }
             }
         }.isSuccess
-        if (!ok) return@withContext "Файл повреждён или это не копия Велодневника"
+        if (!ok) return@withContext "Файл повреждён или это не копия Rucksaga"
 
         // Safety copy of what is there now
         runCatching { autoBackup(ctx, state, force = true) }

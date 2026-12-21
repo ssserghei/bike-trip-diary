@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Велопоход — в пути</title>
+<title>Rucksaga — в пути</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -33,7 +33,7 @@
 </head>
 <body>
 <header>
-  <h1>🚴 Велопоход — в пути</h1>
+  <h1>🎒 Rucksaga — в пути</h1>
   <div class="muted" id="updated">Загружаю…</div>
 </header>
 <div id="map"></div>
@@ -173,7 +173,7 @@ async function load(){
     if (!r.ok) throw new Error(r.status);
     data = await r.json();
     if (data.profile && data.profile.name) {
-      const t = `${data.profile.avatar||'🚴'} ${data.profile.name} — в пути`;
+      const t = `${data.profile.avatar||'🎒'} ${data.profile.name} — в пути · Rucksaga`;
       document.querySelector('h1').textContent = t; document.title = t;
     }
     const upd = new Date(data.updated).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});

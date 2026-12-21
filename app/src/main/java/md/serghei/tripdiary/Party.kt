@@ -128,8 +128,8 @@ object Party {
     fun invite(ctx: Context): String {
         val o = JSONObject().put("r", myRepo(ctx)).put("n", Hero.name).put("a", Hero.avatar)
         val code = Base64.encodeToString(o.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP or Base64.URL_SAFE)
-        return "${Hero.avatar} ${Hero.name} зовёт тебя в отряд в Велодневнике.\n" +
-            "Открой Велодневник → Ещё → Отряд → «Добавить спутника» и вставь это сообщение целиком.\n" +
+        return "${Hero.avatar} ${Hero.name} зовёт тебя в отряд в Rucksaga.\n" +
+            "Открой Rucksaga → Ещё → Отряд → «Добавить спутника» и вставь это сообщение целиком.\n" +
             "VELO-OTRYAD:$code"
     }
 

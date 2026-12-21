@@ -139,7 +139,7 @@ fun TracksScreen(state: AppState) {
         Text("Треки и маршруты", style = MaterialTheme.typography.titleMedium)
         Text(
             "Свой трек пишется кнопкой «⏺ Записать трек» на карте. Готовый маршрут (GPX) можно открыть кнопкой ниже " +
-                "или через «Поделиться» → «Велодневник» из любого приложения. " +
+                "или через «Поделиться» → «Rucksaga» из любого приложения. " +
                 "Трек со временем считается пройденным (красится по скорости), без времени — планом.",
             fontSize = 13.sp,
         )
@@ -325,7 +325,7 @@ suspend fun writeBackup(ctx: Context, state: AppState, os: java.io.OutputStream)
         val p = state.points(t.id)
         zip.putNextEntry(ZipEntry("tracks/${t.id}_${t.name.replace(Regex("[^\\p{L}\\p{N}_-]+"), "_")}.gpx"))
         val w = OutputStreamWriter(NonClosing(zip), Charsets.UTF_8)
-        w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Velodnevnik\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>")
+        w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.1\" creator=\"Rucksaga\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n<trk><name>")
         w.write(t.name.replace("&", "&amp;").replace("<", "&lt;"))
         w.write("</name><trkseg>\n")
         for (i in 0 until p.size) {

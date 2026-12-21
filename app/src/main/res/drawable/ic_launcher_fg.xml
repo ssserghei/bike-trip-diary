@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Rucksaga: a backpack with a star -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- two wheels and a frame -->
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000"
-        android:pathData="M30,64 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000"
-        android:pathData="M78,64 m-12,0 a12,12 0 1,0 24,0 a12,12 0 1,0 -24,0" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:fillColor="#00000000"
-        android:strokeLineJoin="round"
-        android:pathData="M30,64 L46,42 L68,42 L78,64 M46,42 L54,64 L68,42 M54,64 L30,64 M44,36 L50,36 M68,42 L66,34 L72,34" />
+    <path android:strokeColor="#8A4B1C" android:strokeWidth="4" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M42,38 C42,28 66,28 66,38" />
+    <path android:fillColor="#E8913A" android:pathData="M33,48 Q33,38 43,38 L65,38 Q75,38 75,48 L75,80 Q75,84 71,84 L37,84 Q33,84 33,80Z" />
+    <path android:fillColor="#C9742A" android:pathData="M68,40 Q75,41 75,48 L75,80 Q75,84 71,84 L68,84Z" />
+    <path android:fillColor="#B85F22" android:pathData="M33,48 Q33,38 43,38 L65,38 Q75,38 75,48 L75,56 Q54,62 33,56Z" />
+    <path android:fillColor="#7A3E14" android:pathData="M43.5,55 h1 a1.5,1.5 0 0,1 1.5,1.5 v7 a1.5,1.5 0 0,1 -1.5,1.5 h-1 a1.5,1.5 0 0,1 -1.5,-1.5 v-7 a1.5,1.5 0 0,1 1.5,-1.5z" />
+    <path android:fillColor="#7A3E14" android:pathData="M63.5,55 h1 a1.5,1.5 0 0,1 1.5,1.5 v7 a1.5,1.5 0 0,1 -1.5,1.5 h-1 a1.5,1.5 0 0,1 -1.5,-1.5 v-7 a1.5,1.5 0 0,1 1.5,-1.5z" />
+    <path android:fillColor="#D07F30" android:pathData="M40,68 L68,68 L68,78 Q68,80 66,80 L42,80 Q40,80 40,78Z" />
+    <path android:strokeColor="#9C5520" android:strokeWidth="1.6" android:pathData="M40,68 L68,68" />
+    <path android:fillColor="#FFD54F" android:strokeColor="#FFF3C4" android:strokeWidth="0.8" android:strokeLineJoin="round"
+        android:pathData="M54,40.5 L56.4,45.9 L62.2,46.4 L57.8,50.2 L59.1,55.9 L54,52.9 L48.9,55.9 L50.2,50.2 L45.8,46.4 L51.6,45.9Z" />
 </vector>

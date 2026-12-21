@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 108 108">
+<defs><clipPath id="c"><circle cx="54" cy="54" r="54"/></clipPath></defs>
+<g clip-path="url(#c)">
+<rect width="108" height="108" fill="#1D3B53"/>
+<path d="M0,86 L22,70 L36,78 L56,62 L76,76 L90,68 L108,80 L108,108 L0,108Z" fill="#24506B"/>
+<!-- straps -->
+<path d="M42,38 C42,28 66,28 66,38" fill="none" stroke="#8A4B1C" stroke-width="4" stroke-linecap="round"/>
+<!-- body -->
+<path d="M33,48 Q33,38 43,38 L65,38 Q75,38 75,48 L75,80 Q75,84 71,84 L37,84 Q33,84 33,80Z" fill="#E8913A"/>
+<!-- side shading -->
+<path d="M68,40 Q75,41 75,48 L75,80 Q75,84 71,84 L68,84Z" fill="#C9742A"/>
+<!-- flap -->
+<path d="M33,48 Q33,38 43,38 L65,38 Q75,38 75,48 L75,56 Q54,62 33,56Z" fill="#B85F22"/>
+<!-- buckle straps -->
+<rect x="42" y="55" width="4" height="10" rx="1.5" fill="#7A3E14"/>
+<rect x="62" y="55" width="4" height="10" rx="1.5" fill="#7A3E14"/>
+<!-- pocket -->
+<path d="M40,68 L68,68 L68,78 Q68,80 66,80 L42,80 Q40,80 40,78Z" fill="#D07F30"/>
+<path d="M40,68 L68,68" stroke="#9C5520" stroke-width="1.6"/>
+<!-- star -->
+<path d="M54,40.5 L56.4,45.9 L62.2,46.4 L57.8,50.2 L59.1,55.9 L54,52.9 L48.9,55.9 L50.2,50.2 L45.8,46.4 L51.6,45.9Z" fill="#FFD54F" stroke="#FFF3C4" stroke-width="0.8" stroke-linejoin="round"/>
+</g>
+</svg>

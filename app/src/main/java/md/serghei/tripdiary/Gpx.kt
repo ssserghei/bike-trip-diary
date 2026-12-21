@@ -127,7 +127,7 @@ object Gpx {
     /** Writes diary markers as GPX waypoints, e.g. to load them into OsmAnd. */
     fun writeWaypoints(entries: List<Entry>, out: Writer) {
         out.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
-        out.write("<gpx version=\"1.1\" creator=\"Velodnevnik\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
+        out.write("<gpx version=\"1.1\" creator=\"Rucksaga\" xmlns=\"http://www.topografix.com/GPX/1/1\">\n")
         for (e in entries) {
             if (!e.hasLocation) continue
             out.write("  <wpt lat=\"${e.lat}\" lon=\"${e.lon}\">\n")

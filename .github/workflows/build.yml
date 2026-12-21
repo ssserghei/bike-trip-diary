@@ -21,16 +21,16 @@ jobs:
       - name: Build
         run: ./gradlew --no-daemon assembleRelease
       - name: Rename APK
-        run: cp app/build/outputs/apk/release/app-release.apk BikeTripDiary-${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Rucksaga-${{ github.run_number }}.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: BikeTripDiary-${{ github.run_number }}
-          path: BikeTripDiary-${{ github.run_number }}.apk
+          name: Rucksaga-${{ github.run_number }}
+          path: Rucksaga-${{ github.run_number }}.apk
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Сборка ${{ github.run_number }}
           body: "APK для установки на Android. Коммит: ${{ github.sha }}"
-          files: BikeTripDiary-${{ github.run_number }}.apk
+          files: Rucksaga-${{ github.run_number }}.apk
           make_latest: true
