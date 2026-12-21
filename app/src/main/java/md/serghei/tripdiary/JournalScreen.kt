@@ -39,7 +39,7 @@ fun JournalScreen(state: AppState) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.NOTE, EntryType.STAGE, EntryType.CAMP,
-                EntryType.SPRING, EntryType.SHOP, EntryType.DANGER, EntryType.SURFACE).forEach { t ->
+                EntryType.SPRING, EntryType.SHOP, EntryType.DANGER, EntryType.SURFACE, EntryType.WEATHER).forEach { t ->
                 AssistChip(onClick = { state.editing = Entry(type = t) }, label = { Text("+ ${t.emoji} ${t.label}") })
             }
         }

@@ -8,6 +8,10 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +72,7 @@ fun MapScreen(state: AppState) {
     var selected by remember { mutableStateOf<Entry?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
+    var showReport by remember { mutableStateOf(false) }
     var fitted by remember { mutableStateOf(state.mapLat != null) }
     var follow by remember { mutableStateOf(Recorder.active) }
     val scope = rememberCoroutineScope()
@@ -246,7 +251,7 @@ fun MapScreen(state: AppState) {
             }) { Text("⤢", fontSize = 20.sp) }
             SmallFloatingActionButton(onClick = { showLegend = !showLegend }) { Text("🎨", fontSize = 18.sp) }
             SmallFloatingActionButton(onClick = { state.colorBySurface = !state.colorBySurface }) {
-                Text(if (state.colorBySurface) "🛣" else "⚡", fontSize = 18.sp)
+                Text(if (state.colorBySurface) "🛣" else "🚴", fontSize = 18.sp)
             }
         }
 
@@ -254,7 +259,7 @@ fun MapScreen(state: AppState) {
             Card(Modifier.align(Alignment.CenterStart).padding(10.dp)) {
                 Column(Modifier.padding(10.dp)) {
                     if (state.colorBySurface) {
-                        Text("Покрытие (кнопка ⚡/🛣)", fontWeight = FontWeight.Bold)
+                        Text("Покрытие (кнопка 🚴/🛣)", fontWeight = FontWeight.Bold)
                         Road.colors.forEach { (name, c) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(18.dp, 6.dp).background(Color(c)))
@@ -262,7 +267,7 @@ fun MapScreen(state: AppState) {
                             }
                         }
                     } else {
-                        Text("Скорость, км/ч (кнопка ⚡/🛣)", fontWeight = FontWeight.Bold)
+                        Text("Скорость, км/ч (кнопка 🚴/🛣)", fontWeight = FontWeight.Bold)
                         Geo.speedBands.forEach { b ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(Modifier.size(18.dp, 6.dp).background(Color(b.color)))
@@ -293,27 +298,24 @@ fun MapScreen(state: AppState) {
                 }
             }
         } else {
-            // Quick add at the current position
-            Row(
-                Modifier.align(Alignment.BottomStart).padding(10.dp)
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), RoundedCornerShape(24.dp))
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp),
-            ) {
-                TextButton(onClick = {
-                    val uri = Photos.newGalleryUri(ctx)
-                    if (uri == null) state.message = "Не удалось создать файл для фото"
-                    else { pendingCamera = uri; camera.launch(uri) }
-                }) { Text("📷", fontSize = 22.sp) }
-                TextButton(onClick = {
-                    val loc = Recorder.lastLocation
-                    state.editing = Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude)
-                }) { Text("📝", fontSize = 22.sp) }
-                listOf(EntryType.FOOD, EntryType.WATER, EntryType.EXPENSE, EntryType.SPRING, EntryType.CAMP,
-                    EntryType.DANGER).forEach { t ->
-                    TextButton(onClick = { state.editing = Entry(type = t) }) { Text(t.emoji, fontSize = 22.sp) }
-                }
+            // Waze-style report button and a one-tap camera
+            fun takePhoto() {
+                val uri = Photos.newGalleryUri(ctx)
+                if (uri == null) state.message = "Не удалось создать файл для фото"
+                else { pendingCamera = uri; camera.launch(uri) }
             }
+            SmallFloatingActionButton(
+                onClick = { takePhoto() },
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+            ) { Text("📷", fontSize = 20.sp) }
+            Box(
+                Modifier.align(Alignment.BottomEnd).padding(16.dp).size(68.dp)
+                    .shadow(6.dp, CircleShape).clip(CircleShape)
+                    .background(Color(0xFFFF8F00))
+                    .clickable { showReport = true },
+                contentAlignment = Alignment.Center,
+            ) { Text("⚡", fontSize = 30.sp) }
+            if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onDismiss = { showReport = false })
         }
     }
     viewPhoto?.let { PhotoViewer(it) { viewPhoto = null } }
