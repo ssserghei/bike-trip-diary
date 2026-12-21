@@ -175,6 +175,10 @@ fun TracksScreen(state: AppState) {
         )
         OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
 
+        Button(onClick = { Knowledge.open = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Text("📚 База знаний: узлы, ремонт, первая помощь, лагерь")
+        }
+
         PartySection(state) { Hero.editing = true }
 
         SensorSection()

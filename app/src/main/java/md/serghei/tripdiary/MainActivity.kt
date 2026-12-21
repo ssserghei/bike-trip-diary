@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         state = AppState(this)
         Hero.load(this)
         Party.load(this)
+        Knowledge.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }
@@ -186,6 +187,12 @@ fun App(state: AppState) {
                         onCancel = if (Hero.isSet) ({ Hero.editing = false }) else null,
                     )
                 }
+            }
+            return@MaterialTheme
+        }
+        if (Knowledge.open) {
+            Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { pad ->
+                Box(Modifier.padding(pad)) { KnowledgeScreen(state) }
             }
             return@MaterialTheme
         }

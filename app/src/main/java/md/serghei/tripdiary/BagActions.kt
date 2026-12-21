@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -208,6 +209,8 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
 fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val stock = state.stock()
+    var snack by remember { mutableStateOf(false) }
+    if (snack) SnackDialog(state, onDone = { snack = false; onClose() }, onCancel = { snack = false })
     val list = state.items.filter {
         when (mode) {
             BagMode.ADD -> true
@@ -227,23 +230,9 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
                 fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 10.dp),
             )
             if (mode == BagMode.ADD) {
-                // Picked on the way and eaten at once: one tap, nothing goes through the bag
-                val scope = rememberCoroutineScope()
-                Text("🥒 Нашёл по пути и сразу съел (один тап):", fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 4.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Forage.table.forEach { (name, emoji, kcal) ->
-                        AssistChip(onClick = {
-                            scope.launch {
-                                state.eatFound(name.substringBefore(" ("), kcal)
-                                state.message = "$emoji $name — съел на ходу, ~$kcal ккал"
-                                Sfx.play(Sfx.Kind.EAT)
-                                onClose()
-                            }
-                        }, label = { Text("$emoji ${name.substringBefore(" (")}") })
-                    }
+                OutlinedButton(onClick = { snack = true }, modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
+                    Text("🍽 Перекус вне рюкзака: кафе, угостили, нашёл")
                 }
-                Text("Или выбери вещь ниже — там есть «Нашёл / угостили» и «съел сразу».", fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 4.dp))
             }
             if (list.isEmpty()) {
                 Text(if (mode == BagMode.ADD) "Вещей пока нет." else "В рюкзаке пусто. Сначала пополни.")
@@ -273,4 +262,79 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
             }
         }
     }
+}
+
+/** Food that never went through the bag: a café meal, a treat, something picked on the way. */
+@Composable
+fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var kcal by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var currency by remember { mutableStateOf(state.lastCurrency) }
+    // 0 café / bought ready, 1 treated, 2 found
+    var source by remember { mutableStateOf(0) }
+    val subs = listOf("Кафе", "Угостили", Forage.MARK)
+    // What was eaten this way before, newest first
+    val past = remember(state.version) {
+        state.entries.filter { it.type == EntryType.FOOD && it.sub in subs && it.title.isNotBlank() }
+            .sortedByDescending { it.time }.distinctBy { it.title.lowercase() }.take(8)
+    }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("🍽 Перекус вне рюкзака") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("☕ Кафе / купил готовое", "🎁 Угостили", "🥒 Нашёл").forEachIndexed { i, l ->
+                        FilterChip(selected = source == i, onClick = { source = i }, label = { Text(l) })
+                    }
+                }
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Что съел или выпил") }, singleLine = true)
+                if (past.isNotEmpty()) {
+                    Text("Уже было:", fontSize = 12.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        past.forEach { e ->
+                            AssistChip(onClick = {
+                                name = e.title; kcal = e.kcal?.toString() ?: ""
+                                source = subs.indexOf(e.sub).coerceAtLeast(0)
+                                if (e.price != null) { price = Money.fmt(e.price); currency = e.currency }
+                            }, label = { Text(e.title + (e.kcal?.let { " · $it" } ?: "")) })
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = kcal, onValueChange = { v -> kcal = v.filter { it.isDigit() } },
+                    label = { Text("Примерно ккал (можно пусто)") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(100, 300, 500, 800).forEach { k -> AssistChip(onClick = { kcal = k.toString() }, label = { Text("$k") }) }
+                }
+                if (source == 0) {
+                    OutlinedTextField(
+                        value = price, onValueChange = { v -> price = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                        label = { Text("Цена (можно пусто)") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Money.currencies.forEach { c -> FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c) }) }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = name.isNotBlank(), onClick = {
+                scope.launch {
+                    val k = kcal.toIntOrNull()
+                    val p = if (source == 0) price.replace(',', '.').toDoubleOrNull() else null
+                    state.snack(name.trim(), k, p, currency, subs[source])
+                    state.message = "🍽 ${name.trim()}" + (k?.let { " · ~$it ккал" } ?: "") + (p?.let { " · ${Money.fmt(it)} $currency" } ?: "")
+                    Sfx.play(Sfx.Kind.EAT)
+                    onDone()
+                }
+            }) { Text("Записать", fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Отмена") } },
+    )
 }

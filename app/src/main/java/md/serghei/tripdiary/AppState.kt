@@ -185,6 +185,23 @@ class AppState(context: Context) {
         save(Entry(type = EntryType.FOOD, sub = Forage.MARK, title = name, kcal = kcal, place = Forage.PLACE, lat = lat, lon = lon))
     }
 
+    /** Eaten or drunk past the bag (café, treated, found): a food entry with rough calories and an optional price. */
+    suspend fun snack(name: String, kcal: Int?, price: Double?, currency: String, sub: String) {
+        val (lat, lon) = here()
+        if (price != null) lastCurrency = currency
+        save(Entry(type = EntryType.FOOD, sub = sub, title = name, kcal = kcal, price = price, currency = currency,
+            place = if (sub == Forage.MARK) Forage.PLACE else "", lat = lat, lon = lon))
+    }
+
+    /** A repair done on the road, from the knowledge base. */
+    suspend fun repaired(what: String) {
+        val (lat, lon) = here()
+        save(Entry(type = EntryType.NOTE, sub = Knowledge.REPAIR_MARK, title = "🔧 $what", lat = lat, lon = lon))
+    }
+
+    /** Something outside the database changed (knowledge marks): re-check achievements. */
+    fun bump() { version++ }
+
     /** Taken out and used: food and drinks also go to the diary with their calories and volume. */
     suspend fun take(i: Item, qty: Double) {
         val (lat, lon) = here()

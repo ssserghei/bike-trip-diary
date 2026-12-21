@@ -149,6 +149,7 @@ class AchData(val days: List<Period>, val total: Period?, val moves: List<Move>,
 object Achievements {
     private fun gravel(p: Period) = p.surfaces.filterKeys { it != "Асфальт" && it != "Плохой асфальт" }.values.sum()
 
+    private fun repairs(d: AchData) = d.total?.entries?.count { it.type == EntryType.NOTE && it.sub == Knowledge.REPAIR_MARK } ?: 0
     private fun foraged(d: AchData) = (d.total?.entries?.count { it.sub == Forage.MARK } ?: 0) + d.moves.count { it.note == Forage.PLACE }
 
     val all: List<Ach> = listOf(
@@ -206,6 +207,16 @@ object Achievements {
         Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.cat.consumable } } },
         Ach("forage", "🥒", "Подножный корм", "съел находку по пути") { d -> foraged(d) >= 1 },
         Ach("forage10", "🧺", "Собиратель", "10 находок по пути") { d -> foraged(d) >= 10 },
+        Ach("knot1", "🪢", "Первый узел", "освоил узел в «Знаниях»") { _ -> Knowledge.count(Section.KNOTS) >= 1 },
+        Ach("knot5", "🧵", "Вяжу не глядя", "освоил 5 узлов") { _ -> Knowledge.count(Section.KNOTS) >= 5 },
+        Ach("knotAll", "⚓", "Мастер узлов", "освоил все узлы") { _ -> Knowledge.count(Section.KNOTS) >= Knowledge.total(Section.KNOTS) },
+        Ach("mech", "🔧", "Теоретик", "изучил весь ремонт") { _ -> Knowledge.count(Section.REPAIR) >= Knowledge.total(Section.REPAIR) },
+        Ach("fix1", "🩹", "Полевой ремонт", "починил что-то в пути") { d -> repairs(d) >= 1 },
+        Ach("fix3", "🛠", "Сам себе механик", "3 ремонта в пути") { d -> repairs(d) >= 3 },
+        Ach("fix10", "⚙️", "Веломастер", "10 ремонтов в пути") { d -> repairs(d) >= 10 },
+        Ach("medic", "⛑", "Санитар", "изучил всю первую помощь") { _ -> Knowledge.count(Section.AID) >= Knowledge.total(Section.AID) },
+        Ach("scout", "🏕", "Бывалый", "изучил весь раздел «Лагерь»") { _ -> Knowledge.count(Section.CAMP) >= Knowledge.total(Section.CAMP) },
+        Ach("sage", "📚", "Энциклопедист", "освоил всю базу знаний") { _ -> Knowledge.learned.size >= Knowledge.all.size },
         Ach("stage5", "🏁", "Пять этапов", "5 этапов") { d -> (d.total?.entries?.count { it.type == EntryType.STAGE } ?: 0) >= 5 },
     )
 
