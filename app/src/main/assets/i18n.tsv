@@ -1064,3 +1064,6 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 Если поле пустое, берётся токен страницы для друзей.	If the field is empty, the token of the page for friends is used.	Dacă câmpul e gol, se folosește tokenul paginii pentru prieteni.
 Проверить сейчас	Check now	Verifică acum
 Установить сборку {}	Install build {}	Instalează versiunea {}
+{} {} ({}) не надевается. Надеть можно только одежду и детали велосипеда; категория меняется в «Изменить».	{} {} ({}) cannot be worn. Only clothes and bike parts can be put on; change the category in “Change”.	{} {} ({}) nu se poartă. Se pot pune doar haine și piese de bicicletă; categoria se schimbă în „Modifică”.
+Поставить:	Mount:	Montează:
+Куда надевается:	Where it is worn:	Unde se poartă:

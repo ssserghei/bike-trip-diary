@@ -1,0 +1,3 @@
+1161 | {} {} ({}) cannot be worn. Only clothes and bike parts can be put on; change the category in “Change”. | {} {} ({}) nu se poartă. Se pot pune doar haine și piese de bicicletă; categoria se schimbă în „Modifică”.
+1162 | Mount: | Montează:
+1163 | Where it is worn: | Unde se poartă:

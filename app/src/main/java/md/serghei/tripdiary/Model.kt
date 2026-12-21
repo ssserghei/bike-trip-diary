@@ -232,6 +232,27 @@ fun guessSlot(item: Item): EquipSlot? {
     }
 }
 
+/** Body places for clothes (everything except the bike). */
+val bodySlots get() = EquipSlot.entries.filter { it != EquipSlot.BIKE }
+
+/**
+ * Whether a thing can be put on at all is decided by its category, not its name: clothes go on
+ * the body, bike parts (and bike consumables like chain lube) on the bike, nothing else is worn.
+ */
+fun wearKind(item: Item): List<EquipSlot> = when (item.cat) {
+    ItemCat.CLOTHES -> bodySlots
+    ItemCat.BIKE -> listOf(EquipSlot.BIKE)
+    ItemCat.SUPPLY -> if (guessSlot(item) == EquipSlot.BIKE) listOf(EquipSlot.BIKE) else emptyList()
+    else -> emptyList()
+}
+
+/** The place a wearable thing goes to: the one chosen in its card, else guessed from the name; null = ask. */
+fun wearSlot(item: Item): EquipSlot? {
+    val allowed = wearKind(item)
+    if (allowed.size == 1) return allowed[0]
+    return item.slot?.takeIf { it in allowed } ?: guessSlot(item)?.takeIf { it in allowed }
+}
+
 /** How an item wears out by itself. */
 enum class WearMode(val label: String, val unit: String) {
     NONE("Не изнашивается само", ""),
