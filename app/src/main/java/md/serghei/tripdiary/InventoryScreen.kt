@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.gestures.scrollBy
 import kotlinx.coroutines.launch
 
 private fun qtyText(q: Double, unit: String) = Money.fmt(Math.round(q * 100) / 100.0) + " " + unit
@@ -90,6 +91,8 @@ private fun weightOf(i: Item, q: Double): Double? = when {
 
 /** Where the finger is while an item is dragged, and where the drop zones are. */
 private class DragCtl {
+    /** Visible part of the scrolling list, for auto-scroll near its edges. */
+    var listRect by mutableStateOf(Rect.Zero)
     var item by mutableStateOf<Item?>(null)
     var pos by mutableStateOf(Offset.Zero)
     var eatZone by mutableStateOf(Rect.Zero)
@@ -199,7 +202,29 @@ fun InventoryScreen(state: AppState) {
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
                 }
             }
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
+            val listScroll = rememberScrollState()
+            val density = LocalDensity.current
+            // While dragging near the top or bottom edge, scroll so that far slots can be reached
+            LaunchedEffect(drag.item != null) {
+                val edge = with(density) { 90.dp.toPx() }
+                val bottomEdge = with(density) { 150.dp.toPx() } // the big buttons cover the bottom
+                while (drag.item != null) {
+                    val r = drag.listRect
+                    val y = drag.pos.y
+                    val speed = when {
+                        y in r.top..(r.top + edge) -> -(r.top + edge - y) / edge * 30f
+                        y in (r.bottom - bottomEdge)..r.bottom -> (y - (r.bottom - bottomEdge)) / bottomEdge * 30f
+                        else -> 0f
+                    }
+                    if (speed != 0f) listScroll.scrollBy(speed)
+                    kotlinx.coroutines.delay(16)
+                }
+            }
+            Column(
+                Modifier.weight(1f).fillMaxWidth()
+                    .onGloballyPositioned { drag.listRect = it.boundsInRoot() }
+                    .verticalScroll(listScroll).padding(horizontal = 10.dp),
+            ) {
                 // Character sheet
                 val grams = inBag.sumOf { weightOf(it, stock[it.id] ?: if (it.cat.consumable) 0.0 else 1.0) ?: 0.0 }
                 val kcal = state.items.filter { it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER }
@@ -403,7 +428,8 @@ private fun Slot(item: Item, qty: Double, cond: Int, expiry: String?, dragging: 
             .pointerInput(item.id) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { p -> drag.item = current; drag.pos = where.value + p },
-                    onDrag = { change, delta -> change.consume(); drag.pos += delta },
+                    // Absolute finger position: stays right while the list scrolls under the finger
+                    onDrag = { change, _ -> change.consume(); drag.pos = where.value + change.position },
                     onDragEnd = { dropNow() },
                     onDragCancel = { drag.item = null },
                 )

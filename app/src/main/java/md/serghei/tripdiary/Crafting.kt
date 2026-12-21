@@ -45,8 +45,14 @@ class Recipe(
 )
 
 private fun ml(main: Item, q: Double) = if (main.unit == "л") q * 1000 else q
+/** Amount of an ingredient in its own unit: grams (or ml) given, or pieces for "шт", "пакетик"… */
+private fun dose(add: Item, grams: Double, pieces: Double) = when (add.unit) {
+    "г", "мл" -> grams
+    "кг", "л" -> grams / 1000
+    else -> pieces
+}
 private fun perHalfLitre(main: Item, q: Double, add: Item, pinch: Double, grams: Double) =
-    ml(main, q) / 500 * (if (add.unit == "г") grams else pinch)
+    ml(main, q) / 500 * dose(add, grams, pinch)
 
 object Crafting {
     val recipes: List<Recipe> = listOf(
@@ -57,6 +63,12 @@ object Crafting {
             addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, 1.5) },
         ),
         Recipe(
+            "🍯 мёд или сахар + 💧 вода → 🥤 Изотоник ★ (мёд) — 30 г на 0,5 л; добавь соль, будет ★★",
+            main = { it.isWater() }, add = { it.has("мёд", "мед", "сахар") },
+            result = { m, _ -> Item(name = "Изотоник ★ (мёд)", cat = ItemCat.WATER, emoji = "🥤", unit = m.unit) },
+            addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, 30.0) },
+        ),
+        Recipe(
             "🧂 сухой изотоник или электролит + 💧 вода → 🧃 Изотоник ★★ (пакетик или таблетка на 0,5 л)",
             main = { it.isWater() },
             add = { (it.has("изотоник", "электролит", "регидрон", "hydro", "isostar") && tierOf(it) == 0) },
@@ -64,30 +76,30 @@ object Crafting {
             addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, 20.0) },
         ),
         Recipe(
-            "🍯 мёд, сахар или 🍋 лимон + 🥤 Изотоник ★ → 🧃 Изотоник ★★",
-            main = { tierOf(it) == 1 && it.has("изотоник") }, add = { it.has("мёд", "мед", "сахар", "лимон") },
+            "🍯 мёд, сахар, 🍋 лимон или 🧂 соль + 🥤 Изотоник ★ → 🧃 Изотоник ★★",
+            main = { tierOf(it) == 1 && it.has("изотоник") }, add = { it.has("мёд", "мед", "сахар", "лимон", "соль") },
             result = { m, _ -> Item(name = "Изотоник ★★", cat = ItemCat.WATER, emoji = "🧃", unit = m.unit) },
-            addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, 15.0) },
+            addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, if (a.has("соль")) 1.5 else 15.0) },
         ),
         Recipe(
             "🍯 мёд, сахар, 🍋 лимон или электролит + 🧃 Изотоник ★★ → ⚗️ Изотоник ★★★",
             main = { tierOf(it) == 2 && it.has("изотоник") },
             add = { it.has("мёд", "мед", "сахар", "лимон", "электролит", "соль") },
             result = { m, _ -> Item(name = "Изотоник ★★★", cat = ItemCat.WATER, emoji = "⚗️", unit = m.unit) },
-            addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, 15.0) },
+            addFor = { q, m, a -> perHalfLitre(m, q, a, 1.0, if (a.has("соль")) 1.5 else 15.0) },
         ),
         Recipe(
             "🫖 чай + 💧 вода → 🍵 Чай (пакетик на 0,3 л)",
             main = { it.isWater() }, add = { it.has("чай") },
             result = { m, _ -> Item(name = "Чай", cat = ItemCat.WATER, emoji = "🍵", unit = m.unit) },
-            addFor = { q, m, a -> ml(m, q) / 300 * (if (a.unit == "г") 2.0 else 1.0) },
+            addFor = { q, m, a -> ml(m, q) / 300 * dose(a, 2.0, 1.0) },
             defaultMain = { if (it.unit == "л") 0.3 else 300.0 },
         ),
         Recipe(
             "☕ кофе + 💧 вода → ☕ Кофе (пакетик или 10 г на 0,2 л)",
             main = { it.isWater() }, add = { it.has("кофе") && !it.name.startsWith("Кофе готов") },
             result = { m, _ -> Item(name = "Кофе готовый", cat = ItemCat.WATER, emoji = "☕", unit = m.unit) },
-            addFor = { q, m, a -> ml(m, q) / 200 * (if (a.unit == "г") 10.0 else 1.0) },
+            addFor = { q, m, a -> ml(m, q) / 200 * dose(a, 10.0, 1.0) },
             defaultMain = { if (it.unit == "л") 0.2 else 200.0 },
         ),
         Recipe(
