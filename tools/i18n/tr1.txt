@@ -1,0 +1,226 @@
+0 | First import a route (GPX) on the “More” tab. | Mai întâi importă un traseu (GPX) în fila „Mai mult”.
+1 | Here you will see a list: how many kilometres along the route to a spring, a place to sleep, a shop, | Aici va fi o listă: câți kilometri pe traseu până la izvor, cazare, magazin,
+2 | and what is nearby off the route. | și ce se află în apropiere, în afara traseului.
+3 | Off the route up to: | În lateral până la:
+4 | 📡 Finding your position… | 📡 Determin poziția…
+5 | No GPS — distances are counted from the start of the route. | Fără GPS — distanțele se calculează de la începutul traseului.
+6 | ⚠️ You are {} off the route. Distances are from the nearest point of the route. | ⚠️ Ești la {} de traseu. Distanțele sunt de la cel mai apropiat punct al traseului.
+7 | To the end of the route: {} of {} | Până la sfârșitul traseului: {} din {}
+8 | Locating… | Determin…
+9 | Update position | Actualizează poziția
+10 | Nothing is marked ahead within {} of the route. | În față, la mai puțin de {} de traseu, nu e marcat nimic.
+11 | Points come from your markers and from waypoints (wpt) in imported GPX files. | Punctele sunt luate din marcajele tale și din punctele (wpt) din fișierele GPX importate.
+12 | on the route | pe traseu
+13 | to the left | la stânga
+14 | to the right | la dreapta
+15 | behind | în urmă
+16 | expired | expirat
+17 | good for {} more days | valabil încă {} zile
+18 | put on the bike | montat pe bicicletă
+19 | put on | îmbrăcat
+20 | took off the bike | scos de pe bicicletă
+21 | took off | dezbrăcat
+22 | Groceries | Alimente
+23 | Pharmacy | Farmacie
+24 | Repair / parts | Reparații / piese
+25 | Gear / clothes | Echipament / haine
+26 | Bought: {} ×{} | Cumpărat: {} ×{}
+27 | from the backpack | din rucsac
+28 | ml | ml
+29 | l | l
+30 | gave: {} | dat: {}
+31 | gift from {} | cadou de la {}
+32 | from: {} + {} | din: {} + {}
+33 | condition {} % | stare {} %
+34 | Stop the track recording first | Mai întâi oprește înregistrarea traseului
+35 | This ZIP has no diary database (diary.db) | În acest ZIP nu există baza jurnalului (diary.db)
+36 | The file is damaged or is not a Rucksaga backup | Fișierul este deteriorat sau nu este o copie Rucksaga
+37 | Restored: {} entries, {} tracks, {} photos | Restaurat: {} însemnări, {} trasee, {} fotografii
+38 | Restock | Adaugă
+39 | Use | Consumă
+40 | Throw away | Aruncă
+41 | Give | Dă
+42 | Ate | Am mâncat
+43 | Drank | Am băut
+44 | Used | Am folosit
+45 | g | g
+46 | kg | kg
+47 | 🛒 Restock: {} | 🛒 Adaugă: {}
+48 | 🗑 Throw away: {} | 🗑 Aruncă: {}
+49 | 🤝 Give: {} | 🤝 Dă: {}
+50 | In the backpack now: {} {} | În rucsac acum: {} {}
+51 | all | tot
+52 | How much, {} | Cât, {}
+53 | ≈ {} kcal — will go to the diary | ≈ {} kcal — trec în jurnal
+54 | Where from: | De unde:
+55 | 🛒 Bought | 🛒 Cumpărat
+56 | 🏠 From home | 🏠 De acasă
+57 | 🥒 Found / treated | 🥒 Găsit / am fost servit
+58 | Price | Preț
+59 | Where bought | Unde am cumpărat
+60 | 😋 {} right away — not putting it in the backpack | 😋 {} pe loc — nu pun în rucsac
+61 | Nobody in the party yet. Add a companion: More → Party. | Încă nu e nimeni în echipă. Adaugă un însoțitor: Mai mult → Echipă.
+62 | To whom: | Cui:
+63 | The item leaves your backpack now. Your companion gets it when your phones are close to each other | Lucrul pleacă din rucsacul tău acum. Însoțitorul îl primește când telefoanele voastre sunt aproape
+64 | (offline link), or over the internet after your next publication. | (legătură offline) sau prin internet, după următoarea ta publicare.
+65 | Why (torn, spoiled…) | De ce (s-a rupt, s-a stricat…)
+66 | Bought | Cumpărat
+67 | Found | Găsit
+68 | Packed | Pus
+69 | 😋 {} and {} right away: {} {} | 😋 {} și {} pe loc: {} {}
+70 | threw away | aruncat
+71 | 🤝 Given. It will reach {} when you meet nearby (offline link) | 🤝 Dat. Va ajunge la {} când vă întâlniți (legătură offline)
+72 | Cancel | Anulează
+73 | 🛒 What to restock? | 🛒 Ce adaugi?
+74 | 😋 What did you eat, drink or use? | 😋 Ce ai mâncat, băut sau folosit?
+75 | 🗑 What to throw away? | 🗑 Ce arunci?
+76 | 🤝 What to give to a companion? | 🤝 Ce dai însoțitorului?
+77 | 🍽 Snack outside the backpack: café, treated, found | 🍽 Gustare în afara rucsacului: cafenea, servit, găsit
+78 | No items yet. | Încă nu sunt lucruri.
+79 | The backpack is empty. Restock first. | Rucsacul e gol. Mai întâi adaugă.
+80 | ＋ New item that is not in the list | ＋ Lucru nou, care nu e în listă
+81 | Café | Cafenea
+82 | Treated | Servit
+83 | 🍽 Snack outside the backpack | 🍽 Gustare în afara rucsacului
+84 | ☕ Café / bought ready-made | ☕ Cafenea / cumpărat gata
+85 | 🎁 Treated | 🎁 Am fost servit
+86 | 🥒 Found | 🥒 Găsit
+87 | What you ate or drank | Ce ai mâncat sau băut
+88 | Had before: | A mai fost:
+89 | Approx. kcal (may be empty) | Aprox. kcal (poate fi gol)
+90 | Price (may be empty) | Preț (poate fi gol)
+91 | · ~{} kcal | · ~{} kcal
+92 | Save | Salvează
+94 | 🧂 salt + 💧 water → 🥤 Isotonic ★ (a pinch of salt per 0.5 l) | 🧂 sare + 💧 apă → 🥤 Izotonic ★ (un vârf de sare la 0,5 l)
+98 | Isotonic ★ (salt) | Izotonic ★ (sare)
+99 | 🍯 honey or sugar + 💧 water → 🥤 Isotonic ★ (honey) — 30 g per 0.5 l; add salt for ★★ | 🍯 miere sau zahăr + 💧 apă → 🥤 Izotonic ★ (miere) — 30 g la 0,5 l; adaugă sare și iese ★★
+103 | Isotonic ★ (honey) | Izotonic ★ (miere)
+104 | 🧂 dry isotonic or electrolyte + 💧 water → 🧃 Isotonic ★★ (a sachet or tablet per 0.5 l) | 🧂 izotonic praf sau electrolit + 💧 apă → 🧃 Izotonic ★★ (un plic sau o tabletă la 0,5 l)
+106 | Isotonic ★★ | Izotonic ★★
+107 | 🍯 honey, sugar, 🍋 lemon or 🧂 salt + 🥤 Isotonic ★ → 🧃 Isotonic ★★ | 🍯 miere, zahăr, 🍋 lămâie sau 🧂 sare + 🥤 Izotonic ★ → 🧃 Izotonic ★★
+109 | 🍯 honey, sugar, 🍋 lemon or electrolyte + 🧃 Isotonic ★★ → ⚗️ Isotonic ★★★ | 🍯 miere, zahăr, 🍋 lămâie sau electrolit + 🧃 Izotonic ★★ → ⚗️ Izotonic ★★★
+110 | Isotonic ★★★ | Izotonic ★★★
+111 | 🫖 tea + 💧 water → 🍵 Tea (a bag per 0.3 l) | 🫖 ceai + 💧 apă → 🍵 Ceai (un plic la 0,3 l)
+113 | Tea | Ceai
+114 | ☕ coffee + 💧 water → ☕ Coffee (a sachet or 10 g per 0.2 l) | ☕ cafea + 💧 apă → ☕ Cafea (un plic sau 10 g la 0,2 l)
+116 | Coffee, ready | Cafea gata
+117 | Coffee, ready | Cafea gata
+118 | 🥣 grain (buckwheat, oats, rice, pasta, couscous, bulgur) + 💧 water → 🍲 porridge | 🥣 cereale (hrișcă, ovăz, orez, paste, cușcuș, bulgur) + 💧 apă → 🍲 terci
+128 | {}, cooked | {} gata
+129 | 🍜 freeze-dried meal or noodles + 💧 water → 🍛 Hot meal (0.4 l per portion) | 🍜 mâncare liofilizată sau tăiței + 💧 apă → 🍛 Prânz cald (0,4 l la porție)
+134 | {}, cooked | {} gata
+135 | portion | porție
+136 | ⚒ Crafting | ⚒ Crafting
+137 | {}, {} (have {}) | {}, {} (ai {})
+138 | Will use: {} {} −{} {}, {} {} −{} {} | Se consumă: {} {} −{} {}, {} {} −{} {}
+139 | (have {}) | (ai {})
+140 | You get: {} {} +{} {} | Rezultă: {} {} +{} {}
+141 | Not enough ingredients | Nu ajung ingredientele
+142 | ⚒ Crafted: {} {} +{} {} | ⚒ Creat: {} {} +{} {}
+143 | ⚒ Craft | ⚒ Creează
+144 | 📜 Recipe book | 📜 Cartea de rețete
+145 | Long-press an item and drag it onto another one. A recipe is recognised by the item names, for example “Соль”, “Вода”, “Гречка” (names in Russian for now). | Ține apăsat pe un lucru și trage-l peste altul. Rețeta se recunoaște după numele lucrurilor, de exemplu „Соль”, „Вода”, „Гречка” (deocamdată nume în rusă).
+146 | Calories of the ingredients pass to the result. | Caloriile ingredientelor trec în rezultat.
+147 | Close | Închide
+148 | The day by hours | Ziua pe ore
+149 | There is no recorded track or sensor data for this day. Heart rate comes from a chest strap, | Pentru această zi nu există traseu înregistrat sau date de la senzori. Pulsul vine de la centura de piept,
+150 | temperature — from the phone sensor or the weather, while a track is being recorded. | temperatura — de la senzorul telefonului sau din prognoză, cât timp se înregistrează traseul.
+151 | {}: avg {} {}, from {} to {} | {}: medie {} {}, de la {} la {}
+152 | Speed | Viteză
+153 | km/h | km/h
+154 | Elevation | Altitudine
+155 | m | m
+156 | Heart rate | Puls
+157 | bpm | bpm
+158 | Temperature | Temperatură
+159 | Could not find your position. Check GPS and the permission. | Nu am putut determina poziția. Verifică GPS-ul și permisiunea.
+160 | New entry | Însemnare nouă
+161 | Entry | Însemnare
+162 | Save | Salvează
+163 | Kind | Tip
+164 | Recent (tap fills the form) | Recente (atingerea completează formularul)
+165 | What you ate | Ce ai mâncat
+166 | What you drank (water, tea, kefir…) | Ce ai băut (apă, ceai, chefir…)
+167 | Stage name | Numele etapei
+168 | What you spent on | Pe ce ai cheltuit
+169 | What exactly (name of the medicine, gel…) | Ce anume (numele medicamentului, gelului…)
+170 | Name / description | Nume / descriere
+171 | Calories, kcal | Calorii, kcal
+172 | Drunk, ml | Băut, ml
+173 | Liquid in this food, ml (if any) | Lichid în această mâncare, ml (dacă este)
+174 | Where the water is from (spring, shop…) | De unde e apa (izvor, magazin…)
+175 | Where / to whom | Unde / cui
+176 | Address / contact / price | Adresă / contact / preț
+177 | How many, pcs | Câte, buc
+178 | Price of the stay | Prețul cazării
+179 | Spent | Cheltuit
+180 | Note | Notă
+181 | Change | Modifică
+182 | 📍 no location | 📍 fără loc
+183 | Remove | Elimină
+184 | Could not create a file for the photo | Nu am putut crea fișierul pentru fotografie
+185 | 📷 Camera | 📷 Cameră
+186 | 🖼 From gallery | 🖼 Din galerie
+187 | Delete entry | Șterge însemnarea
+188 | Delete the entry? | Ștergi însemnarea?
+189 | Photos of this entry inside the app will be deleted too (they stay in the phone gallery). | Fotografiile acestei însemnări din aplicație se șterg și ele (în galeria telefonului rămân).
+190 | Delete | Șterge
+191 | Sleep | Somn
+192 | Nap | Somn de zi
+193 | Novice | Începător
+194 | Wayfarer | Drumeț
+195 | Wanderer | Călător
+196 | Seasoned | Cu experiență
+197 | Road conqueror | Cuceritor de drumuri
+198 | Legend | Legendă
+199 | Asphalt | Asfalt
+200 | Bad asphalt | Asfalt prost
+201 | First steps | Primii pași
+202 | 10 km in a day | 10 km într-o zi
+203 | Fifty | Cincizeci
+204 | 50 km in a day | 50 km într-o zi
+205 | The hundred | Suta
+206 | 100 km in a day | 100 km într-o zi
+207 | Marathoner | Maratonist
+208 | 150 km in a day | 150 km într-o zi
+209 | Five hundred | Cinci sute
+210 | 500 km in a trip | 500 km într-o călătorie
+211 | Thousander | Miar
+212 | 1000 km in a trip | 1000 km într-o călătorie
+213 | Mountain goat | Capră de munte
+214 | 1000 m of climbing in a day | 1000 m urcare într-o zi
+215 | Summit conqueror | Cuceritor de vârfuri
+216 | 2000 m of climbing in a day | 2000 m urcare într-o zi
+217 | Gravel rider | Omul macadamului
+218 | 30 km off asphalt in a day | 30 km în afara asfaltului într-o zi
+219 | Reverse camel | Cămilă pe dos
+220 | 3 l of water in a day | 3 l de apă într-o zi
+221 | Furnace | Cuptor
+222 | 4000 kcal in a day | 4000 kcal într-o zi
+223 | Under the stars | Sub stele
+224 | first overnight stay | prima înnoptare
+225 | Water finder | Căutător de apă
+226 | marked a spring | ai marcat un izvor
+227 | Watchful | Vigilent
+228 | marked a danger | ai marcat un pericol
+229 | Chronicler | Cronicar
+230 | 50 entries with photos | 50 de însemnări cu fotografii
+231 | A week on the road | O săptămână pe drum
+232 | 7 days with a track | 7 zile cu traseu
+233 | Early bird | Matinal
+234 | on the road before 6 am | pe drum înainte de 6 dimineața
+235 | Alchemist | Alchimist
+236 | first craft | primul crafting
+237 | Potion master | Maestru al poțiunilor
+238 | isotonic ★★★ | izotonic ★★★
+239 | Generous soul | Suflet darnic
+240 | gave an item to a companion | ai dat un lucru unui însoțitor
+241 | Party assembled | Echipa e adunată
+242 | a companion in the party | un însoțitor în echipă
+243 | Fully geared | Echipat complet
+244 | 5 equipment slots filled | 5 sloturi de echipament ocupate
+245 | Miserly knight | Cavaler zgârcit
+246 | a 50+ km day for under 5 € | o zi de 50+ km cu mai puțin de 5 €
+247 | Iron | De fier
+248 | 200 km in a day | 200 km într-o zi
+249 | Two thousand | Două mii

@@ -1,0 +1,195 @@
+520 | Grips worse on wet or icy rope — add a turn. | Pe coardă udă sau înghețată ține mai slab — adaugă o tură.
+521 | Double fisherman's (grapevine) | Nodul pescăresc dublu
+522 | Join two cords for good or make a loop of accessory cord (for a prusik). Very reliable, but hard to untie after load. | Leagă două șnururi definitiv sau face o buclă din cordelină (pentru prusik). Foarte sigur, dar greu de dezlegat după sarcină.
+523 | Lay the ends towards each other with two palms of overlap. | Pune capetele unul spre celălalt, cu o rezervă de două palme.
+524 | With the first end make two turns around the second rope, working back towards its own rope, and pass the end inside these turns. | Cu primul capăt fă două ture în jurul celei de-a doua corzi, mergând înapoi spre coarda lui, și trece capătul prin interiorul acestor ture.
+525 | Do the same with the second end around the first rope. | Fă la fel cu al doilea capăt în jurul primei corzi.
+526 | Tighten each knot and pull them together. One side shows two crosses, the other four parallel turns. | Strânge fiecare nod și trage-le unul spre altul. Pe o parte se văd două cruci, pe cealaltă — patru spire paralele.
+527 | Timber hitch | Nodul de buștean
+528 | Quickly hook a log, a bundle of firewood, a rolled mat. The harder you pull, the tighter it holds; without load it comes undone by itself. | Agăți rapid un buștean, un braț de lemne, o saltea rulată. Cu cât tragi mai tare, cu atât ține mai bine; fără sarcină se desface singur.
+529 | Pass the end around the log. | Trece capătul în jurul bușteanului.
+530 | Bring the end around the standing rope. | Du capătul în jurul corzii principale.
+531 | Wrap the end 3–4 times around itself — along the part that lies on the log. | Înfășoară capătul de 3–4 ori în jurul lui însuși — de-a lungul părții care stă pe buștean.
+532 | Pull the standing rope: the loop tightens and presses the turns. | Trage de coarda principală: bucla se strânge și apasă spirele.
+533 | Figure-eight loop | Opt dublu (buclă)
+534 | A reliable loop on the end or in the middle of a rope: a carabiner, hanging a load, an anchor point. The climbers' main knot. | Buclă sigură la capătul sau la mijlocul corzii: carabinieră, suspendarea unei greutăți, punct de ancorare. Nodul de bază al alpiniștilor.
+535 | Fold the rope in two — you get a doubled end. | Îndoaie coarda în două — obții un capăt dublu.
+536 | Tie a normal figure-eight with the doubled end: loop over, around the back, into the loop from the front. | Cu capătul dublu fă un opt obișnuit: buclă peste, ocolești prin spate, intri în buclă din față.
+537 | Dress it: the strands run in pairs without crossing. | Aranjează: firele merg în perechi, fără să se încrucișeze.
+538 | Tighten by pulling each of the four strands in turn. | Strânge trăgând pe rând de fiecare dintre cele patru ramuri.
+539 | Leave a tail at least ten rope diameters long. | Lasă o coadă de cel puțin zece diametre ale corzii.
+540 | Patch a tube | Lipește camera
+541 | A puncture on the road and there is no spare tube, or it is already used. | Pană pe drum, iar cameră de rezervă nu ai sau e deja folosită.
+542 | Take the wheel off, let all the air out, lift one tyre bead with levers and pull the tube out. | Scoate roata, dezumflă complet camera, ridică o margine a anvelopei cu leviere și scoate camera.
+543 | Pump the tube up and find the hole: by ear, with your lips or in water. Mark the spot. | Umflă camera și găsește înțepătura: după sunet, cu buzele sau în apă. Marchează locul.
+544 | Always find the cause: run your fingers (carefully) along the inside of the tyre, pull out the thorn or glass. Check the rim tape. | Găsește neapărat cauza: trece degetele (cu grijă) pe interiorul anvelopei, scoate spinul sau ciobul. Verifică banda de jantă.
+545 | Roughen the spot with sandpaper wider than the patch, spread a thin layer of glue and let it dry 3–5 minutes until it stops shining. | Curăță locul cu șmirghel pe o zonă mai mare decât petecul, întinde un strat subțire de adeziv și lasă-l 3–5 minute, până nu mai lucește.
+546 | Press the patch on and push hard for a minute, especially the edges. The film on top can stay. | Aplică petecul și apasă tare un minut, mai ales marginile. Folia de deasupra poate rămâne.
+547 | Pump the tube a little, put it in the tyre, seat the bead by hand going round from the valve. Check the tube is not pinched anywhere and inflate. | Umflă puțin camera, așaz-o în anvelopă, bagă marginea cu mâinile, pornind de la valvă, de jur împrejur. Verifică să nu fie prinsă camera nicăieri și umflă.
+548 | Self-adhesive patches are a temporary fix until the first proper repair. Two holes side by side, a “snake bite”, mean a pinch on the rim: pump harder. | Petecele autoadezive sunt o soluție temporară până la prima reparație. Două înțepături alăturate, „mușcătură de șarpe”, înseamnă ciupire de jantă: umflă mai tare.
+549 | Replace a tube | Schimbă camera
+550 | Faster than a patch: put the spare in and patch the punctured one in camp in the evening. | Mai rapid decât petecul: pui rezerva, iar pe cea spartă o lipești seara în tabără.
+551 | Shift to the smallest cog at the back, open the brake (if rim brake), take the wheel off. | Schimbă pe cel mai mic pinion din spate, deschide frâna (dacă e pe jantă), scoate roata.
+552 | Let the air out, take one tyre bead off with levers, starting opposite the valve. | Dezumflă camera, scoate o margine a anvelopei cu leviere, începând din partea opusă valvei.
+553 | Pull the tube out. Find and remove what punctured it. | Scoate camera. Găsește și îndepărtează ce a înțepat-o.
+554 | Pump the new tube slightly so it keeps its shape. Insert the valve, lay the tube in the tyre. | Umflă puțin camera nouă, ca să-și țină forma. Introdu valva, așază camera în anvelopă.
+555 | Seat the bead by hand, finishing at the valve. Use a lever only as a last resort: it pinches the tube easily. | Bagă marginea cu mâinile, terminând la valvă. Levierul — doar în ultimă instanță: ciupește ușor camera.
+556 | Inflate halfway, check the bead sits evenly all round, finish inflating. Fit the wheel, close the brake. | Umflă pe jumătate, verifică dacă marginea stă uniform de jur împrejur, apoi umflă complet. Pune roata, închide frâna.
+557 | Broken chain | S-a rupt lanțul
+558 | The chain snapped or a link is bent. You need a chain tool and a quick link for your speed (9/10/11/12). | Lanțul s-a rupt sau o za s-a îndoit. Ai nevoie de presă de lanț și za rapidă pentru numărul tău de viteze (9/10/11/12).
+559 | Take the chain off the sprockets, find the damaged link. | Scoate lanțul de pe pinioane, găsește zaua deteriorată.
+560 | Push pins out with the chain tool so the whole damaged link is removed: both chain ends must finish with inner (narrow) links. | Scoate bolțurile cu presa astfel încât să elimini toată zaua deteriorată: la ambele capete ale lanțului trebuie să rămână zale interioare (înguste).
+561 | Join the ends with the quick link: insert the halves from both sides and click them together. | Unește capetele cu zaua rapidă: introdu jumătățile din ambele părți și închide-le.
+562 | To seat the link, put it on the upper run, hold the rear brake and press the pedal. | Ca zaua să se așeze, adu-o pe ramura de sus, ține frâna spate și apasă pe pedală.
+563 | The chain is one link shorter: do not use “big front + big rear”. | Lanțul e mai scurt cu o za: nu folosi „foaie mare + pinion mare”.
+564 | Without a quick link: do not push the pin all the way out, leave it in the outer plate and press it back. This gets you to a shop. | Fără za rapidă: nu scoate bolțul complet, lasă-l în eclisa exterioară și presează-l înapoi. Atât cât să ajungi la un magazin.
+565 | Snapped shifter cable | S-a rupt cablul schimbătorului
+566 | The derailleur moved to the outermost cog and does not shift. | Schimbătorul a ajuns pe pinionul extrem și nu mai schimbă.
+567 | You have a spare cable: pull the pieces out of the shifter, insert the new one, route it through the housings and clamp it on the derailleur on the smallest cog. | Ai cablu de rezervă: scoate resturile din manetă, introdu-l pe cel nou, trece-l prin cămăși și strânge-l la schimbător pe cel mai mic pinion.
+568 | No cable: use the “H” limit screw on the rear derailleur to move it to a comfortable middle cog. | Fără cablu: cu șurubul de limitare „H” de pe schimbătorul spate mută-l pe un pinion mediu comod.
+569 | Not enough screw travel — clamp the cable stub under the bolt, pulling it by hand to the cog you need. | Nu ajunge cursa șurubului — prinde restul de cablu sub șurub, întinzându-l cu mâna până la pinionul dorit.
+570 | A front derailleur without a cable drops to the small ring — ride on it. | Schimbătorul față fără cablu cade pe foaia mică — pe ea ajungi.
+571 | Broken spoke, buckled wheel | Spiță ruptă, roată în „opt”
+572 | The wheel rubs the brake or the frame after a hit or with heavy luggage. | Roata atinge frâna sau cadrul după o lovitură sau cu bagaj greu.
+573 | Tape the broken spoke to its neighbour or unscrew it so it does not get into the derailleur. | Leagă spița ruptă de cea vecină sau deșurubeaz-o, ca să nu ajungă în schimbător.
+574 | Find where the rim goes sideways. To move it left, tighten by a quarter turn the spokes going to the left flange and loosen the right ones by the same amount (and vice versa). | Găsește locul unde janta deviază. Ca s-o muți spre stânga, strânge cu un sfert de tură spițele care merg la flanșa stângă și slăbește la fel pe cele din dreapta (și invers).
+575 | Turn a little at a time, a quarter turn, and check by spinning each time. | Rotește câte puțin, câte un sfert de tură, și verifică de fiecare dată învârtind roata.
+576 | Open a rim brake wider. Take extra weight off the wheel and ride carefully to a workshop. | Desfă mai larg frâna pe jantă. Ia greutatea în plus de pe roată și mergi cu grijă până la un atelier.
+577 | Seen from the tyre side a nipple tightens clockwise; from the hub side, the other way. | Văzut dinspre anvelopă, niplul se strânge în sensul acelor de ceasornic; dinspre butuc — invers.
+578 | Brakes: squeal, weak braking | Frâne: scârțâie, frânează slab
+579 | Disc brakes squeal or go soft after rain, mud or a long descent. | Frânele pe disc scârțâie sau „cad” după ploaie, noroi sau o coborâre lungă.
+580 | Look at the pads: lining thinner than 1 mm — replace at once, or you will ruin the rotor. | Uită-te la plăcuțe: ferodou mai subțire de 1 mm — schimbă imediat, altfel distrugi discul.
+581 | Wipe an oily rotor with a clean cloth and alcohol. Do not spray chain lube near the brake. | Șterge discul uleios cu o cârpă curată și alcool. Nu pulveriza lubrifiant de lanț lângă frână.
+582 | A pad rubs: loosen the two caliper bolts, squeeze the brake lever and tighten the bolts while holding it. | Freacă o plăcuță: slăbește cele două șuruburi ale etrierului, strânge maneta de frână și, fără să-i dai drumul, strânge șuruburile.
+583 | Bed in new pads: 15–20 accelerations and smooth brakings almost to a stop. | Rodează plăcuțele noi: 15–20 de accelerări și frânări line aproape până la oprire.
+584 | A hydraulic lever goes to the bar — there is air in the system, that is a workshop job. On a descent brake in pulses and with both brakes. | Maneta hidraulică ajunge la ghidon — e aer în sistem, asta e treabă de atelier. La coborâre frânează în impulsuri și cu ambele frâne.
+585 | Lube the chain | Unge lanțul
+586 | The chain squeaks, after rain, or every 200–300 km. | Lanțul scârțâie, după ploaie sau la fiecare 200–300 km.
+587 | Wipe the chain with a rag while back-pedalling until the rag stops getting very black. | Șterge lanțul cu o cârpă, rotind pedalele înapoi, până când cârpa nu se mai înnegrește tare.
+588 | Put a drop on every roller on the inside of the lower run. One full turn of the chain. | Pune câte o picătură pe fiecare rolă, pe interiorul ramurii de jos. O tură completă a lanțului.
+589 | Spin the pedals for a minute, shift through a few gears. | Rotește pedalele un minut, schimbă câteva viteze.
+590 | After 5–10 minutes wipe the outside of the chain dry: lube is needed inside the rollers, outside it only collects dust. | După 5–10 minute șterge lanțul pe dinafară până e uscat: lubrifiantul trebuie să fie în role, pe dinafară doar adună praf.
+591 | “Use” the lube in the backpack — the kilometre counter to the next lubing starts again. | „Consumă” lubrifiantul din rucsac — contorul de kilometri până la următoarea ungere pornește din nou.
+592 | Severe bleeding | Sângerare puternică
+593 | Blood flows in a stream or soaks the dressing quickly. Minutes count. | Sângele curge în jet sau îmbibă repede pansamentul. Contează minutele.
+594 | At once press hard on the wound with your palm through a clean cloth or bandage. Press right on the wound. | Apasă imediat tare pe rană cu palma, printr-o cârpă curată sau un bandaj. Apasă direct pe rană.
+595 | Without letting go, apply a tight pressure bandage. Soaked through — add a new layer on top, do not remove the old one. | Fără să dai drumul, aplică un pansament compresiv strâns. S-a îmbibat — pune un strat nou deasupra, nu-l scoate pe cel vechi.
+596 | Lay the person down, raise the injured limb above the heart. | Întinde persoana, ridică membrul rănit deasupra inimii.
+597 | Blood spurts from an arm or leg and pressure does not help — a tourniquet above the wound, write down the time it was applied. | Sângele țâșnește din braț sau picior și apăsarea nu ajută — garou deasupra rănii, notează ora aplicării.
+598 | Call 112. Give nothing to drink, keep the person warm, do not leave them alone. | Sună la 112. Nu-i da să bea, acoperă-l de frig, nu-l lăsa singur.
+599 | This is a reminder, not a replacement for a first-aid course. If in any doubt, call 112. | Acesta este un memento, nu înlocuiește un curs de prim ajutor. La orice îndoială sună la 112.
+600 | Grazes and “road rash” | Julituri și „boala asfaltului”
+601 | Fell and scraped the skin. The cyclist's most common injury. | Ai căzut și ți-ai julit pielea. Cea mai frecventă rană a ciclistului.
+602 | Wash your hands or put on gloves. Rinse the wound with plenty of clean water, wash off sand and dirt. | Spală-te pe mâini sau pune mănuși. Clătește rana cu multă apă curată, îndepărtează nisipul și murdăria.
+603 | Treat with an antiseptic (chlorhexidine, Miramistin). Iodine and brilliant green — only around the edges, not into the wound. | Tratează cu antiseptic (clorhexidină, miramistin). Iodul și verdele de briliant — doar pe margini, nu în rană.
+604 | Cover with a sterile pad or a non-stick dressing, fix with a bandage or plaster. | Acoperă cu o compresă sterilă sau un pansament neaderent, fixează cu bandaj sau plasture.
+605 | Change the dressing once a day and when it gets wet. | Schimbă pansamentul o dată pe zi și când se udă.
+606 | See a doctor: the wound is deep or gaping, you cannot wash the dirt out, after a day or two there is redness, swelling, pus, fever. Check when your last tetanus shot was. | La medic: rana e adâncă sau căscată, nu reușești să scoți murdăria, după o zi-două apar roșeață, umflătură, puroi, febră. Verifică când ai făcut ultimul vaccin antitetanic.
+607 | Heat stroke and overheating | Insolație și supraîncălzire
+608 | Heat, a climb, too little to drink: headache, nausea, weakness, cramps, hot skin. | Căldură, urcare, ai băut puțin: durere de cap, greață, slăbiciune, crampe, piele fierbinte.
+609 | Stop, get into the shade, take off the helmet and extra clothes. | Oprește-te, mergi la umbră, scoate casca și hainele în plus.
+610 | Cool down: wet cloth on the head, neck, armpits, groin; fan the person. | Răcorește: cârpă udă pe cap, gât, subsuori, zona inghinală; fă vânt.
+611 | Drink water or isotonic in small sips, if the person is conscious and not vomiting. | Bea apă sau izotonic cu înghițituri mici, dacă persoana e conștientă și nu vomită.
+612 | Do not ride on in the heat that day. | Nu continua drumul pe căldură în ziua aceea.
+613 | Confusion, the person stopped sweating, temperature near 40°, fainting — call 112 and keep cooling without stopping. | Confuzie, persoana nu mai transpiră, temperatură spre 40°, leșin — sună la 112 și răcorește fără oprire.
+614 | Hypothermia | Hipotermie
+615 | Wet, wind, a long descent: strong shivering, sluggishness, slurred speech, clumsy movements. | Ud, vânt, coborâre lungă: tremur puternic, moleșeală, vorbire neclară, mișcări stângace.
+616 | Get out of the wind and rain: a tent, a tarp, a building. | Adăpostește-te de vânt și ploaie: cort, prelată, clădire.
+617 | Take wet things off, put on dry ones and a hat. Wrap in a sleeping bag, a mat underneath. | Scoate hainele ude, pune haine uscate și căciulă. Învelește în sacul de dormit, dedesubt — izopren.
+618 | Give a warm sweet drink and food. No alcohol. | Dă băutură caldă și dulce și mâncare. Fără alcool.
+619 | Warm the torso: a warm bottle to the chest and armpits, another person's warmth. Do not rub and do not put hands or feet in hot water. | Încălzește trunchiul: sticlă caldă la piept și subsuori, căldura altei persoane. Nu freca și nu băga mâinile sau picioarele în apă fierbinte.
+620 | The shivering stopped but the person is no better, drowsiness, confusion — call 112. | Tremurul a încetat, dar persoana nu se simte mai bine, somnolență, confuzie — sună la 112.
+621 | Dehydration | Deshidratare
+622 | Thirst, dark urine, rare toilet stops, headache, leg cramps. | Sete, urină închisă la culoare, mergi rar la toaletă, durere de cap, crampe la picioare.
+623 | Stop in the shade and drink a little but often: half a glass every 10–15 minutes. | Oprește-te la umbră și bea puțin, dar des: jumătate de pahar la fiecare 10–15 minute.
+624 | Add salts: isotonic, oral rehydration salts, or a pinch of salt with a spoon of sugar per half litre of water. | Adaugă săruri: izotonic, săruri de rehidratare sau un vârf de sare cu o lingură de zahăr la jumătate de litru de apă.
+625 | Eat something salty. | Mănâncă ceva sărat.
+626 | After that drink on a schedule without waiting for thirst: a sip every 15 minutes, 0.5–1 l per hour in the heat. | Apoi bea după program, fără să aștepți setea: o înghițitură la 15 minute, pe căldură 0,5–1 l pe oră.
+627 | Vomiting, diarrhoea, cannot drink, confusion — see a doctor or call 112. | Vărsături, diaree, nu poți bea, confuzie — la medic sau 112.
+628 | Watch the hero's “Water” bar: it is about roughly the same thing. | Urmărește bara „Apă” a eroului: e cam despre același lucru.
+629 | Tick | Căpușă
+630 | Found an attached tick after grass, forest, a night out. | Ai găsit o căpușă prinsă după iarbă, pădure, înnoptare.
+631 | Take tweezers or a tick remover. Grip the tick as close to the skin as you can. | Ia o pensetă sau un extractor de căpușe. Prinde căpușa cât mai aproape de piele.
+632 | Pull up smoothly, rocking slightly. Do not squeeze the body, do not pour oil on it, do not burn it. | Trage lin în sus, balansând ușor. Nu strânge abdomenul, nu turna ulei, nu arde.
+633 | Treat the spot with antiseptic, wash your hands. | Dezinfectează locul, spală-te pe mâini.
+634 | Write down the date and place of the bite (as a note in the diary). | Notează data și locul mușcăturii (ca notă în jurnal).
+635 | Watch for a month: a red spot spreading as a ring, fever, aches — see a doctor and mention the tick. | Urmărește timp de o lună: pată roșie care se extinde în inel, febră, dureri — la medic, spune-i despre căpușă.
+636 | Check yourself every evening: armpits, groin, behind the knees, behind the ears, hairline. | Verifică-te în fiecare seară: subsuori, zona inghinală, sub genunchi, după urechi, linia părului.
+637 | Dog bite | Mușcătură de câine
+638 | Bitten by a dog or another animal. | Te-a mușcat un câine sau alt animal.
+639 | Wash the wound under running water with soap for at least 10–15 minutes. This is the main thing. | Spală rana cu apă curgătoare și săpun cel puțin 10–15 minute. Acesta e lucrul principal.
+640 | Treat with antiseptic, apply a clean dressing. Heavy bleeding — a pressure bandage. | Dezinfectează, aplică un pansament curat. Sângerare puternică — pansament compresiv.
+641 | Go to an emergency room the same day: the risk of rabies and tetanus must be assessed. Rabies shots work only if started in time. | Mergi în aceeași zi la urgențe: trebuie evaluat riscul de rabie și tetanos. Vaccinul antirabic funcționează doar dacă e început la timp.
+642 | If you can, find out whose dog it is and whether it is vaccinated. | Dacă se poate, află al cui e câinele și dacă e vaccinat.
+643 | Against a pack: get off the bike, keep it between you and the dogs, do not run and do not stare into their eyes, walk away calmly. | De haită: coboară de pe bicicletă, ține-o între tine și câini, nu fugi și nu-i privi în ochi, pleacă liniștit.
+644 | Suspected fracture or dislocation | Suspiciune de fractură sau luxație
+645 | After a fall: severe pain, swelling, unnatural position, you cannot lean on it or move it. | După o căzătură: durere puternică, umflătură, poziție nefirească, nu te poți sprijini sau mișca.
+646 | Do not set it and do not test “does it hurt like this?”. | Nu pune la loc și nu verifica „dar așa doare?”.
+647 | Immobilise in the position as it is: a splint from a stick, a pump, a rolled mat, covering the joints above and below. An arm goes in a sling. | Imobilizează în poziția în care este: atelă din băț, pompă, izopren rulat, prinzând articulațiile de deasupra și de dedesubt. Brațul — în eșarfă.
+648 | Apply cold through a cloth for 15–20 minutes. | Aplică rece printr-o cârpă 15–20 de minute.
+649 | An open wound — cover with a clean dressing, do not press in. | Rană deschisă — acoperă cu pansament curat, nu apăsa înăuntru.
+650 | A blow to the head with loss of consciousness, neck or back pain, numbness — do not move the person, call 112. | Lovitură la cap cu pierderea cunoștinței, durere de gât sau spate, amorțeală — nu mișca persoana, sună la 112.
+651 | The collarbone is a common cycling injury: arm in a sling, see a doctor the same day. | Clavicula e o rană frecventă la cicliști: brațul în eșarfă, la medic în aceeași zi.
+652 | How to call for help | Cum chemi ajutor
+653 | 112 works in all European countries, in Moldova and Romania, also without a SIM card and from a locked phone. | 112 funcționează în toate țările Europei, în Moldova și România, inclusiv fără cartelă SIM și de pe telefon blocat.
+654 | Say what happened and how many are hurt. | Spune ce s-a întâmplat și câți răniți sunt.
+655 | Give the place: coordinates from the map on your phone, the nearest village, the road number and kilometre. | Spune locul: coordonatele de pe harta din telefon, cel mai apropiat sat, numărul drumului și kilometrul.
+656 | Answer the questions and do not hang up first. | Răspunde la întrebări și nu închide primul.
+657 | No signal: go higher, get into the open, send an SMS — it gets through on a weak signal. | Fără semnal: urcă mai sus, ieși la loc deschis, trimite un SMS — trece și la semnal slab.
+658 | Distress signal: six whistles or flashes a minute, a minute's pause, repeat. | Semnal de primejdie: șase fluierături sau semnale luminoase pe minut, un minut pauză, repetă.
+659 | Where to pitch the tent | Unde pui cortul
+660 | A spot for a wild camp. | Loc pentru camping sălbatic.
+661 | Look for a spot an hour before dark, and get water in advance. | Caută locul cu o oră înainte de întuneric, iar apa ia-o din timp.
+662 | Flat, dry, not in a hollow and not in a stream bed: cold air and rainwater flow there. | Plan, uscat, nu într-o adâncitură și nu într-o albie: acolo se scurg aerul rece și apa de ploaie.
+663 | Look up: no dead branches and no lone tall trees over the tent. | Uită-te în sus: fără crengi uscate și fără copaci înalți izolați deasupra cortului.
+664 | Not on a path, not on a sown field, not in sight of the road. Asking the owner is normal and often ends with dinner. | Nu pe potecă, nu pe un câmp semănat, nu la vedere de la drum. Să întrebi proprietarul e normal și adesea se termină cu o cină.
+665 | Put the entrance away from the wind. In the morning take all rubbish and leave no trace. | Pune intrarea cu spatele la vânt. Dimineața ia tot gunoiul și nu lăsa urme.
+666 | Pitch a tarp | Întinde prelata
+667 | A shelter from rain and sun from a tarp, a rope and two supports. | Adăpost de ploaie și soare din prelată, coardă și două suporturi.
+668 | Stretch a ridge line between two trees at chest height: a clove hitch on one, an adjustable knot on the other. | Întinde coarda de coamă între doi copaci la înălțimea pieptului: cabestan pe unul, nod reglabil pe celălalt.
+669 | Throw the tarp over the line, fix it along the ridge with friction loops so it does not slide. | Aruncă prelata peste coardă, fixeaz-o pe coamă cu bucle autoblocante, ca să nu alunece.
+670 | Stretch the corners with guy lines at 45° from the tarp, drive the pegs in at an angle away from the tent. | Întinde colțurile cu ancore la 45° față de prelată, bate țărușii înclinați în sens opus cortului.
+671 | Lower one side — the windward one. Make a slope so water runs off and does not pool. | Coboară o parte — cea dinspre vânt. Fă o pantă, ca apa să se scurgă și să nu se adune.
+672 | In wind tighten the guy lines with the adjustable knots. | Pe vânt strânge ancorele cu nodurile reglabile.
+673 | Hang a small stick as a drip line on every guy line: water will not run along the rope under the tarp. | Agață pe fiecare ancoră câte un bețișor „picurător”: apa nu va curge pe coardă sub prelată.
+674 | Make water safe | Dezinfectează apa
+675 | Water from a stream, a well, a lake, when you are not sure. | Apă din pârâu, fântână, lac, când nu ești sigur.
+676 | Strain cloudy water through cloth first and let it settle. | Apa tulbure strecoar-o mai întâi printr-o cârpă și las-o să se limpezească.
+677 | Boiling: bring to a rolling boil and keep it for a minute (three minutes in mountains above 2000 m). | Fierbere: adu la clocot puternic și ține un minut (la munte peste 2000 m — trei minute).
+678 | A filter with 0.1–0.2 micron pores removes bacteria and protozoa but not viruses. | Un filtru cu pori de 0,1–0,2 microni îndepărtează bacteriile și protozoarele, dar nu și virusurile.
+679 | Tablets (chlorine, chlorine dioxide): strictly by the instructions, usually wait 30 minutes, longer in cold water. | Tablete (clor, dioxid de clor): strict după instrucțiuni, de obicei aștepți 30 de minute, în apă rece mai mult.
+680 | Take water upstream of villages and pastures. A well in a yard that the owners use is usually safe. | Ia apă din amonte de sate și pășuni. Fântâna din curte, folosită de gazde, e de obicei sigură.
+681 | A fire without trouble | Foc fără necazuri
+682 | Light a fire and put it out. | Aprinde și stinge focul.
+683 | First find out if it is allowed: in heat and in forests there is often a total ban. If in doubt, use a stove. | Mai întâi află dacă e voie: pe caniculă și în păduri e adesea interdicție totală. Dacă ai îndoieli — arzător.
+684 | The spot: an old fire place or bare ground, 5 m from the tent and trees, not on peat and not on roots. | Locul: o vatră veche sau pământ gol, la 5 m de cort și de copaci, nu pe turbă și nu pe rădăcini.
+685 | Tinder: birch bark, dry spruce twigs, wood chips; then finger-thick twigs, then firewood. | Iască: scoarță de mesteacăn, rămurele uscate de molid, surcele; apoi crengi groase cât degetul, apoi lemne.
+686 | Do not leave it unattended, keep water close. | Nu-l lăsa nesupravegheat, ține apă aproape.
+687 | Put it out with water, stir the embers, pour again. Done when you can touch the ash with your hand. | Stinge cu apă, amestecă jarul, toarnă din nou. E gata când poți atinge cenușa cu mâna.
+688 | Thunderstorm on the road | Furtună pe drum
+689 | Thunder less than 30 seconds after lightning — the storm is closer than 10 km. | Tunetul se aude la mai puțin de 30 de secunde după fulger — furtuna e la mai puțin de 10 km.
+690 | Get off summits, ridges, open fields and away from water. Go lower. | Pleacă de pe vârfuri, creste, câmpuri deschise și de lângă apă. Coboară.
+691 | Do not shelter under a lone tree, by power line pylons, under a shelter on a summit. | Nu te adăposti sub un copac izolat, lângă stâlpii de înaltă tensiune, sub un adăpost de pe vârf.
+692 | The best shelter is a building or a car. In a forest — among low trees. | Cel mai bun adăpost e o clădire sau o mașină. În pădure — printre copaci scunzi.
+693 | Move 20–30 m away from the bike and metal things. | Îndepărtează-te la 20–30 m de bicicletă și de obiectele metalice.
+694 | In the open: squat on a mat, feet together, head down. A group should spread out a few metres apart. | La loc deschis: stai pe vine pe izopren, cu picioarele lipite și capul aplecat. Grupul să se răsfire la câțiva metri.
+695 | Wait 30 minutes after the last thunder. | Așteaptă 30 de minute după ultimul tunet.
+696 | Food and animals at night | Mâncarea și animalele noaptea
+697 | So that foxes, dogs, wild boars — and in the Romanian mountains bears — do not come to the tent at night. | Ca noaptea să nu vină la cort vulpi, câini, mistreți, iar în munții României — urși.
+698 | Do not keep food, rubbish or toothpaste in the tent. | Nu ține mâncare, gunoi sau pastă de dinți în cort.
+699 | Put everything that smells in a bag and hang it from a branch: 3–4 m above the ground and 1–2 m from the trunk. Throw the rope over with a stone, fix it with a clove hitch and half hitches. | Pune tot ce miroase într-un sac și agață-l de o creangă: la 3–4 m de sol și 1–2 m de trunchi. Aruncă coarda cu o piatră, fixeaz-o cu cabestan și jumătăți de nod.
+700 | Cook and eat away from the tent. | Gătește și mănâncă departe de cort.
+701 | In bear country (the Carpathians) sleep in campsites and with people, not in the wild forest. | În zonele cu urși (Carpați) înnoptează în campinguri și la oameni, nu în pădurea sălbatică.
+702 | 📚 Knowledge | 📚 Cunoștințe
+703 | Works without internet. Mark what you have learned — it gives achievements. | Funcționează fără internet. Bifează ce ai învățat — primești realizări.
+704 | {} {} · {} of {} | {} {} · {} din {}
+705 | A loose-knot diagram: where the rope is interrupted, it passes underneath. | Schema nodului lejer: unde coarda e întreruptă, trece pe dedesubt.
+706 | ✅ {} (remove the mark) | ✅ {} (scoate bifa)
+707 | ☐ {} — mark | ☐ {} — bifează
+708 | 🔧 Saved to the diary: {} | 🔧 Am notat în jurnal: {}
+709 | 🔧 Did this on the road — save to the diary | 🔧 Am făcut asta pe drum — notează în jurnal
+710 | Map | Hartă
+711 | Diary | Jurnal
+712 | Backpack | Rucsac
+713 | Ahead | În față
+714 | Totals | Totaluri

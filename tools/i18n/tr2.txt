@@ -1,0 +1,251 @@
+250 | 2000 km in a trip | 2000 km într-o călătorie
+251 | King of the roads | Regele drumurilor
+252 | 5000 km in a trip | 5000 km într-o călătorie
+253 | Your own Everest | Everestul tău
+254 | 8849 m of climbing in a trip | 8849 m urcare într-o călătorie
+255 | A month on the road | O lună pe drum
+256 | 30 days with a track | 30 de zile cu traseu
+257 | Rest stop! | Popas!
+258 | marked a rest | ai marcat o odihnă
+259 | Unhurried | Fără grabă
+260 | 5 rest stops in a day | 5 popasuri într-o zi
+261 | Hero's sleep | Somn de voinic
+262 | marked sleep | ai marcat somnul
+264 | Gourmet | Gurmand
+265 | 8 different dishes in a day | 8 feluri diferite într-o zi
+266 | Hermit | Pustnic
+267 | a 30+ km day with no spending | o zi de 30+ km fără cheltuieli
+268 | Night rider | Călăreț de noapte
+269 | on the road after 22:00 | pe drum după 22:00
+270 | Soaked | Udat până la piele
+271 | marked rain | ai marcat ploaia
+273 | Downpour | Aversă
+274 | Thunderstorm | Furtună
+275 | Scorcher | Arșiță
+276 | 35° and above | 35° și peste
+277 | Frost-proof | Rezistent la ger
+278 | below 0° | sub 0°
+279 | Lionheart | Inimă de leu
+280 | heart rate 170+ | puls 170+
+281 | Stalker | Stalker
+282 | 10 marked dangers | 10 pericole marcate
+283 | Dowser | Radiestezist
+284 | 10 springs | 10 izvoare
+285 | Newsreel | Cronică filmată
+286 | 100 entries with photos | 100 de însemnări cu fotografii
+287 | Potion brewer | Fierbător de poțiuni
+288 | 10 crafts | 10 craftinguri
+289 | Patron | Mecena
+290 | 5 gifts to companions | 5 daruri către însoțitori
+291 | Worn to holes | Purtat până la găuri
+292 | threw away a worn-out item | ai aruncat un lucru uzat
+293 | Living off the land | Hrană din drum
+294 | ate something found on the way | ai mâncat ceva găsit pe drum
+295 | Forager | Culegător
+296 | 10 finds on the way | 10 găsiri pe drum
+297 | First knot | Primul nod
+298 | learned a knot in “Knowledge” | ai învățat un nod în „Cunoștințe”
+299 | Tying blind | Leg fără să mă uit
+300 | learned 5 knots | ai învățat 5 noduri
+301 | Knot master | Maestru al nodurilor
+302 | learned all knots | ai învățat toate nodurile
+303 | Theorist | Teoretician
+304 | studied all repairs | ai studiat toate reparațiile
+305 | Field repair | Reparație de teren
+306 | fixed something on the road | ai reparat ceva pe drum
+307 | Your own mechanic | Propriul tău mecanic
+308 | 3 repairs on the road | 3 reparații pe drum
+309 | Bike master | Maestru mecanic
+310 | 10 repairs on the road | 10 reparații pe drum
+311 | Medic | Sanitar
+312 | studied all first aid | ai studiat tot primul ajutor
+313 | studied the whole “Camp” section | ai studiat toată secțiunea „Tabără”
+314 | Encyclopedist | Enciclopedist
+315 | learned the whole knowledge base | ai învățat toată baza de cunoștințe
+316 | Five stages | Cinci etape
+317 | 5 stages | 5 etape
+318 | Day {}, {}. | Ziua {}, {}.
+319 | Hero | Erou
+320 | {} covered {} | {} a parcurs {}
+321 | in {} of moving | în {} de mișcare
+322 | and climbed {} m | și a urcat {} m
+323 | {} resting or standing still. | {} de odihnă sau stat pe loc.
+324 | Under the wheels: | Sub roți:
+325 | {} {} km | {} {} km
+326 | The thermometer showed {}…{}° | Termometrul a arătat {}…{}°
+327 | Weather: | Vremea:
+328 | Eaten: {} kcal | Mâncat: {} kcal
+329 | Drunk: {}. | Băut: {}.
+330 | Brewed in camp alchemy: {}. | În alchimia de drum s-a preparat: {}.
+331 | The treasury got lighter by {} € ({}). | Vistieria s-a ușurat cu {} € ({}).
+332 | Dangers on the way: {}. | Pericole pe drum: {}.
+333 | Springs found: {}. | Izvoare găsite: {}.
+334 | The heart beat {} on average, up to {} bpm. | Inima a bătut în medie {}, până la {} bătăi.
+335 | Overnight: {}. | Înnoptare: {}.
+336 | Achievement unlocked: | Realizare obținută:
+337 | Food | Sațietate
+338 | eaten {} kcal, burned ~{} · food refills it | mâncat {} kcal, consumat ~{} · mâncarea o umple
+339 | Water | Apă
+340 | drunk {}, lost ~{} · drinking refills it | băut {}, pierdut ~{} · băutul o umple
+341 | Stamina | Rezistență
+342 | km and climbs take it away; stops, food, “😴 Rest” and sleep bring it back | km și urcările o scad; opririle, mâncarea, „😴 Popas” și somnul o refac
+343 | 🍗 The hero is hungry — time for a snack | 🍗 Eroul e flămând — e timpul pentru o gustare
+344 | 💧 Time to drink | 💧 E timpul să bei
+345 | ⚡ Running out of strength — take a rest or stop for the night | ⚡ Puterile sunt pe sfârșite — popas sau înnoptare
+346 | Level {} · {} | Nivel {} · {}
+347 | Experience | Experiență
+348 | {} XP, to level {}: {}. XP: 1 per 100 m, 1 per metre climbed, 100 per achievement, 5 per photo | {} XP, până la nivelul {}: {}. XP: 1 la 100 m, 1 pe metru urcat, 100 pe realizare, 5 pe fotografie
+349 | Today | Azi
+350 | 🏆 Achievements {} of {} | 🏆 Realizări {} din {}
+351 | 📜 Chronicle | 📜 Cronică
+352 | The chronicle starts with the first day on the road. | Cronica începe cu prima zi de drum.
+370 | {} kcal | {} kcal
+371 | {} ml of water | {} ml de apă
+372 | {} + {}: nothing comes out. Recipes are in “📜”. | {} + {}: nu iese nimic. Rețetele sunt în „📜”.
+373 | {} {} cannot be worn. Food goes to “😋”. | {} {} nu se poartă. Mâncarea merge la „😋”.
+374 | {} {}: a consumable can only go on the bike | {} {}: un consumabil poate fi pus doar pe bicicletă
+375 | {} {}: not in the backpack | {} {}: nu e în rucsac
+376 | · lifetime {} {}, adjust in “Change” | · resursă {} {}, corectează în „Modifică”
+377 | {} {} is not a consumable. It can only be thrown away or marked as worn. | {} {} nu e consumabil. Poate fi doar aruncat sau marcat ca uzat.
+378 | {} {}: none in the backpack — restock first | {} {}: nu e în rucsac — mai întâi adaugă
+379 | Eat / drink / use | Mănâncă / bea / folosește
+380 | Long-press and drag: to “😋”, “🗑”, a hero slot or another item to craft. | Ține apăsat și trage: la „😋”, „🗑”, pe un slot al eroului sau pe alt lucru — crafting.
+381 | 📜 Recipes | 📜 Rețete
+382 | {} {}: backpack | {} {}: rucsac
+383 | 🎒 Backpack | 🎒 Rucsac
+384 | Party: | Echipă:
+385 | ⚖️ {} kg (where weight is set)   🔥 {} kcal in stock   💧 {} | ⚖️ {} kg (unde e indicată greutatea)   🔥 {} kcal rezervă   💧 {}
+386 | ⚠️ Time to replace: | ⚠️ E timpul să schimbi:
+387 | ⏳ Expiry: | ⏳ Termen:
+388 | The backpack is empty. Add items: food and water with calories, first-aid kit, clothes, gear. | Rucsacul e gol. Adaugă lucruri: mâncare și apă cu calorii, trusă, haine, echipament.
+389 | Then “🛒 Restock” when you buy or pack something, and “😋 Use” when you eat, drink or use it. | Apoi „🛒 Adaugă” când cumperi sau pui ceva, și „😋 Consumă” când mănânci, bei sau folosești.
+390 | Stage totals will show what came in and what went out. | Totalurile etapelor vor arăta ce a intrat și ce a ieșit.
+391 | Add a typical starter kit | Adaugă un set tipic de start
+392 | 🛒 Restock | 🛒 Adaugă
+393 | 😋 Use | 😋 Consumă
+394 | Equipment — long-press an item and drag it onto a slot | Echipament — ține apăsat pe un lucru și trage-l pe un slot
+395 | 🛡 equipment {} % | 🛡 echipament {} %
+396 | Bike: drag the chain, lube, tyres, brake pads here | Bicicletă: trage aici lanțul, lubrifiantul, anvelopele, plăcuțele
+397 | none | nu
+398 | · {} on the hero | · {} pe erou
+399 | in the backpack: | în rucsac:
+400 | {} kcal/{} | {} kcal/{}
+401 | {} g/{} | {} g/{}
+402 | good until {} | valabil până la {}
+403 | Wear {}: {} of {} {} · condition {} % | Uzură {}: {} din {} {} · stare {} %
+404 | 🔧 Take off the bike | 🔧 Scoate de pe bicicletă
+405 | 🎒 Take off and put in the backpack | 🎒 Scoate și pune în rucsac
+406 | Put on the hero: | Pune pe erou:
+407 | 🗑 Spoiled | 🗑 S-a stricat
+408 | 🗑 Threw away | 🗑 Am aruncat
+409 | 🤝 Give | 🤝 Dă
+410 | Condition by hand: {} % | Stare manuală: {} %
+411 | (minus automatic wear) | (minus uzura automată)
+412 | What happened (hole, torn…) | Ce s-a întâmplat (gaură, s-a rupt…)
+413 | Save condition | Salvează starea
+414 | Replaced with a new one: “🗑 Threw away”, then “🛒 Restock” and condition 100 %. | Înlocuit cu unul nou: „🗑 Am aruncat”, apoi „🛒 Adaugă” și stare 100 %.
+415 | History | Istoric
+416 | 🛒 bought + | 🛒 cumpărat +
+417 | 🎒 packed + | 🎒 pus +
+418 | 😋 used − | 😋 consumat −
+419 | 🗑 removed − | 🗑 scos −
+420 | 🤝 gave − | 🤝 dat −
+421 | ⚒ crafted + | ⚒ creat +
+422 | ⚒ into craft − | ⚒ în crafting −
+423 | Remove the item from the list | Scoate lucrul din listă
+424 | pcs | buc
+425 | pack | pachet
+426 | pair | pereche
+427 | New item | Lucru nou
+428 | Item | Lucru
+429 | Name | Nume
+430 | Icon (emoji) | Pictogramă (emoji)
+431 | Unit: | Unitate:
+432 | Kcal per 1 {} | Kcal la 1 {}
+433 | Weight of 1 {}, g (optional) | Greutatea a 1 {}, g (opțional)
+434 | Good until (d.m.yyyy), if it matters | Valabil până la (z.l.aaaa), dacă contează
+435 | Where it is worn or mounted: | Unde se poartă sau se montează:
+436 | nowhere | nicăieri
+437 | Wears out by itself: | Se uzează singur:
+438 | Lasts for, hours of wearing | Ține, ore de purtare
+439 | Lasts for, km | Ține, km
+440 | Counted while the item is on the hero. Socks ≈ 200 h, T-shirt ≈ 600 h. | Se numără cât timp lucrul e pe erou. Șosete ≈ 200 h, tricou ≈ 600 h.
+441 | Kilometres of the recorded track are counted while the part is on the bike. Lube ≈ 250 km, chain ≈ 3000 km, pads ≈ 1500 km. | Se numără km traseului înregistrat cât timp piesa e pe bicicletă. Lubrifiant ≈ 250 km, lanț ≈ 3000 km, plăcuțe ≈ 1500 km.
+442 | How much I put in now, {} | Cât pun acum, {}
+443 | Buckwheat | Hrișcă
+444 | Energy bar | Baton
+445 | Salt | Sare
+446 | Honey | Miere
+447 | Electrolyte | Electrolit
+448 | Painkiller | Analgezic
+449 | Chain lube | Lubrifiant de lanț
+450 | Socks | Șosete
+451 | Jacket | Geacă
+452 | Chain | Lanț
+453 | Tent | Cort
+454 | Sleeping bag | Sac de dormit
+455 | Spare tube | Cameră de rezervă
+456 | Brake pads | Plăcuțe de frână
+457 | Power bank | Baterie externă
+458 | Added a typical kit — adjust it to yourself | Am adăugat un set tipic — ajustează-l
+459 | No entries yet. Tap “+ 🍞 Food” or “+ 💧 Water” at the top — place and time fill in themselves. | Încă nu sunt însemnări. Apasă „+ 🍞 Mâncare” sau „+ 💧 Apă” sus — locul și ora se completează singure.
+460 | 🔥 {} kcal   💧 {} | 🔥 {} kcal   💧 {}
+461 | {} ml | {} ml
+462 | no location | fără loc
+463 | Knots | Noduri
+464 | I can tie it | Știu să-l leg
+465 | Repairs on the road | Reparații pe drum
+466 | I can do it | Știu să fac
+467 | First aid | Prim ajutor
+468 | I know it | Știu
+469 | Camp | Tabără
+470 | Repair | Reparație
+471 | Reef knot | Nodul plat
+472 | Join two ends of the same thickness: a bandage, laces, a bundle, a tarp tie. Not for belaying and not for ropes of different thickness — it slips. | Leagă două capete de aceeași grosime: bandaj, șireturi, pachet, legătura prelatei. Nu pentru asigurare și nu pentru corzi de grosimi diferite — alunecă.
+473 | Take an end in each hand. Lay the right one over the left and wrap it around — that is a half knot. | Ia câte un capăt în fiecare mână. Pune dreptul peste stângul și trece-l în jurul lui — ai o jumătate de nod.
+474 | Now lay the same end (it is on the left now) over the right one and wrap again: “right over left, then left over right”. | Acum același capăt (a ajuns în stânga) pune-l peste cel drept și trece-l din nou: „dreptul peste stângul, apoi stângul peste dreptul”.
+475 | Check: on each side both ends of one rope leave the other rope's loop together, on the same side. If apart, it is a granny knot and it creeps. | Verifică: pe fiecare parte ambele capete ale unei corzi ies din bucla celeilalte împreună, pe aceeași parte. Dacă ies separat, e un nod „băbesc” și alunecă.
+476 | Tighten by pulling all four ends. | Strânge trăgând de toate cele patru capete.
+477 | Under load on thin slippery cords add a stopper knot on each end. | Sub sarcină, pe șnururi subțiri și alunecoase, adaugă câte un nod de siguranță pe fiecare capăt.
+478 | Figure-eight | Nodul opt
+479 | A stopper knot on the end of a rope: so the cord does not slip out of an eyelet, a block or a tie. Does not jam. | Nod de oprire la capătul corzii: ca șnurul să nu iasă din ochet, scripete sau legătură. Nu se blochează.
+480 | Make a loop: lay the working end over the rope. | Fă o buclă: pune capătul liber peste coardă.
+481 | Pass the end around the rope behind it. | Trece capătul în jurul corzii, prin spate.
+482 | Pass the end into the first loop from front to back. | Trece capătul prin prima buclă, din față spre spate.
+483 | Tighten. The knot should look like the figure 8. | Strânge. Nodul trebuie să semene cu cifra 8.
+484 | If you tie a figure-eight with the rope doubled, you get a reliable loop on the end — the figure-eight loop. | Dacă faci nodul opt cu coarda îndoită în două, obții o buclă sigură la capăt — „opt dublu”.
+485 | Bowline | Nodul de scaun (bulin)
+486 | A loop on the end that does not tighten: tie a rope to a tree, a ring, a frame; a loop for pulling out. Unties easily after load. | Buclă la capăt care nu se strânge: legi coarda de copac, inel, cadru; buclă pentru tras. Se dezleagă ușor după sarcină.
+487 | Make a small loop, the “hole”, on the rope so that the part going to the working end lies on top. | Fă pe coardă o buclă mică, „vizuina”, astfel încât partea care merge spre capătul liber să fie deasupra.
+488 | Put the working end around the support — this is the big loop. “The rabbit comes out of the hole”: pass the end up through the small loop. | Cu capătul liber înconjoară suportul — aceasta e bucla mare. „Iepurele iese din vizuină”: trece capătul prin bucla mică de jos în sus.
+489 | “Runs around the tree”: pass the end behind the standing rope. | „Ocolește copacul”: trece capătul prin spatele corzii principale.
+490 | “Hides in the hole”: bring the end back down into the small loop, next to itself. | „Se ascunde în vizuină”: întoarce capătul în bucla mică de sus în jos, lângă el însuși.
+491 | Tighten: pull the standing rope against the two strands of the end. | Strânge: trage de coarda principală împotriva celor două ramuri ale capătului.
+492 | Leave a tail at least a palm long. For important loads secure the tail with a stopper knot: a bowline can shake loose when jerked without load. | Lasă o coadă de cel puțin o palmă. Pentru sarcini importante fixează coada cu un nod de siguranță: bulinul se poate desface la smucituri fără sarcină.
+493 | Clove hitch | Nodul cabestan
+494 | Quickly tie a rope to a post, a peg, a branch, a frame: the start of a guy line, a clothes line, hanging a food bag. | Legi rapid coarda de stâlp, țăruș, creangă, cadru: începutul unei ancore, sârmă de rufe, agățarea sacului cu mâncare.
+495 | Pass the rope around the support once. | Trece coarda o dată în jurul suportului.
+496 | Cross the working end over the first turn and make a second turn in the same direction. | Încrucișează capătul liber peste prima spiră și fă a doua tură în aceeași direcție.
+497 | Tuck the end under the crossing you just made. | Trece capătul pe sub încrucișarea obținută.
+498 | Tighten. From the front you see a diagonal with the ends coming out from under it in opposite directions; at the back, two parallel turns. | Strânge. Din față se vede o diagonală de sub care capetele ies în direcții opuse; în spate — două spire paralele.
+499 | Holds while there is load on both sides. On a smooth tube or with jerks add a half hitch on the standing rope. | Ține cât timp e sarcină din ambele părți. Pe țeavă netedă sau la smucituri adaugă o jumătate de nod pe coarda principală.
+500 | Two half hitches | Două jumătăți de nod
+501 | Tie a rope to a ring, a tree, a rack. Simple and reliable, easy to untie. | Legi coarda de inel, copac, portbagaj. Simplu și sigur, ușor de dezlegat.
+502 | Pass the end around the support (better twice — a round turn chafes less). | Trece capătul în jurul suportului (mai bine de două ori — se freacă mai puțin).
+503 | Pass the end around the standing rope and through the loop you get — the first half hitch. | Trece capătul în jurul corzii principale și prin bucla obținută — prima jumătate de nod.
+504 | Repeat once more in the same direction, below the first — the second half hitch. | Repetă încă o dată în aceeași direcție, sub prima — a doua jumătate de nod.
+505 | Slide the half hitches to the support and tighten. | Împinge jumătățile de nod spre suport și strânge.
+506 | Both half hitches go the same way: on the standing rope they should form the same clove hitch. | Ambele în aceeași direcție: pe coarda principală trebuie să iasă același cabestan.
+507 | Adjustable loop for guy lines | Buclă reglabilă pentru ancore
+508 | Guy lines of a tent or tarp: the knot slides along the rope by hand and holds under load. Tighten the tarp without retying. | Ancorele cortului și ale prelatei: nodul alunecă pe coardă cu mâna, iar sub sarcină ține. Întinzi prelata fără să relegi.
+509 | Pass the end around the peg and bring it back to the standing rope. | Trece capătul în jurul țărușului și adu-l înapoi la coarda principală.
+510 | Make two turns around the standing rope inside the loop (towards the peg). | Fă două ture în jurul corzii principale în interiorul buclei (spre țăruș).
+511 | Make the third turn outside the loop, above the first two, and tuck the end under itself. | A treia tură fă-o în afara buclei, deasupra primelor două, și trece capătul pe sub el însuși.
+512 | Dress the turns tight together. Slide the knot by hand to tension the line. | Așază spirele strâns. Mișcă nodul cu mâna ca să întinzi ancora.
+513 | On slippery cord add a third turn inside the loop. | Pe șnur alunecos adaugă a treia tură în interiorul buclei.
+514 | Prusik (friction hitch) | Prusik (nod autoblocant)
+515 | A loop of thin cord that slides along a thick rope without load and grips hard under load: a tensioner, a hanger, a pulley system. | Buclă din șnur subțire care alunecă pe o coardă groasă fără sarcină și blochează ferm sub sarcină: întinzător, suspendare, palan.
+516 | You need a loop of cord clearly thinner than the main rope (1.5–2 times). | E nevoie de o buclă din șnur vizibil mai subțire decât coarda principală (de 1,5–2 ori).
+517 | Put the loop against the rope and wrap it around the rope, passing the loop's knot through the loop itself. | Pune bucla pe coardă și înfășoar-o în jurul corzii, trecând nodul buclei prin ea însăși.
+518 | Make three turns like this, laying them side by side without crossing. | Fă astfel trei ture, așezând spirele una lângă alta, fără suprapuneri.
+519 | Pull the loop: the turns must grip the rope. To move it, take the load off and push the turns, not the loop. | Trage de buclă: spirele trebuie să strângă coarda. Ca s-o muți, scoate sarcina și împinge de spire, nu de buclă.

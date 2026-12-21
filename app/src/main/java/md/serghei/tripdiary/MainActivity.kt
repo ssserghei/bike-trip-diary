@@ -20,7 +20,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -54,6 +53,7 @@ class MainActivity : ComponentActivity() {
         state = AppState(this)
         Hero.load(this)
         Party.load(this)
+        Lang.load(this)
         Knowledge.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
@@ -174,7 +174,7 @@ fun App(state: AppState) {
         }
     }
     LaunchedEffect(state.message) {
-        state.message?.let { snackbar.showSnackbar(it); state.message = null }
+        state.message?.let { snackbar.showSnackbar(Lang.tr(it)); state.message = null }
     }
 
     MaterialTheme(colorScheme = scheme) {

@@ -23,7 +23,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -174,6 +173,8 @@ fun TracksScreen(state: AppState) {
             fontSize = 13.sp,
         )
         OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
+
+        LanguagePicker()
 
         Button(onClick = { Knowledge.open = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Text("📚 База знаний: узлы, ремонт, первая помощь, лагерь")

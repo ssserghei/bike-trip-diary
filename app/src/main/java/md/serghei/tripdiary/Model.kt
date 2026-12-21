@@ -272,8 +272,8 @@ object Road {
 object Fmt {
     val zone: ZoneId get() = ZoneId.systemDefault()
     private val timeF = DateTimeFormatter.ofPattern("HH:mm")
-    private val dateF = DateTimeFormatter.ofPattern("EEE, d MMM yyyy")
-    private val dateTimeF = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm")
+    private val dateF get() = DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Lang.locale)
+    private val dateTimeF get() = DateTimeFormatter.ofPattern("d MMM yyyy, HH:mm", Lang.locale)
 
     fun day(ms: Long): LocalDate = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
     fun time(ms: Long): String = Instant.ofEpochMilli(ms).atZone(zone).format(timeF)

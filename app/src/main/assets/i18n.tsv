@@ -1,0 +1,1028 @@
+Сначала импортируй маршрут (GPX) на вкладке «Ещё». 	First import a route (GPX) on the “More” tab. 	Mai întâi importă un traseu (GPX) în fila „Mai mult”. 
+Здесь будет список: сколько километров по маршруту до родника, ночлега, магазина, 	Here you will see a list: how many kilometres along the route to a spring, a place to sleep, a shop, 	Aici va fi o listă: câți kilometri pe traseu până la izvor, cazare, magazin, 
+и что есть рядом в стороне от трассы.	and what is nearby off the route.	și ce se află în apropiere, în afara traseului.
+В стороне до:	Off the route up to:	În lateral până la:
+📡 Определяю место…	📡 Finding your position…	📡 Determin poziția…
+Нет GPS — расстояния считаются от начала маршрута.	No GPS — distances are counted from the start of the route.	Fără GPS — distanțele se calculează de la începutul traseului.
+⚠️ Ты в {} от маршрута. Расстояния — от ближайшей точки трассы.	⚠️ You are {} off the route. Distances are from the nearest point of the route.	⚠️ Ești la {} de traseu. Distanțele sunt de la cel mai apropiat punct al traseului.
+До конца маршрута: {} из {}	To the end of the route: {} of {}	Până la sfârșitul traseului: {} din {}
+Определяю…	Locating…	Determin…
+Обновить положение	Update position	Actualizează poziția
+Впереди в пределах {} от маршрута ничего не отмечено. 	Nothing is marked ahead within {} of the route. 	În față, la mai puțin de {} de traseu, nu e marcat nimic. 
+Точки берутся из твоих меток и из точек (wpt) в импортированных GPX.	Points come from your markers and from waypoints (wpt) in imported GPX files.	Punctele sunt luate din marcajele tale și din punctele (wpt) din fișierele GPX importate.
+на маршруте	on the route	pe traseu
+левее	to the left	la stânga
+правее	to the right	la dreapta
+позади	behind	în urmă
+просрочено	expired	expirat
+годно ещё {} дн	good for {} more days	valabil încă {} zile
+поставил на велосипед	put on the bike	montat pe bicicletă
+надел	put on	îmbrăcat
+снял с велосипеда	took off the bike	scos de pe bicicletă
+снял	took off	dezbrăcat
+Продукты	Groceries	Alimente
+Аптека	Pharmacy	Farmacie
+Ремонт / запчасти	Repair / parts	Reparații / piese
+Снаряжение / одежда	Gear / clothes	Echipament / haine
+Купил: {} ×{}	Bought: {} ×{}	Cumpărat: {} ×{}
+из рюкзака	from the backpack	din rucsac
+мл	ml	ml
+л	l	l
+передал: {}	gave: {}	dat: {}
+подарок от {}	gift from {}	cadou de la {}
+из: {} + {}	from: {} + {}	din: {} + {}
+состояние {} %	condition {} %	stare {} %
+Сначала останови запись трека	Stop the track recording first	Mai întâi oprește înregistrarea traseului
+В этом ZIP нет базы дневника (diary.db)	This ZIP has no diary database (diary.db)	În acest ZIP nu există baza jurnalului (diary.db)
+Файл повреждён или это не копия Rucksaga	The file is damaged or is not a Rucksaga backup	Fișierul este deteriorat sau nu este o copie Rucksaga
+Восстановлено: {} записей, {} треков, {} фото	Restored: {} entries, {} tracks, {} photos	Restaurat: {} însemnări, {} trasee, {} fotografii
+Пополнить	Restock	Adaugă
+Потратить	Use	Consumă
+Выбросить	Throw away	Aruncă
+Передать	Give	Dă
+Съел	Ate	Am mâncat
+Выпил	Drank	Am băut
+Использовал	Used	Am folosit
+г	g	g
+кг	kg	kg
+🛒 Пополнить: {}	🛒 Restock: {}	🛒 Adaugă: {}
+🗑 Выбросить: {}	🗑 Throw away: {}	🗑 Aruncă: {}
+🤝 Передать: {}	🤝 Give: {}	🤝 Dă: {}
+В рюкзаке сейчас: {} {}	In the backpack now: {} {}	În rucsac acum: {} {}
+всё	all	tot
+Сколько, {}	How much, {}	Cât, {}
+≈ {} ккал — запишу в дневник	≈ {} kcal — will go to the diary	≈ {} kcal — trec în jurnal
+Откуда:	Where from:	De unde:
+🛒 Купил	🛒 Bought	🛒 Cumpărat
+🏠 Из дома	🏠 From home	🏠 De acasă
+🥒 Нашёл / угостили	🥒 Found / treated	🥒 Găsit / am fost servit
+Цена	Price	Preț
+Где купил	Where bought	Unde am cumpărat
+😋 {} сразу — в рюкзак не кладу	😋 {} right away — not putting it in the backpack	😋 {} pe loc — nu pun în rucsac
+В отряде пока никого. Добавь спутника: Ещё → Отряд.	Nobody in the party yet. Add a companion: More → Party.	Încă nu e nimeni în echipă. Adaugă un însoțitor: Mai mult → Echipă.
+Кому:	To whom:	Cui:
+Вещь уйдёт из твоего рюкзака сейчас. У спутника появится, когда ваши телефоны окажутся рядом 	The item leaves your backpack now. Your companion gets it when your phones are close to each other 	Lucrul pleacă din rucsacul tău acum. Însoțitorul îl primește când telefoanele voastre sunt aproape 
+(офлайн-связь), либо через интернет после твоей следующей публикации.	(offline link), or over the internet after your next publication.	(legătură offline) sau prin internet, după următoarea ta publicare.
+Почему (порвалось, испортилось…)	Why (torn, spoiled…)	De ce (s-a rupt, s-a stricat…)
+Купил	Bought	Cumpărat
+Нашёл	Found	Găsit
+Положил	Packed	Pus
+😋 {} и {} сразу: {} {}	😋 {} and {} right away: {} {}	😋 {} și {} pe loc: {} {}
+выбросил	threw away	aruncat
+🤝 Передано. Дойдёт до {} при встрече рядом (офлайн-связь)	🤝 Given. It will reach {} when you meet nearby (offline link)	🤝 Dat. Va ajunge la {} când vă întâlniți (legătură offline)
+Отмена	Cancel	Anulează
+🛒 Что пополнить?	🛒 What to restock?	🛒 Ce adaugi?
+😋 Что съел, выпил или использовал?	😋 What did you eat, drink or use?	😋 Ce ai mâncat, băut sau folosit?
+🗑 Что выбросить?	🗑 What to throw away?	🗑 Ce arunci?
+🤝 Что передать спутнику?	🤝 What to give to a companion?	🤝 Ce dai însoțitorului?
+🍽 Перекус вне рюкзака: кафе, угостили, нашёл	🍽 Snack outside the backpack: café, treated, found	🍽 Gustare în afara rucsacului: cafenea, servit, găsit
+Вещей пока нет.	No items yet.	Încă nu sunt lucruri.
+В рюкзаке пусто. Сначала пополни.	The backpack is empty. Restock first.	Rucsacul e gol. Mai întâi adaugă.
+＋ Новая вещь, которой нет в списке	＋ New item that is not in the list	＋ Lucru nou, care nu e în listă
+Кафе	Café	Cafenea
+Угостили	Treated	Servit
+🍽 Перекус вне рюкзака	🍽 Snack outside the backpack	🍽 Gustare în afara rucsacului
+☕ Кафе / купил готовое	☕ Café / bought ready-made	☕ Cafenea / cumpărat gata
+🎁 Угостили	🎁 Treated	🎁 Am fost servit
+🥒 Нашёл	🥒 Found	🥒 Găsit
+Что съел или выпил	What you ate or drank	Ce ai mâncat sau băut
+Уже было:	Had before:	A mai fost:
+Примерно ккал (можно пусто)	Approx. kcal (may be empty)	Aprox. kcal (poate fi gol)
+Цена (можно пусто)	Price (may be empty)	Preț (poate fi gol)
+ · ~{} ккал	 · ~{} kcal	 · ~{} kcal
+Записать	Save	Salvează
+🧂 соль + 💧 вода → 🥤 Изотоник ★ (щепотка соли на 0,5 л)	🧂 salt + 💧 water → 🥤 Isotonic ★ (a pinch of salt per 0.5 l)	🧂 sare + 💧 apă → 🥤 Izotonic ★ (un vârf de sare la 0,5 l)
+Изотоник ★ (соль)	Isotonic ★ (salt)	Izotonic ★ (sare)
+🍯 мёд или сахар + 💧 вода → 🥤 Изотоник ★ (мёд) — 30 г на 0,5 л; добавь соль, будет ★★	🍯 honey or sugar + 💧 water → 🥤 Isotonic ★ (honey) — 30 g per 0.5 l; add salt for ★★	🍯 miere sau zahăr + 💧 apă → 🥤 Izotonic ★ (miere) — 30 g la 0,5 l; adaugă sare și iese ★★
+Изотоник ★ (мёд)	Isotonic ★ (honey)	Izotonic ★ (miere)
+🧂 сухой изотоник или электролит + 💧 вода → 🧃 Изотоник ★★ (пакетик или таблетка на 0,5 л)	🧂 dry isotonic or electrolyte + 💧 water → 🧃 Isotonic ★★ (a sachet or tablet per 0.5 l)	🧂 izotonic praf sau electrolit + 💧 apă → 🧃 Izotonic ★★ (un plic sau o tabletă la 0,5 l)
+Изотоник ★★	Isotonic ★★	Izotonic ★★
+🍯 мёд, сахар, 🍋 лимон или 🧂 соль + 🥤 Изотоник ★ → 🧃 Изотоник ★★	🍯 honey, sugar, 🍋 lemon or 🧂 salt + 🥤 Isotonic ★ → 🧃 Isotonic ★★	🍯 miere, zahăr, 🍋 lămâie sau 🧂 sare + 🥤 Izotonic ★ → 🧃 Izotonic ★★
+🍯 мёд, сахар, 🍋 лимон или электролит + 🧃 Изотоник ★★ → ⚗️ Изотоник ★★★	🍯 honey, sugar, 🍋 lemon or electrolyte + 🧃 Isotonic ★★ → ⚗️ Isotonic ★★★	🍯 miere, zahăr, 🍋 lămâie sau electrolit + 🧃 Izotonic ★★ → ⚗️ Izotonic ★★★
+Изотоник ★★★	Isotonic ★★★	Izotonic ★★★
+🫖 чай + 💧 вода → 🍵 Чай (пакетик на 0,3 л)	🫖 tea + 💧 water → 🍵 Tea (a bag per 0.3 l)	🫖 ceai + 💧 apă → 🍵 Ceai (un plic la 0,3 l)
+Чай	Tea	Ceai
+☕ кофе + 💧 вода → ☕ Кофе (пакетик или 10 г на 0,2 л)	☕ coffee + 💧 water → ☕ Coffee (a sachet or 10 g per 0.2 l)	☕ cafea + 💧 apă → ☕ Cafea (un plic sau 10 g la 0,2 l)
+Кофе готов	Coffee, ready	Cafea gata
+Кофе готовый	Coffee, ready	Cafea gata
+🥣 крупа (гречка, овсянка, рис, макароны, кускус, булгур) + 💧 вода → 🍲 каша	🥣 grain (buckwheat, oats, rice, pasta, couscous, bulgur) + 💧 water → 🍲 porridge	🥣 cereale (hrișcă, ovăz, orez, paste, cușcuș, bulgur) + 💧 apă → 🍲 terci
+{} готовая	{}, cooked	{} gata
+🍜 сублимат или лапша + 💧 вода → 🍛 Горячий обед (0,4 л на порцию)	🍜 freeze-dried meal or noodles + 💧 water → 🍛 Hot meal (0.4 l per portion)	🍜 mâncare liofilizată sau tăiței + 💧 apă → 🍛 Prânz cald (0,4 l la porție)
+{} готовый	{}, cooked	{} gata
+порция	portion	porție
+⚒ Крафт	⚒ Crafting	⚒ Crafting
+{}, {} (есть {})	{}, {} (have {})	{}, {} (ai {})
+Уйдёт: {} {} −{} {}, {} {} −{} {}	Will use: {} {} −{} {}, {} {} −{} {}	Se consumă: {} {} −{} {}, {} {} −{} {}
+ (есть {})	 (have {})	 (ai {})
+Получится: {} {} +{} {}	You get: {} {} +{} {}	Rezultă: {} {} +{} {}
+Не хватает ингредиентов	Not enough ingredients	Nu ajung ingredientele
+⚒ Скрафтил: {} {} +{} {}	⚒ Crafted: {} {} +{} {}	⚒ Creat: {} {} +{} {}
+⚒ Скрафтить	⚒ Craft	⚒ Creează
+📜 Книга рецептов	📜 Recipe book	📜 Cartea de rețete
+Долгий тап по вещи и перетащи её на другую. Рецепт узнаётся по названию вещей, например «Соль», «Вода», «Гречка».	Long-press an item and drag it onto another one. A recipe is recognised by the item names, for example “Соль”, “Вода”, “Гречка” (names in Russian for now).	Ține apăsat pe un lucru și trage-l peste altul. Rețeta se recunoaște după numele lucrurilor, de exemplu „Соль”, „Вода”, „Гречка” (deocamdată nume în rusă).
+Калории ингредиентов переходят в результат.	Calories of the ingredients pass to the result.	Caloriile ingredientelor trec în rezultat.
+Закрыть	Close	Închide
+День по часам	The day by hours	Ziua pe ore
+За этот день нет записанного трека и данных датчиков. Пульс пишется с нагрудного датчика, 	There is no recorded track or sensor data for this day. Heart rate comes from a chest strap, 	Pentru această zi nu există traseu înregistrat sau date de la senzori. Pulsul vine de la centura de piept, 
+температура — с датчика телефона или по погоде, когда идёт запись трека.	temperature — from the phone sensor or the weather, while a track is being recorded.	temperatura — de la senzorul telefonului sau din prognoză, cât timp se înregistrează traseul.
+{}: ср. {} {}, от {} до {}	{}: avg {} {}, from {} to {}	{}: medie {} {}, de la {} la {}
+Скорость	Speed	Viteză
+км/ч	km/h	km/h
+Высота	Elevation	Altitudine
+м	m	m
+Пульс	Heart rate	Puls
+уд/мин	bpm	bpm
+Температура	Temperature	Temperatură
+Не удалось определить место. Проверь GPS и разрешение.	Could not find your position. Check GPS and the permission.	Nu am putut determina poziția. Verifică GPS-ul și permisiunea.
+Новая запись	New entry	Însemnare nouă
+Запись	Entry	Însemnare
+Сохранить	Save	Salvează
+Вид	Kind	Tip
+Недавнее (тап заполнит форму)	Recent (tap fills the form)	Recente (atingerea completează formularul)
+Что съел	What you ate	Ce ai mâncat
+Что пил (вода, чай, кефир…)	What you drank (water, tea, kefir…)	Ce ai băut (apă, ceai, chefir…)
+Название этапа	Stage name	Numele etapei
+На что потратил	What you spent on	Pe ce ai cheltuit
+Что именно (название лекарства, геля…)	What exactly (name of the medicine, gel…)	Ce anume (numele medicamentului, gelului…)
+Название / описание	Name / description	Nume / descriere
+Калории, ккал	Calories, kcal	Calorii, kcal
+Выпито, мл	Drunk, ml	Băut, ml
+Жидкость в этой еде, мл (если есть)	Liquid in this food, ml (if any)	Lichid în această mâncare, ml (dacă este)
+Откуда вода (родник, магазин…)	Where the water is from (spring, shop…)	De unde e apa (izvor, magazin…)
+Где / кому	Where / to whom	Unde / cui
+Адрес / контакт / цена	Address / contact / price	Adresă / contact / preț
+Сколько, шт	How many, pcs	Câte, buc
+Цена ночлега	Price of the stay	Prețul cazării
+Потратил	Spent	Cheltuit
+Заметка	Note	Notă
+Изменить	Change	Modifică
+📍 без места	📍 no location	📍 fără loc
+Убрать	Remove	Elimină
+Не удалось создать файл для фото	Could not create a file for the photo	Nu am putut crea fișierul pentru fotografie
+📷 Камера	📷 Camera	📷 Cameră
+🖼 Из галереи	🖼 From gallery	🖼 Din galerie
+Удалить запись	Delete entry	Șterge însemnarea
+Удалить запись?	Delete the entry?	Ștergi însemnarea?
+Фото этой записи внутри приложения тоже удалятся (в галерее телефона останутся).	Photos of this entry inside the app will be deleted too (they stay in the phone gallery).	Fotografiile acestei însemnări din aplicație se șterg și ele (în galeria telefonului rămân).
+Удалить	Delete	Șterge
+Сон	Sleep	Somn
+Дневной сон	Nap	Somn de zi
+Новичок	Novice	Începător
+Путник	Wayfarer	Drumeț
+Странник	Wanderer	Călător
+Бывалый	Seasoned	Cu experiență
+Покоритель дорог	Road conqueror	Cuceritor de drumuri
+Легенда	Legend	Legendă
+Асфальт	Asphalt	Asfalt
+Плохой асфальт	Bad asphalt	Asfalt prost
+Первые шаги	First steps	Primii pași
+10 км за день	10 km in a day	10 km într-o zi
+Полтинник	Fifty	Cincizeci
+50 км за день	50 km in a day	50 km într-o zi
+Сотка	The hundred	Suta
+100 км за день	100 km in a day	100 km într-o zi
+Марафонец	Marathoner	Maratonist
+150 км за день	150 km in a day	150 km într-o zi
+Пятисотка	Five hundred	Cinci sute
+500 км за поездку	500 km in a trip	500 km într-o călătorie
+Тысячник	Thousander	Miar
+1000 км за поездку	1000 km in a trip	1000 km într-o călătorie
+Горный козёл	Mountain goat	Capră de munte
+1000 м набора за день	1000 m of climbing in a day	1000 m urcare într-o zi
+Покоритель вершин	Summit conqueror	Cuceritor de vârfuri
+2000 м набора за день	2000 m of climbing in a day	2000 m urcare într-o zi
+Гравийщик	Gravel rider	Omul macadamului
+30 км не по асфальту за день	30 km off asphalt in a day	30 km în afara asfaltului într-o zi
+Верблюд наоборот	Reverse camel	Cămilă pe dos
+3 л воды за день	3 l of water in a day	3 l de apă într-o zi
+Топка	Furnace	Cuptor
+4000 ккал за день	4000 kcal in a day	4000 kcal într-o zi
+Под звёздами	Under the stars	Sub stele
+первая ночёвка	first overnight stay	prima înnoptare
+Водолаз	Water finder	Căutător de apă
+отметил родник	marked a spring	ai marcat un izvor
+Бдительный	Watchful	Vigilent
+отметил опасность	marked a danger	ai marcat un pericol
+Летописец	Chronicler	Cronicar
+50 записей с фото	50 entries with photos	50 de însemnări cu fotografii
+Неделя в пути	A week on the road	O săptămână pe drum
+7 дней с треком	7 days with a track	7 zile cu traseu
+Ранняя пташка	Early bird	Matinal
+в пути до 6 утра	on the road before 6 am	pe drum înainte de 6 dimineața
+Алхимик	Alchemist	Alchimist
+первый крафт	first craft	primul crafting
+Мастер зелий	Potion master	Maestru al poțiunilor
+изотоник ★★★	isotonic ★★★	izotonic ★★★
+Щедрая душа	Generous soul	Suflet darnic
+передал вещь спутнику	gave an item to a companion	ai dat un lucru unui însoțitor
+Отряд собран	Party assembled	Echipa e adunată
+спутник в отряде	a companion in the party	un însoțitor în echipă
+В полной выкладке	Fully geared	Echipat complet
+5 слотов экипировки заняты	5 equipment slots filled	5 sloturi de echipament ocupate
+Скупой рыцарь	Miserly knight	Cavaler zgârcit
+день 50+ км меньше чем за 5 €	a 50+ km day for under 5 €	o zi de 50+ km cu mai puțin de 5 €
+Железный	Iron	De fier
+200 км за день	200 km in a day	200 km într-o zi
+Две тысячи	Two thousand	Două mii
+2000 км за поездку	2000 km in a trip	2000 km într-o călătorie
+Король дорог	King of the roads	Regele drumurilor
+5000 км за поездку	5000 km in a trip	5000 km într-o călătorie
+Свой Эверест	Your own Everest	Everestul tău
+8849 м набора за поездку	8849 m of climbing in a trip	8849 m urcare într-o călătorie
+Месяц в пути	A month on the road	O lună pe drum
+30 дней с треком	30 days with a track	30 de zile cu traseu
+Привал!	Rest stop!	Popas!
+отметил отдых	marked a rest	ai marcat o odihnă
+Неспешный	Unhurried	Fără grabă
+5 привалов за день	5 rest stops in a day	5 popasuri într-o zi
+Богатырский сон	Hero's sleep	Somn de voinic
+отметил сон	marked sleep	ai marcat somnul
+Гурман	Gourmet	Gurmand
+8 разных блюд за день	8 different dishes in a day	8 feluri diferite într-o zi
+Отшельник	Hermit	Pustnic
+день 30+ км без трат	a 30+ km day with no spending	o zi de 30+ km fără cheltuieli
+Ночной гонщик	Night rider	Călăreț de noapte
+в пути после 22:00	on the road after 22:00	pe drum după 22:00
+Промокший	Soaked	Udat până la piele
+отметил дождь	marked rain	ai marcat ploaia
+Ливень	Downpour	Aversă
+Гроза	Thunderstorm	Furtună
+Пекло	Scorcher	Arșiță
+35° и выше	35° and above	35° și peste
+Морозостойкий	Frost-proof	Rezistent la ger
+ниже 0°	below 0°	sub 0°
+Сердце льва	Lionheart	Inimă de leu
+пульс 170+	heart rate 170+	puls 170+
+Сталкер	Stalker	Stalker
+10 отмеченных опасностей	10 marked dangers	10 pericole marcate
+Лозоходец	Dowser	Radiestezist
+10 родников	10 springs	10 izvoare
+Кинохроника	Newsreel	Cronică filmată
+100 записей с фото	100 entries with photos	100 de însemnări cu fotografii
+Зельевар	Potion brewer	Fierbător de poțiuni
+10 крафтов	10 crafts	10 craftinguri
+Меценат	Patron	Mecena
+5 передач спутникам	5 gifts to companions	5 daruri către însoțitori
+Сносил до дыр	Worn to holes	Purtat până la găuri
+выбросил сношенную вещь	threw away a worn-out item	ai aruncat un lucru uzat
+Подножный корм	Living off the land	Hrană din drum
+съел находку по пути	ate something found on the way	ai mâncat ceva găsit pe drum
+Собиратель	Forager	Culegător
+10 находок по пути	10 finds on the way	10 găsiri pe drum
+Первый узел	First knot	Primul nod
+освоил узел в «Знаниях»	learned a knot in “Knowledge”	ai învățat un nod în „Cunoștințe”
+Вяжу не глядя	Tying blind	Leg fără să mă uit
+освоил 5 узлов	learned 5 knots	ai învățat 5 noduri
+Мастер узлов	Knot master	Maestru al nodurilor
+освоил все узлы	learned all knots	ai învățat toate nodurile
+Теоретик	Theorist	Teoretician
+изучил весь ремонт	studied all repairs	ai studiat toate reparațiile
+Полевой ремонт	Field repair	Reparație de teren
+починил что-то в пути	fixed something on the road	ai reparat ceva pe drum
+Сам себе механик	Your own mechanic	Propriul tău mecanic
+3 ремонта в пути	3 repairs on the road	3 reparații pe drum
+Веломастер	Bike master	Maestru mecanic
+10 ремонтов в пути	10 repairs on the road	10 reparații pe drum
+Санитар	Medic	Sanitar
+изучил всю первую помощь	studied all first aid	ai studiat tot primul ajutor
+изучил весь раздел «Лагерь»	studied the whole “Camp” section	ai studiat toată secțiunea „Tabără”
+Энциклопедист	Encyclopedist	Enciclopedist
+освоил всю базу знаний	learned the whole knowledge base	ai învățat toată baza de cunoștințe
+Пять этапов	Five stages	Cinci etape
+5 этапов	5 stages	5 etape
+День {}, {}. 	Day {}, {}. 	Ziua {}, {}. 
+Герой	Hero	Erou
+{} преодолел {}	{} covered {}	{} a parcurs {}
+ за {} в движении	 in {} of moving	 în {} de mișcare
+ и набрал {} м высоты	 and climbed {} m	 și a urcat {} m
+{} отдыхал или стоял на месте. 	{} resting or standing still. 	{} de odihnă sau stat pe loc. 
+Под колёсами: 	Under the wheels: 	Sub roți: 
+{} {} км	{} {} km	{} {} km
+Термометр показывал {}…{}°	The thermometer showed {}…{}°	Termometrul a arătat {}…{}°
+Погода: 	Weather: 	Vremea: 
+Съедено {} ккал	Eaten: {} kcal	Mâncat: {} kcal
+Выпито {}. 	Drunk: {}. 	Băut: {}. 
+В походной алхимии сварено: {}. 	Brewed in camp alchemy: {}. 	În alchimia de drum s-a preparat: {}. 
+Казна похудела на {} € ({}). 	The treasury got lighter by {} € ({}). 	Vistieria s-a ușurat cu {} € ({}). 
+Опасности на пути: {}. 	Dangers on the way: {}. 	Pericole pe drum: {}. 
+Найдено родников: {}. 	Springs found: {}. 	Izvoare găsite: {}. 
+Сердце билось в среднем {}, до {} ударов. 	The heart beat {} on average, up to {} bpm. 	Inima a bătut în medie {}, până la {} bătăi. 
+Ночлег: {}. 	Overnight: {}. 	Înnoptare: {}. 
+Получено достижение: 	Achievement unlocked: 	Realizare obținută: 
+Сытость	Food	Sațietate
+съедено {} ккал, потрачено ~{} · еда наполняет	eaten {} kcal, burned ~{} · food refills it	mâncat {} kcal, consumat ~{} · mâncarea o umple
+Вода	Water	Apă
+выпито {}, ушло ~{} · питьё наполняет	drunk {}, lost ~{} · drinking refills it	băut {}, pierdut ~{} · băutul o umple
+Выносливость	Stamina	Rezistență
+км и подъёмы отнимают; стоянка, еда, «😴 Привал» и сон возвращают	km and climbs take it away; stops, food, “😴 Rest” and sleep bring it back	km și urcările o scad; opririle, mâncarea, „😴 Popas” și somnul o refac
+🍗 Герой голоден — пора перекусить	🍗 The hero is hungry — time for a snack	🍗 Eroul e flămând — e timpul pentru o gustare
+💧 Пора попить	💧 Time to drink	💧 E timpul să bei
+⚡ Силы на исходе — привал или ночлег	⚡ Running out of strength — take a rest or stop for the night	⚡ Puterile sunt pe sfârșite — popas sau înnoptare
+Уровень {} · {}	Level {} · {}	Nivel {} · {}
+Опыт	Experience	Experiență
+{} XP, до уровня {}: {}. Опыт: 1 за 100 м, 1 за метр подъёма, 100 за достижение, 5 за фото	{} XP, to level {}: {}. XP: 1 per 100 m, 1 per metre climbed, 100 per achievement, 5 per photo	{} XP, până la nivelul {}: {}. XP: 1 la 100 m, 1 pe metru urcat, 100 pe realizare, 5 pe fotografie
+Сегодня	Today	Azi
+🏆 Достижения {} из {}	🏆 Achievements {} of {}	🏆 Realizări {} din {}
+📜 Летопись	📜 Chronicle	📜 Cronică
+Летопись начнётся с первого дня пути.	The chronicle starts with the first day on the road.	Cronica începe cu prima zi de drum.
+{} ккал	{} kcal	{} kcal
+{} мл воды	{} ml of water	{} ml de apă
+{} + {}: ничего не получается. Рецепты — в «📜».	{} + {}: nothing comes out. Recipes are in “📜”.	{} + {}: nu iese nimic. Rețetele sunt în „📜”.
+{} {} не надевается. Еду — в «😋».	{} {} cannot be worn. Food goes to “😋”.	{} {} nu se poartă. Mâncarea merge la „😋”.
+{} {}: расходник можно только поставить на велосипед	{} {}: a consumable can only go on the bike	{} {}: un consumabil poate fi pus doar pe bicicletă
+{} {}: в рюкзаке нет	{} {}: not in the backpack	{} {}: nu e în rucsac
+ · ресурс {} {}, поправь в «Изменить»	 · lifetime {} {}, adjust in “Change”	 · resursă {} {}, corectează în „Modifică”
+{} {} — не расходник. Его можно только выбросить или отметить износ.	{} {} is not a consumable. It can only be thrown away or marked as worn.	{} {} nu e consumabil. Poate fi doar aruncat sau marcat ca uzat.
+{} {}: в рюкзаке пусто — сначала пополни	{} {}: none in the backpack — restock first	{} {}: nu e în rucsac — mai întâi adaugă
+Съесть / выпить / использовать	Eat / drink / use	Mănâncă / bea / folosește
+Долгий тап и тяни: в «😋», «🗑», на слот героя или на другую вещь — крафт.	Long-press and drag: to “😋”, “🗑”, a hero slot or another item to craft.	Ține apăsat și trage: la „😋”, „🗑”, pe un slot al eroului sau pe alt lucru — crafting.
+📜 Рецепты	📜 Recipes	📜 Rețete
+{} {}: рюкзак	{} {}: backpack	{} {}: rucsac
+🎒 Рюкзак	🎒 Backpack	🎒 Rucsac
+Отряд: 	Party: 	Echipă: 
+⚖️ {} кг (где указан вес)   🔥 {} ккал запаса   💧 {}	⚖️ {} kg (where weight is set)   🔥 {} kcal in stock   💧 {}	⚖️ {} kg (unde e indicată greutatea)   🔥 {} kcal rezervă   💧 {}
+⚠️ Пора менять: 	⚠️ Time to replace: 	⚠️ E timpul să schimbi: 
+⏳ Срок: 	⏳ Expiry: 	⏳ Termen: 
+Рюкзак пуст. Добавь вещи: еду и воду с калориями, аптечку, одежду, снаряжение. 	The backpack is empty. Add items: food and water with calories, first-aid kit, clothes, gear. 	Rucsacul e gol. Adaugă lucruri: mâncare și apă cu calorii, trusă, haine, echipament. 
+Потом «🛒 Пополнить», когда купил или положил, и «😋 Потратить», когда съел, выпил или использовал. 	Then “🛒 Restock” when you buy or pack something, and “😋 Use” when you eat, drink or use it. 	Apoi „🛒 Adaugă” când cumperi sau pui ceva, și „😋 Consumă” când mănânci, bei sau folosești. 
+Итоги этапов покажут, что пришло и ушло.	Stage totals will show what came in and what went out.	Totalurile etapelor vor arăta ce a intrat și ce a ieșit.
+Добавить типовой набор для старта	Add a typical starter kit	Adaugă un set tipic de start
+🛒 Пополнить	🛒 Restock	🛒 Adaugă
+😋 Потратить	😋 Use	😋 Consumă
+Экипировка — долгий тап по вещи и тяни на слот	Equipment — long-press an item and drag it onto a slot	Echipament — ține apăsat pe un lucru și trage-l pe un slot
+🛡 экипировка {} %	🛡 equipment {} %	🛡 echipament {} %
+Велосипед: тяни сюда цепь, смазку, покрышки, колодки	Bike: drag the chain, lube, tyres, brake pads here	Bicicletă: trage aici lanțul, lubrifiantul, anvelopele, plăcuțele
+нет	none	nu
+ · {} на герое	 · {} on the hero	 · {} pe erou
+в рюкзаке: 	in the backpack: 	în rucsac: 
+{} ккал/{}	{} kcal/{}	{} kcal/{}
+{} г/{}	{} g/{}	{} g/{}
+годно до {}	good until {}	valabil până la {}
+Износ {}: {} из {} {} · состояние {} %	Wear {}: {} of {} {} · condition {} %	Uzură {}: {} din {} {} · stare {} %
+🔧 Снять с велосипеда	🔧 Take off the bike	🔧 Scoate de pe bicicletă
+🎒 Снять и убрать в рюкзак	🎒 Take off and put in the backpack	🎒 Scoate și pune în rucsac
+Надеть на героя:	Put on the hero:	Pune pe erou:
+🗑 Испортилось	🗑 Spoiled	🗑 S-a stricat
+🗑 Выбросил	🗑 Threw away	🗑 Am aruncat
+🤝 Передать	🤝 Give	🤝 Dă
+Состояние вручную: {} %	Condition by hand: {} %	Stare manuală: {} %
+ (минус автоматический износ)	 (minus automatic wear)	 (minus uzura automată)
+Что случилось (дырка, порвалось…)	What happened (hole, torn…)	Ce s-a întâmplat (gaură, s-a rupt…)
+Сохранить состояние	Save condition	Salvează starea
+Заменил на новый: «🗑 Выбросил», потом «🛒 Пополнить» и состояние 100 %.	Replaced with a new one: “🗑 Threw away”, then “🛒 Restock” and condition 100 %.	Înlocuit cu unul nou: „🗑 Am aruncat”, apoi „🛒 Adaugă” și stare 100 %.
+История	History	Istoric
+🛒 купил +	🛒 bought +	🛒 cumpărat +
+🎒 положил +	🎒 packed +	🎒 pus +
+😋 потратил −	😋 used −	😋 consumat −
+🗑 убрал −	🗑 removed −	🗑 scos −
+🤝 передал −	🤝 gave −	🤝 dat −
+⚒ скрафтил +	⚒ crafted +	⚒ creat +
+⚒ в крафт −	⚒ into craft −	⚒ în crafting −
+Убрать вещь из списка	Remove the item from the list	Scoate lucrul din listă
+шт	pcs	buc
+пачка	pack	pachet
+пара	pair	pereche
+Новая вещь	New item	Lucru nou
+Вещь	Item	Lucru
+Название	Name	Nume
+Значок (эмодзи)	Icon (emoji)	Pictogramă (emoji)
+Единица:	Unit:	Unitate:
+Ккал в 1 {}	Kcal per 1 {}	Kcal la 1 {}
+Вес 1 {}, г (необязательно)	Weight of 1 {}, g (optional)	Greutatea a 1 {}, g (opțional)
+Годно до (д.м.гггг), если важно	Good until (d.m.yyyy), if it matters	Valabil până la (z.l.aaaa), dacă contează
+Куда надевается или ставится:	Where it is worn or mounted:	Unde se poartă sau se montează:
+никуда	nowhere	nicăieri
+Изнашивается само:	Wears out by itself:	Se uzează singur:
+Хватает на, часов ношения	Lasts for, hours of wearing	Ține, ore de purtare
+Хватает на, км	Lasts for, km	Ține, km
+Считается, пока вещь надета на героя. Носки ≈ 200 ч, футболка ≈ 600 ч.	Counted while the item is on the hero. Socks ≈ 200 h, T-shirt ≈ 600 h.	Se numără cât timp lucrul e pe erou. Șosete ≈ 200 h, tricou ≈ 600 h.
+Считаются км записанного трека, пока деталь стоит на велосипеде. Смазка ≈ 250 км, цепь ≈ 3000 км, колодки ≈ 1500 км.	Kilometres of the recorded track are counted while the part is on the bike. Lube ≈ 250 km, chain ≈ 3000 km, pads ≈ 1500 km.	Se numără km traseului înregistrat cât timp piesa e pe bicicletă. Lubrifiant ≈ 250 km, lanț ≈ 3000 km, plăcuțe ≈ 1500 km.
+Сколько кладу сейчас, {}	How much I put in now, {}	Cât pun acum, {}
+Гречка	Buckwheat	Hrișcă
+Батончик	Energy bar	Baton
+Соль	Salt	Sare
+Мёд	Honey	Miere
+Электролит	Electrolyte	Electrolit
+Обезболивающее	Painkiller	Analgezic
+Смазка цепи	Chain lube	Lubrifiant de lanț
+Носки	Socks	Șosete
+Куртка	Jacket	Geacă
+Цепь	Chain	Lanț
+Палатка	Tent	Cort
+Спальник	Sleeping bag	Sac de dormit
+Запасная камера	Spare tube	Cameră de rezervă
+Тормозные колодки	Brake pads	Plăcuțe de frână
+Пауэрбанк	Power bank	Baterie externă
+Добавил типовой набор — поправь под себя	Added a typical kit — adjust it to yourself	Am adăugat un set tipic — ajustează-l
+Записей пока нет. Нажми «+ 🍞 Еда» или «+ 💧 Вода» вверху — место и время подставятся сами.	No entries yet. Tap “+ 🍞 Food” or “+ 💧 Water” at the top — place and time fill in themselves.	Încă nu sunt însemnări. Apasă „+ 🍞 Mâncare” sau „+ 💧 Apă” sus — locul și ora se completează singure.
+🔥 {} ккал   💧 {}	🔥 {} kcal   💧 {}	🔥 {} kcal   💧 {}
+{} мл	{} ml	{} ml
+без места	no location	fără loc
+Узлы	Knots	Noduri
+Умею вязать	I can tie it	Știu să-l leg
+Ремонт в пути	Repairs on the road	Reparații pe drum
+Умею	I can do it	Știu să fac
+Первая помощь	First aid	Prim ajutor
+Знаю	I know it	Știu
+Лагерь	Camp	Tabără
+Ремонт	Repair	Reparație
+Прямой узел	Reef knot	Nodul plat
+Связать два конца одной толщины: бинт, шнурки, свёрток, стяжка тента. Не для страховки и не для верёвок разной толщины — проскальзывает.	Join two ends of the same thickness: a bandage, laces, a bundle, a tarp tie. Not for belaying and not for ropes of different thickness — it slips.	Leagă două capete de aceeași grosime: bandaj, șireturi, pachet, legătura prelatei. Nu pentru asigurare și nu pentru corzi de grosimi diferite — alunecă.
+Возьми по концу в каждую руку. Правый положи на левый и обнеси вокруг него — получился полуузел.	Take an end in each hand. Lay the right one over the left and wrap it around — that is a half knot.	Ia câte un capăt în fiecare mână. Pune dreptul peste stângul și trece-l în jurul lui — ai o jumătate de nod.
+Теперь тот же конец (он оказался слева) положи на правый и снова обнеси: «правый на левый, потом левый на правый».	Now lay the same end (it is on the left now) over the right one and wrap again: “right over left, then left over right”.	Acum același capăt (a ajuns în stânga) pune-l peste cel drept și trece-l din nou: „dreptul peste stângul, apoi stângul peste dreptul”.
+Проверь: с каждой стороны оба конца одной верёвки выходят из петли другой вместе, по одну сторону. Если врозь — это «бабий» узел, он ползёт.	Check: on each side both ends of one rope leave the other rope's loop together, on the same side. If apart, it is a granny knot and it creeps.	Verifică: pe fiecare parte ambele capete ale unei corzi ies din bucla celeilalte împreună, pe aceeași parte. Dacă ies separat, e un nod „băbesc” și alunecă.
+Затяни, потянув за все четыре конца.	Tighten by pulling all four ends.	Strânge trăgând de toate cele patru capete.
+Под нагрузкой на тонких скользких шнурах добавь по контрольному узлу на каждом конце.	Under load on thin slippery cords add a stopper knot on each end.	Sub sarcină, pe șnururi subțiri și alunecoase, adaugă câte un nod de siguranță pe fiecare capăt.
+Восьмёрка	Figure-eight	Nodul opt
+Стопорный узел на конце верёвки: чтобы шнур не выскочил из люверса, блока или стяжки. Не затягивается намертво.	A stopper knot on the end of a rope: so the cord does not slip out of an eyelet, a block or a tie. Does not jam.	Nod de oprire la capătul corzii: ca șnurul să nu iasă din ochet, scripete sau legătură. Nu se blochează.
+Сделай петлю: положи ходовой конец поверх верёвки.	Make a loop: lay the working end over the rope.	Fă o buclă: pune capătul liber peste coardă.
+Обнеси конец вокруг верёвки сзади.	Pass the end around the rope behind it.	Trece capătul în jurul corzii, prin spate.
+Проведи конец в первую петлю спереди назад.	Pass the end into the first loop from front to back.	Trece capătul prin prima buclă, din față spre spate.
+Затяни. Рисунок узла должен быть похож на цифру 8.	Tighten. The knot should look like the figure 8.	Strânge. Nodul trebuie să semene cu cifra 8.
+Если вязать восьмёрку сложенной вдвое верёвкой, получится надёжная петля на конце — «проводник-восьмёрка».	If you tie a figure-eight with the rope doubled, you get a reliable loop on the end — the figure-eight loop.	Dacă faci nodul opt cu coarda îndoită în două, obții o buclă sigură la capăt — „opt dublu”.
+Булинь (беседочный)	Bowline	Nodul de scaun (bulin)
+Незатягивающаяся петля на конце: привязать верёвку к дереву, кольцу, раме; петля для вытаскивания. Легко развязывается после нагрузки.	A loop on the end that does not tighten: tie a rope to a tree, a ring, a frame; a loop for pulling out. Unties easily after load.	Buclă la capăt care nu se strânge: legi coarda de copac, inel, cadru; buclă pentru tras. Se dezleagă ușor după sarcină.
+На верёвке сделай маленькую петлю-«нору» так, чтобы часть, идущая к ходовому концу, лежала сверху.	Make a small loop, the “hole”, on the rope so that the part going to the working end lies on top.	Fă pe coardă o buclă mică, „vizuina”, astfel încât partea care merge spre capătul liber să fie deasupra.
+Ходовым концом обхвати опору — это будет большая петля. «Заяц вылезает из норы»: проведи конец в маленькую петлю снизу вверх.	Put the working end around the support — this is the big loop. “The rabbit comes out of the hole”: pass the end up through the small loop.	Cu capătul liber înconjoară suportul — aceasta e bucla mare. „Iepurele iese din vizuină”: trece capătul prin bucla mică de jos în sus.
+«Обегает дерево»: обнеси конец сзади вокруг основной верёвки.	“Runs around the tree”: pass the end behind the standing rope.	„Ocolește copacul”: trece capătul prin spatele corzii principale.
+«Прячется в нору»: верни конец в маленькую петлю сверху вниз, рядом с самим собой.	“Hides in the hole”: bring the end back down into the small loop, next to itself.	„Se ascunde în vizuină”: întoarce capătul în bucla mică de sus în jos, lângă el însuși.
+Затяни: тяни основную верёвку против двух ветвей конца.	Tighten: pull the standing rope against the two strands of the end.	Strânge: trage de coarda principală împotriva celor două ramuri ale capătului.
+Оставляй хвост не короче ладони. Для важных нагрузок закрепи хвост контрольным узлом: при рывках без нагрузки булинь может распуститься.	Leave a tail at least a palm long. For important loads secure the tail with a stopper knot: a bowline can shake loose when jerked without load.	Lasă o coadă de cel puțin o palmă. Pentru sarcini importante fixează coada cu un nod de siguranță: bulinul se poate desface la smucituri fără sarcină.
+Выбленка (стремя)	Clove hitch	Nodul cabestan
+Быстро привязать верёвку к столбу, колышку, ветке, раме: начало оттяжки, сушилка, подвесить мешок с едой.	Quickly tie a rope to a post, a peg, a branch, a frame: the start of a guy line, a clothes line, hanging a food bag.	Legi rapid coarda de stâlp, țăruș, creangă, cadru: începutul unei ancore, sârmă de rufe, agățarea sacului cu mâncare.
+Обнеси верёвку вокруг опоры один раз.	Pass the rope around the support once.	Trece coarda o dată în jurul suportului.
+Перекрести ходовой конец поверх первого витка и сделай второй оборот в ту же сторону.	Cross the working end over the first turn and make a second turn in the same direction.	Încrucișează capătul liber peste prima spiră și fă a doua tură în aceeași direcție.
+Пропусти конец под получившийся перекрёст.	Tuck the end under the crossing you just made.	Trece capătul pe sub încrucișarea obținută.
+Затяни. С лицевой стороны видна диагональ, из-под которой концы выходят в разные стороны; сзади — два параллельных витка.	Tighten. From the front you see a diagonal with the ends coming out from under it in opposite directions; at the back, two parallel turns.	Strânge. Din față se vede o diagonală de sub care capetele ies în direcții opuse; în spate — două spire paralele.
+Держит, пока есть нагрузка с обеих сторон. На гладкой трубе или при рывках добавь полуштык на основной верёвке.	Holds while there is load on both sides. On a smooth tube or with jerks add a half hitch on the standing rope.	Ține cât timp e sarcină din ambele părți. Pe țeavă netedă sau la smucituri adaugă o jumătate de nod pe coarda principală.
+Два полуштыка	Two half hitches	Două jumătăți de nod
+Привязать верёвку к кольцу, дереву, багажнику. Простой и надёжный, легко развязать.	Tie a rope to a ring, a tree, a rack. Simple and reliable, easy to untie.	Legi coarda de inel, copac, portbagaj. Simplu și sigur, ușor de dezlegat.
+Обнеси конец вокруг опоры (лучше дважды — «коровий обнос» меньше трётся).	Pass the end around the support (better twice — a round turn chafes less).	Trece capătul în jurul suportului (mai bine de două ori — se freacă mai puțin).
+Обнеси конец вокруг основной верёвки и пропусти в получившуюся петлю — первый полуштык.	Pass the end around the standing rope and through the loop you get — the first half hitch.	Trece capătul în jurul corzii principale și prin bucla obținută — prima jumătate de nod.
+Повтори ещё раз в ту же сторону, ниже первого — второй полуштык.	Repeat once more in the same direction, below the first — the second half hitch.	Repetă încă o dată în aceeași direcție, sub prima — a doua jumătate de nod.
+Сдвинь полуштыки к опоре и затяни.	Slide the half hitches to the support and tighten.	Împinge jumătățile de nod spre suport și strânge.
+Оба полуштыка в одну сторону: на основной верёвке должна получиться та же выбленка.	Both half hitches go the same way: on the standing rope they should form the same clove hitch.	Ambele în aceeași direcție: pe coarda principală trebuie să iasă același cabestan.
+Регулируемая петля для оттяжек	Adjustable loop for guy lines	Buclă reglabilă pentru ancore
+Оттяжки палатки и тента: узел ездит по верёвке рукой, а под нагрузкой держит. Подтянуть тент без перевязывания.	Guy lines of a tent or tarp: the knot slides along the rope by hand and holds under load. Tighten the tarp without retying.	Ancorele cortului și ale prelatei: nodul alunecă pe coardă cu mâna, iar sub sarcină ține. Întinzi prelata fără să relegi.
+Обнеси конец вокруг колышка и верни к основной верёвке.	Pass the end around the peg and bring it back to the standing rope.	Trece capătul în jurul țărușului și adu-l înapoi la coarda principală.
+Сделай два оборота вокруг основной верёвки внутрь петли (в сторону колышка).	Make two turns around the standing rope inside the loop (towards the peg).	Fă două ture în jurul corzii principale în interiorul buclei (spre țăruș).
+Третий оборот сделай снаружи петли, выше первых двух, и пропусти конец под себя.	Make the third turn outside the loop, above the first two, and tuck the end under itself.	A treia tură fă-o în afara buclei, deasupra primelor două, și trece capătul pe sub el însuși.
+Расправь витки вплотную. Двигай узел рукой, чтобы натянуть оттяжку.	Dress the turns tight together. Slide the knot by hand to tension the line.	Așază spirele strâns. Mișcă nodul cu mâna ca să întinzi ancora.
+На скользком шнуре добавь третий оборот внутри петли.	On slippery cord add a third turn inside the loop.	Pe șnur alunecos adaugă a treia tură în interiorul buclei.
+Схватывающий (прусик)	Prusik (friction hitch)	Prusik (nod autoblocant)
+Петля из тонкого шнура, которая ездит по толстой верёвке без нагрузки и намертво держит под нагрузкой: натяжитель, подвес, полиспаст.	A loop of thin cord that slides along a thick rope without load and grips hard under load: a tensioner, a hanger, a pulley system.	Buclă din șnur subțire care alunecă pe o coardă groasă fără sarcină și blochează ferm sub sarcină: întinzător, suspendare, palan.
+Нужна петля из шнура заметно тоньше основной верёвки (в 1,5–2 раза).	You need a loop of cord clearly thinner than the main rope (1.5–2 times).	E nevoie de o buclă din șnur vizibil mai subțire decât coarda principală (de 1,5–2 ori).
+Приложи петлю к верёвке и обнеси её вокруг верёвки, пропуская узелок петли внутрь неё самой.	Put the loop against the rope and wrap it around the rope, passing the loop's knot through the loop itself.	Pune bucla pe coardă și înfășoar-o în jurul corzii, trecând nodul buclei prin ea însăși.
+Сделай так три оборота, укладывая витки рядом, без перехлёстов.	Make three turns like this, laying them side by side without crossing.	Fă astfel trei ture, așezând spirele una lângă alta, fără suprapuneri.
+Потяни за петлю: витки должны обжать верёвку. Чтобы сдвинуть — сними нагрузку и двигай за витки, а не за петлю.	Pull the loop: the turns must grip the rope. To move it, take the load off and push the turns, not the loop.	Trage de buclă: spirele trebuie să strângă coarda. Ca s-o muți, scoate sarcina și împinge de spire, nu de buclă.
+На мокрой и обледенелой верёвке держит хуже — добавь оборот.	Grips worse on wet or icy rope — add a turn.	Pe coardă udă sau înghețată ține mai slab — adaugă o tură.
+Грейпвайн (двойной рыбацкий)	Double fisherman's (grapevine)	Nodul pescăresc dublu
+Связать два шнура насовсем или сделать петлю из репшнура (для прусика). Очень надёжен, но после нагрузки туго развязывается.	Join two cords for good or make a loop of accessory cord (for a prusik). Very reliable, but hard to untie after load.	Leagă două șnururi definitiv sau face o buclă din cordelină (pentru prusik). Foarte sigur, dar greu de dezlegat după sarcină.
+Положи концы навстречу друг другу с запасом в две ладони.	Lay the ends towards each other with two palms of overlap.	Pune capetele unul spre celălalt, cu o rezervă de două palme.
+Первым концом сделай два оборота вокруг второй верёвки, двигаясь назад, к своей верёвке, и пропусти конец внутрь этих оборотов.	With the first end make two turns around the second rope, working back towards its own rope, and pass the end inside these turns.	Cu primul capăt fă două ture în jurul celei de-a doua corzi, mergând înapoi spre coarda lui, și trece capătul prin interiorul acestor ture.
+То же самое сделай вторым концом вокруг первой верёвки.	Do the same with the second end around the first rope.	Fă la fel cu al doilea capăt în jurul primei corzi.
+Затяни каждый узел и стяни их друг к другу. С одной стороны видны два креста, с другой — четыре параллельных витка.	Tighten each knot and pull them together. One side shows two crosses, the other four parallel turns.	Strânge fiecare nod și trage-le unul spre altul. Pe o parte se văd două cruci, pe cealaltă — patru spire paralele.
+Удавка	Timber hitch	Nodul de buștean
+Быстро зацепить бревно, охапку дров, свёрнутый коврик. Чем сильнее тянешь, тем крепче держит; без нагрузки распускается сам.	Quickly hook a log, a bundle of firewood, a rolled mat. The harder you pull, the tighter it holds; without load it comes undone by itself.	Agăți rapid un buștean, un braț de lemne, o saltea rulată. Cu cât tragi mai tare, cu atât ține mai bine; fără sarcină se desface singur.
+Обнеси конец вокруг бревна.	Pass the end around the log.	Trece capătul în jurul bușteanului.
+Обведи конец вокруг основной верёвки.	Bring the end around the standing rope.	Du capătul în jurul corzii principale.
+Обмотай конец 3–4 раза вокруг самого себя — вдоль той части, что лежит на бревне.	Wrap the end 3–4 times around itself — along the part that lies on the log.	Înfășoară capătul de 3–4 ori în jurul lui însuși — de-a lungul părții care stă pe buștean.
+Потяни за основную верёвку: петля затянется и прижмёт обороты.	Pull the standing rope: the loop tightens and presses the turns.	Trage de coarda principală: bucla se strânge și apasă spirele.
+Проводник-восьмёрка	Figure-eight loop	Opt dublu (buclă)
+Надёжная петля на конце или в середине верёвки: карабин, подвес груза, точка крепления. Основной узел альпинистов.	A reliable loop on the end or in the middle of a rope: a carabiner, hanging a load, an anchor point. The climbers' main knot.	Buclă sigură la capătul sau la mijlocul corzii: carabinieră, suspendarea unei greutăți, punct de ancorare. Nodul de bază al alpiniștilor.
+Сложи верёвку вдвое — получится сдвоенный конец.	Fold the rope in two — you get a doubled end.	Îndoaie coarda în două — obții un capăt dublu.
+Сдвоенным концом завяжи обычную восьмёрку: петля поверх, обнести сзади, в петлю спереди.	Tie a normal figure-eight with the doubled end: loop over, around the back, into the loop from the front.	Cu capătul dublu fă un opt obișnuit: buclă peste, ocolești prin spate, intri în buclă din față.
+Расправь: пряди идут парами, не перекрещиваясь.	Dress it: the strands run in pairs without crossing.	Aranjează: firele merg în perechi, fără să se încrucișeze.
+Затяни, потянув по очереди за каждую из четырёх ветвей.	Tighten by pulling each of the four strands in turn.	Strânge trăgând pe rând de fiecare dintre cele patru ramuri.
+Хвост оставляй не короче десяти диаметров верёвки.	Leave a tail at least ten rope diameters long.	Lasă o coadă de cel puțin zece diametre ale corzii.
+Заклеить камеру	Patch a tube	Lipește camera
+Прокол в пути, запасной камеры нет или она уже использована.	A puncture on the road and there is no spare tube, or it is already used.	Pană pe drum, iar cameră de rezervă nu ai sau e deja folosită.
+Сними колесо, сдуй камеру до конца, монтажками поддень один борт покрышки и вынь камеру.	Take the wheel off, let all the air out, lift one tyre bead with levers and pull the tube out.	Scoate roata, dezumflă complet camera, ridică o margine a anvelopei cu leviere și scoate camera.
+Накачай камеру и найди прокол: на слух, губами или в воде. Отметь место.	Pump the tube up and find the hole: by ear, with your lips or in water. Mark the spot.	Umflă camera și găsește înțepătura: după sunet, cu buzele sau în apă. Marchează locul.
+Обязательно найди причину: проведи пальцами (осторожно) по внутренней стороне покрышки, вынь шип или стекло. Проверь ободную ленту.	Always find the cause: run your fingers (carefully) along the inside of the tyre, pull out the thorn or glass. Check the rim tape.	Găsește neapărat cauza: trece degetele (cu grijă) pe interiorul anvelopei, scoate spinul sau ciobul. Verifică banda de jantă.
+Зачисти место шкуркой шире заплатки, намажь клей тонким слоем и дай подсохнуть 3–5 минут, пока не перестанет блестеть.	Roughen the spot with sandpaper wider than the patch, spread a thin layer of glue and let it dry 3–5 minutes until it stops shining.	Curăță locul cu șmirghel pe o zonă mai mare decât petecul, întinde un strat subțire de adeziv și lasă-l 3–5 minute, până nu mai lucește.
+Прижми заплатку и сильно дави минуту, особенно края. Плёнку сверху можно не снимать.	Press the patch on and push hard for a minute, especially the edges. The film on top can stay.	Aplică petecul și apasă tare un minut, mai ales marginile. Folia de deasupra poate rămâne.
+Слегка подкачай камеру, уложи в покрышку, заправь борт руками от ниппеля по кругу. Проверь, что камера нигде не зажата, и накачай.	Pump the tube a little, put it in the tyre, seat the bead by hand going round from the valve. Check the tube is not pinched anywhere and inflate.	Umflă puțin camera, așaz-o în anvelopă, bagă marginea cu mâinile, pornind de la valvă, de jur împrejur. Verifică să nu fie prinsă camera nicăieri și umflă.
+Самоклеящиеся заплатки — временная мера до первого ремонта. Два прокола рядом, как «укус змеи», — это пробой об обод: качай сильнее.	Self-adhesive patches are a temporary fix until the first proper repair. Two holes side by side, a “snake bite”, mean a pinch on the rim: pump harder.	Petecele autoadezive sunt o soluție temporară până la prima reparație. Două înțepături alăturate, „mușcătură de șarpe”, înseamnă ciupire de jantă: umflă mai tare.
+Заменить камеру	Replace a tube	Schimbă camera
+Быстрее заплатки: поставить запасную, а пробитую заклеить вечером в лагере.	Faster than a patch: put the spare in and patch the punctured one in camp in the evening.	Mai rapid decât petecul: pui rezerva, iar pe cea spartă o lipești seara în tabără.
+Переключись на самую маленькую звезду сзади, открой тормоз (если ободной), сними колесо.	Shift to the smallest cog at the back, open the brake (if rim brake), take the wheel off.	Schimbă pe cel mai mic pinion din spate, deschide frâna (dacă e pe jantă), scoate roata.
+Сдуй камеру, сними один борт покрышки монтажками, начиная напротив ниппеля.	Let the air out, take one tyre bead off with levers, starting opposite the valve.	Dezumflă camera, scoate o margine a anvelopei cu leviere, începând din partea opusă valvei.
+Вынь камеру. Найди и убери то, что её пробило.	Pull the tube out. Find and remove what punctured it.	Scoate camera. Găsește și îndepărtează ce a înțepat-o.
+Чуть подкачай новую камеру, чтобы держала форму. Вставь ниппель, уложи камеру в покрышку.	Pump the new tube slightly so it keeps its shape. Insert the valve, lay the tube in the tyre.	Umflă puțin camera nouă, ca să-și țină forma. Introdu valva, așază camera în anvelopă.
+Заправь борт руками, заканчивая у ниппеля. Монтажкой — только в крайнем случае: легко прикусить камеру.	Seat the bead by hand, finishing at the valve. Use a lever only as a last resort: it pinches the tube easily.	Bagă marginea cu mâinile, terminând la valvă. Levierul — doar în ultimă instanță: ciupește ușor camera.
+Накачай наполовину, проверь, что борт сел ровно по кругу, докачай. Поставь колесо, закрой тормоз.	Inflate halfway, check the bead sits evenly all round, finish inflating. Fit the wheel, close the brake.	Umflă pe jumătate, verifică dacă marginea stă uniform de jur împrejur, apoi umflă complet. Pune roata, închide frâna.
+Порвалась цепь	Broken chain	S-a rupt lanțul
+Цепь лопнула или звено погнулось. Нужны выжимка и замок цепи под свою скорость (9/10/11/12).	The chain snapped or a link is bent. You need a chain tool and a quick link for your speed (9/10/11/12).	Lanțul s-a rupt sau o za s-a îndoit. Ai nevoie de presă de lanț și za rapidă pentru numărul tău de viteze (9/10/11/12).
+Сними цепь со звёзд, найди повреждённое звено.	Take the chain off the sprockets, find the damaged link.	Scoate lanțul de pe pinioane, găsește zaua deteriorată.
+Выжимкой выдави пины так, чтобы убрать повреждённое звено целиком: на обоих концах цепи должны остаться внутренние (узкие) звенья.	Push pins out with the chain tool so the whole damaged link is removed: both chain ends must finish with inner (narrow) links.	Scoate bolțurile cu presa astfel încât să elimini toată zaua deteriorată: la ambele capete ale lanțului trebuie să rămână zale interioare (înguste).
+Соедини концы замком: вставь половинки с двух сторон и защёлкни.	Join the ends with the quick link: insert the halves from both sides and click them together.	Unește capetele cu zaua rapidă: introdu jumătățile din ambele părți și închide-le.
+Чтобы замок сел, поставь его на верхнюю ветвь, зажми задний тормоз и надави на педаль.	To seat the link, put it on the upper run, hold the rear brake and press the pedal.	Ca zaua să se așeze, adu-o pe ramura de sus, ține frâna spate și apasă pe pedală.
+Цепь стала короче на звено: не включай «большая спереди + большая сзади».	The chain is one link shorter: do not use “big front + big rear”.	Lanțul e mai scurt cu o za: nu folosi „foaie mare + pinion mare”.
+Без замка: не выдавливай пин до конца, оставь его в наружной щёчке и вдави обратно. Это доехать до магазина.	Without a quick link: do not push the pin all the way out, leave it in the outer plate and press it back. This gets you to a shop.	Fără za rapidă: nu scoate bolțul complet, lasă-l în eclisa exterioară și presează-l înapoi. Atât cât să ajungi la un magazin.
+Лопнул тросик переключателя	Snapped shifter cable	S-a rupt cablul schimbătorului
+Переключатель ушёл на крайнюю звезду и не переключается.	The derailleur moved to the outermost cog and does not shift.	Schimbătorul a ajuns pe pinionul extrem și nu mai schimbă.
+Есть запасной тросик: вынь обрывки из шифтера, вставь новый, проведи через рубашки и зажми болтом на переключателе на самой маленькой звезде.	You have a spare cable: pull the pieces out of the shifter, insert the new one, route it through the housings and clamp it on the derailleur on the smallest cog.	Ai cablu de rezervă: scoate resturile din manetă, introdu-l pe cel nou, trece-l prin cămăși și strânge-l la schimbător pe cel mai mic pinion.
+Нет тросика: винтом ограничения «H» на заднем переключателе подвинь его на удобную среднюю звезду.	No cable: use the “H” limit screw on the rear derailleur to move it to a comfortable middle cog.	Fără cablu: cu șurubul de limitare „H” de pe schimbătorul spate mută-l pe un pinion mediu comod.
+Не хватает хода винта — зажми обрывок тросика под болт, натянув рукой до нужной звезды.	Not enough screw travel — clamp the cable stub under the bolt, pulling it by hand to the cog you need.	Nu ajunge cursa șurubului — prinde restul de cablu sub șurub, întinzându-l cu mâna până la pinionul dorit.
+Передний переключатель без тросика падает на малую звезду — на ней и доедешь.	A front derailleur without a cable drops to the small ring — ride on it.	Schimbătorul față fără cablu cade pe foaia mică — pe ea ajungi.
+Лопнула спица, колесо «восьмёркой»	Broken spoke, buckled wheel	Spiță ruptă, roată în „opt”
+Колесо задевает тормоз или раму после удара или с тяжёлым багажом.	The wheel rubs the brake or the frame after a hit or with heavy luggage.	Roata atinge frâna sau cadrul după o lovitură sau cu bagaj greu.
+Лопнувшую спицу примотай к соседней или выкрути, чтобы не попала в переключатель.	Tape the broken spoke to its neighbour or unscrew it so it does not get into the derailleur.	Leagă spița ruptă de cea vecină sau deșurubeaz-o, ca să nu ajungă în schimbător.
+Найди место, где обод уходит в сторону. Чтобы сдвинуть его влево, подтяни на четверть оборота спицы, идущие к левому фланцу, и на столько же отпусти правые (и наоборот).	Find where the rim goes sideways. To move it left, tighten by a quarter turn the spokes going to the left flange and loosen the right ones by the same amount (and vice versa).	Găsește locul unde janta deviază. Ca s-o muți spre stânga, strânge cu un sfert de tură spițele care merg la flanșa stângă și slăbește la fel pe cele din dreapta (și invers).
+Крути понемногу, по четверти оборота, и каждый раз проверяй вращением.	Turn a little at a time, a quarter turn, and check by spinning each time.	Rotește câte puțin, câte un sfert de tură, și verifică de fiecare dată învârtind roata.
+Ободной тормоз разведи пошире. Сними с колеса лишний вес и езжай аккуратно до мастерской.	Open a rim brake wider. Take extra weight off the wheel and ride carefully to a workshop.	Desfă mai larg frâna pe jantă. Ia greutatea în plus de pe roată și mergi cu grijă până la un atelier.
+Ниппель, если смотреть со стороны покрышки, закручивается по часовой стрелке; со стороны втулки — наоборот.	Seen from the tyre side a nipple tightens clockwise; from the hub side, the other way.	Văzut dinspre anvelopă, niplul se strânge în sensul acelor de ceasornic; dinspre butuc — invers.
+Тормоза: скрип, слабо тормозят	Brakes: squeal, weak braking	Frâne: scârțâie, frânează slab
+Дисковые тормоза скрипят или «проваливаются» после дождя, грязи, длинного спуска.	Disc brakes squeal or go soft after rain, mud or a long descent.	Frânele pe disc scârțâie sau „cad” după ploaie, noroi sau o coborâre lungă.
+Посмотри колодки: накладки тоньше 1 мм — менять сразу, иначе убьёшь ротор.	Look at the pads: lining thinner than 1 mm — replace at once, or you will ruin the rotor.	Uită-te la plăcuțe: ferodou mai subțire de 1 mm — schimbă imediat, altfel distrugi discul.
+Замасленный ротор протри чистой тканью со спиртом. Смазку для цепи рядом с тормозом не распыляй.	Wipe an oily rotor with a clean cloth and alcohol. Do not spray chain lube near the brake.	Șterge discul uleios cu o cârpă curată și alcool. Nu pulveriza lubrifiant de lanț lângă frână.
+Трёт колодка: ослабь два болта калипера, зажми ручку тормоза и, не отпуская, затяни болты.	A pad rubs: loosen the two caliper bolts, squeeze the brake lever and tighten the bolts while holding it.	Freacă o plăcuță: slăbește cele două șuruburi ale etrierului, strânge maneta de frână și, fără să-i dai drumul, strânge șuruburile.
+Новые колодки прикатай: 15–20 разгонов и плавных торможений почти до остановки.	Bed in new pads: 15–20 accelerations and smooth brakings almost to a stop.	Rodează plăcuțele noi: 15–20 de accelerări și frânări line aproape până la oprire.
+Ручка гидравлики проваливается до руля — в системе воздух, это уже в мастерскую. На спуске тормози импульсами и обоими тормозами.	A hydraulic lever goes to the bar — there is air in the system, that is a workshop job. On a descent brake in pulses and with both brakes.	Maneta hidraulică ajunge la ghidon — e aer în sistem, asta e treabă de atelier. La coborâre frânează în impulsuri și cu ambele frâne.
+Смазать цепь	Lube the chain	Unge lanțul
+Цепь скрипит, после дождя или каждые 200–300 км.	The chain squeaks, after rain, or every 200–300 km.	Lanțul scârțâie, după ploaie sau la fiecare 200–300 km.
+Протри цепь тряпкой, прокручивая педали назад, пока тряпка не перестанет сильно чернеть.	Wipe the chain with a rag while back-pedalling until the rag stops getting very black.	Șterge lanțul cu o cârpă, rotind pedalele înapoi, până când cârpa nu se mai înnegrește tare.
+Капни по капле на каждый ролик с внутренней стороны нижней ветви. Один полный оборот цепи.	Put a drop on every roller on the inside of the lower run. One full turn of the chain.	Pune câte o picătură pe fiecare rolă, pe interiorul ramurii de jos. O tură completă a lanțului.
+Прокрути педали с минуту, переключи несколько передач.	Spin the pedals for a minute, shift through a few gears.	Rotește pedalele un minut, schimbă câteva viteze.
+Через 5–10 минут насухо вытри цепь снаружи: смазка нужна внутри роликов, снаружи она только собирает пыль.	After 5–10 minutes wipe the outside of the chain dry: lube is needed inside the rollers, outside it only collects dust.	După 5–10 minute șterge lanțul pe dinafară până e uscat: lubrifiantul trebuie să fie în role, pe dinafară doar adună praf.
+В рюкзаке «потрать» смазку — счётчик километров до следующей смазки начнётся заново.	“Use” the lube in the backpack — the kilometre counter to the next lubing starts again.	„Consumă” lubrifiantul din rucsac — contorul de kilometri până la următoarea ungere pornește din nou.
+Сильное кровотечение	Severe bleeding	Sângerare puternică
+Кровь течёт струёй или быстро пропитывает повязку. Счёт на минуты.	Blood flows in a stream or soaks the dressing quickly. Minutes count.	Sângele curge în jet sau îmbibă repede pansamentul. Contează minutele.
+Сразу сильно прижми рану ладонью через чистую ткань или бинт. Дави прямо на рану.	At once press hard on the wound with your palm through a clean cloth or bandage. Press right on the wound.	Apasă imediat tare pe rană cu palma, printr-o cârpă curată sau un bandaj. Apasă direct pe rană.
+Не отпуская, наложи тугую давящую повязку. Промокла — клади новый слой сверху, старый не снимай.	Without letting go, apply a tight pressure bandage. Soaked through — add a new layer on top, do not remove the old one.	Fără să dai drumul, aplică un pansament compresiv strâns. S-a îmbibat — pune un strat nou deasupra, nu-l scoate pe cel vechi.
+Уложи человека, подними раненую конечность выше сердца.	Lay the person down, raise the injured limb above the heart.	Întinde persoana, ridică membrul rănit deasupra inimii.
+Кровь бьёт из руки или ноги и давление не помогает — жгут выше раны, запиши время наложения.	Blood spurts from an arm or leg and pressure does not help — a tourniquet above the wound, write down the time it was applied.	Sângele țâșnește din braț sau picior și apăsarea nu ajută — garou deasupra rănii, notează ora aplicării.
+Звони 112. Не давай пить, укрой от холода, не оставляй одного.	Call 112. Give nothing to drink, keep the person warm, do not leave them alone.	Sună la 112. Nu-i da să bea, acoperă-l de frig, nu-l lăsa singur.
+Это памятка, а не замена курсам первой помощи. При любых сомнениях звони 112.	This is a reminder, not a replacement for a first-aid course. If in any doubt, call 112.	Acesta este un memento, nu înlocuiește un curs de prim ajutor. La orice îndoială sună la 112.
+Ссадины и «асфальтовая болезнь»	Grazes and “road rash”	Julituri și „boala asfaltului”
+Упал, содрал кожу. Самая частая травма велосипедиста.	Fell and scraped the skin. The cyclist's most common injury.	Ai căzut și ți-ai julit pielea. Cea mai frecventă rană a ciclistului.
+Вымой руки или надень перчатки. Промой рану большим количеством чистой воды, смой песок и грязь.	Wash your hands or put on gloves. Rinse the wound with plenty of clean water, wash off sand and dirt.	Spală-te pe mâini sau pune mănuși. Clătește rana cu multă apă curată, îndepărtează nisipul și murdăria.
+Обработай антисептиком (хлоргексидин, мирамистин). Йод и зелёнку — только по краям, не в рану.	Treat with an antiseptic (chlorhexidine, Miramistin). Iodine and brilliant green — only around the edges, not into the wound.	Tratează cu antiseptic (clorhexidină, miramistin). Iodul și verdele de briliant — doar pe margini, nu în rană.
+Закрой стерильной салфеткой или неприлипающей повязкой, закрепи бинтом или пластырем.	Cover with a sterile pad or a non-stick dressing, fix with a bandage or plaster.	Acoperă cu o compresă sterilă sau un pansament neaderent, fixează cu bandaj sau plasture.
+Меняй повязку раз в день и когда промокла.	Change the dressing once a day and when it gets wet.	Schimbă pansamentul o dată pe zi și când se udă.
+К врачу: рана глубокая или зияет, не удаётся вымыть грязь, через день-два покраснение, отёк, гной, температура. Проверь, когда была прививка от столбняка.	See a doctor: the wound is deep or gaping, you cannot wash the dirt out, after a day or two there is redness, swelling, pus, fever. Check when your last tetanus shot was.	La medic: rana e adâncă sau căscată, nu reușești să scoți murdăria, după o zi-două apar roșeață, umflătură, puroi, febră. Verifică când ai făcut ultimul vaccin antitetanic.
+Тепловой удар и перегрев	Heat stroke and overheating	Insolație și supraîncălzire
+Жара, подъём, мало пил: головная боль, тошнота, слабость, судороги, кожа горячая.	Heat, a climb, too little to drink: headache, nausea, weakness, cramps, hot skin.	Căldură, urcare, ai băut puțin: durere de cap, greață, slăbiciune, crampe, piele fierbinte.
+Остановись, уйди в тень, сними шлем и лишнюю одежду.	Stop, get into the shade, take off the helmet and extra clothes.	Oprește-te, mergi la umbră, scoate casca și hainele în plus.
+Охлаждай: мокрая ткань на голову, шею, подмышки, пах; обмахивай.	Cool down: wet cloth on the head, neck, armpits, groin; fan the person.	Răcorește: cârpă udă pe cap, gât, subsuori, zona inghinală; fă vânt.
+Пей небольшими глотками воду или изотоник, если человек в сознании и его не рвёт.	Drink water or isotonic in small sips, if the person is conscious and not vomiting.	Bea apă sau izotonic cu înghițituri mici, dacă persoana e conștientă și nu vomită.
+Не продолжай путь в этот день в жару.	Do not ride on in the heat that day.	Nu continua drumul pe căldură în ziua aceea.
+Спутанное сознание, человек перестал потеть, температура под 40°, обморок — звони 112 и охлаждай не переставая.	Confusion, the person stopped sweating, temperature near 40°, fainting — call 112 and keep cooling without stopping.	Confuzie, persoana nu mai transpiră, temperatură spre 40°, leșin — sună la 112 și răcorește fără oprire.
+Переохлаждение	Hypothermia	Hipotermie
+Мокрый, ветер, долгий спуск: сильная дрожь, вялость, невнятная речь, неловкие движения.	Wet, wind, a long descent: strong shivering, sluggishness, slurred speech, clumsy movements.	Ud, vânt, coborâre lungă: tremur puternic, moleșeală, vorbire neclară, mișcări stângace.
+Укройся от ветра и дождя: палатка, тент, здание.	Get out of the wind and rain: a tent, a tarp, a building.	Adăpostește-te de vânt și ploaie: cort, prelată, clădire.
+Сними мокрое, надень сухое, шапку. Заверни в спальник, под низ — коврик.	Take wet things off, put on dry ones and a hat. Wrap in a sleeping bag, a mat underneath.	Scoate hainele ude, pune haine uscate și căciulă. Învelește în sacul de dormit, dedesubt — izopren.
+Дай тёплое сладкое питьё и еду. Алкоголь нельзя.	Give a warm sweet drink and food. No alcohol.	Dă băutură caldă și dulce și mâncare. Fără alcool.
+Грей туловище: тёплая бутылка к груди и подмышкам, тепло другого человека. Не растирай и не суй руки-ноги в горячую воду.	Warm the torso: a warm bottle to the chest and armpits, another person's warmth. Do not rub and do not put hands or feet in hot water.	Încălzește trunchiul: sticlă caldă la piept și subsuori, căldura altei persoane. Nu freca și nu băga mâinile sau picioarele în apă fierbinte.
+Дрожь прекратилась, а человеку не лучше, сонливость, спутанность — звони 112.	The shivering stopped but the person is no better, drowsiness, confusion — call 112.	Tremurul a încetat, dar persoana nu se simte mai bine, somnolență, confuzie — sună la 112.
+Обезвоживание	Dehydration	Deshidratare
+Жажда, тёмная моча, редко ходишь в туалет, головная боль, судороги в ногах.	Thirst, dark urine, rare toilet stops, headache, leg cramps.	Sete, urină închisă la culoare, mergi rar la toaletă, durere de cap, crampe la picioare.
+Остановись в тени и пей понемногу, но часто: полстакана каждые 10–15 минут.	Stop in the shade and drink a little but often: half a glass every 10–15 minutes.	Oprește-te la umbră și bea puțin, dar des: jumătate de pahar la fiecare 10–15 minute.
+Добавь соли: изотоник, регидрон или щепотка соли с ложкой сахара на пол-литра воды.	Add salts: isotonic, oral rehydration salts, or a pinch of salt with a spoon of sugar per half litre of water.	Adaugă săruri: izotonic, săruri de rehidratare sau un vârf de sare cu o lingură de zahăr la jumătate de litru de apă.
+Съешь что-нибудь солёное.	Eat something salty.	Mănâncă ceva sărat.
+Дальше пей по расписанию, не дожидаясь жажды: глоток каждые 15 минут, в жару 0,5–1 л в час.	After that drink on a schedule without waiting for thirst: a sip every 15 minutes, 0.5–1 l per hour in the heat.	Apoi bea după program, fără să aștepți setea: o înghițitură la 15 minute, pe căldură 0,5–1 l pe oră.
+Рвота, понос, не можешь пить, путается сознание — к врачу или 112.	Vomiting, diarrhoea, cannot drink, confusion — see a doctor or call 112.	Vărsături, diaree, nu poți bea, confuzie — la medic sau 112.
+Следи за шкалой «Вода» у героя: она примерно про то же.	Watch the hero's “Water” bar: it is about roughly the same thing.	Urmărește bara „Apă” a eroului: e cam despre același lucru.
+Клещ	Tick	Căpușă
+Нашёл присосавшегося клеща после травы, леса, ночёвки.	Found an attached tick after grass, forest, a night out.	Ai găsit o căpușă prinsă după iarbă, pădure, înnoptare.
+Возьми пинцет или выкручиватель клещей. Захвати клеща как можно ближе к коже.	Take tweezers or a tick remover. Grip the tick as close to the skin as you can.	Ia o pensetă sau un extractor de căpușe. Prinde căpușa cât mai aproape de piele.
+Тяни плавно вверх, слегка покачивая. Не дави на брюшко, не заливай маслом, не жги.	Pull up smoothly, rocking slightly. Do not squeeze the body, do not pour oil on it, do not burn it.	Trage lin în sus, balansând ușor. Nu strânge abdomenul, nu turna ulei, nu arde.
+Обработай место антисептиком, вымой руки.	Treat the spot with antiseptic, wash your hands.	Dezinfectează locul, spală-te pe mâini.
+Запиши дату и место укуса (заметкой в дневнике).	Write down the date and place of the bite (as a note in the diary).	Notează data și locul mușcăturii (ca notă în jurnal).
+В течение месяца следи: красное пятно, расходящееся кольцом, температура, ломота — к врачу, скажи про клеща.	Watch for a month: a red spot spreading as a ring, fever, aches — see a doctor and mention the tick.	Urmărește timp de o lună: pată roșie care se extinde în inel, febră, dureri — la medic, spune-i despre căpușă.
+Осматривай себя каждый вечер: подмышки, пах, под коленями, за ушами, линия волос.	Check yourself every evening: armpits, groin, behind the knees, behind the ears, hairline.	Verifică-te în fiecare seară: subsuori, zona inghinală, sub genunchi, după urechi, linia părului.
+Укус собаки	Dog bite	Mușcătură de câine
+Укусила собака или другое животное.	Bitten by a dog or another animal.	Te-a mușcat un câine sau alt animal.
+Промывай рану проточной водой с мылом не меньше 10–15 минут. Это главное.	Wash the wound under running water with soap for at least 10–15 minutes. This is the main thing.	Spală rana cu apă curgătoare și săpun cel puțin 10–15 minute. Acesta e lucrul principal.
+Обработай антисептиком, наложи чистую повязку. Сильное кровотечение — давящая повязка.	Treat with antiseptic, apply a clean dressing. Heavy bleeding — a pressure bandage.	Dezinfectează, aplică un pansament curat. Sângerare puternică — pansament compresiv.
+В тот же день обратись в травмпункт: нужна оценка риска бешенства и столбняка. Прививки от бешенства работают, только если начать вовремя.	Go to an emergency room the same day: the risk of rabies and tetanus must be assessed. Rabies shots work only if started in time.	Mergi în aceeași zi la urgențe: trebuie evaluat riscul de rabie și tetanos. Vaccinul antirabic funcționează doar dacă e început la timp.
+Если можно, узнай, чья собака и привита ли она.	If you can, find out whose dog it is and whether it is vaccinated.	Dacă se poate, află al cui e câinele și dacă e vaccinat.
+От стаи: слезь с велосипеда, поставь его между собой и собаками, не беги и не смотри в глаза, уходи спокойно.	Against a pack: get off the bike, keep it between you and the dogs, do not run and do not stare into their eyes, walk away calmly.	De haită: coboară de pe bicicletă, ține-o între tine și câini, nu fugi și nu-i privi în ochi, pleacă liniștit.
+Подозрение на перелом или вывих	Suspected fracture or dislocation	Suspiciune de fractură sau luxație
+После падения: сильная боль, отёк, неестественное положение, не можешь опереться или пошевелить.	After a fall: severe pain, swelling, unnatural position, you cannot lean on it or move it.	După o căzătură: durere puternică, umflătură, poziție nefirească, nu te poți sprijini sau mișca.
+Не вправляй и не проверяй «а так болит?».	Do not set it and do not test “does it hurt like this?”.	Nu pune la loc și nu verifica „dar așa doare?”.
+Обездвижь в том положении, как есть: шина из палки, насоса, свёрнутого коврика с захватом суставов выше и ниже. Руку — на косынку.	Immobilise in the position as it is: a splint from a stick, a pump, a rolled mat, covering the joints above and below. An arm goes in a sling.	Imobilizează în poziția în care este: atelă din băț, pompă, izopren rulat, prinzând articulațiile de deasupra și de dedesubt. Brațul — în eșarfă.
+Приложи холод через ткань на 15–20 минут.	Apply cold through a cloth for 15–20 minutes.	Aplică rece printr-o cârpă 15–20 de minute.
+Открытая рана — закрой чистой повязкой, не вдавливай.	An open wound — cover with a clean dressing, do not press in.	Rană deschisă — acoperă cu pansament curat, nu apăsa înăuntru.
+Удар головой с потерей сознания, боль в шее или спине, онемение — не двигай человека, звони 112.	A blow to the head with loss of consciousness, neck or back pain, numbness — do not move the person, call 112.	Lovitură la cap cu pierderea cunoștinței, durere de gât sau spate, amorțeală — nu mișca persoana, sună la 112.
+Ключица — частая травма велосипедиста: рука на косынке, к врачу в тот же день.	The collarbone is a common cycling injury: arm in a sling, see a doctor the same day.	Clavicula e o rană frecventă la cicliști: brațul în eșarfă, la medic în aceeași zi.
+Как вызвать помощь	How to call for help	Cum chemi ajutor
+112 работает во всех странах Европы, в Молдове и Румынии, в том числе без сим-карты и с заблокированного телефона.	112 works in all European countries, in Moldova and Romania, also without a SIM card and from a locked phone.	112 funcționează în toate țările Europei, în Moldova și România, inclusiv fără cartelă SIM și de pe telefon blocat.
+Скажи, что случилось и сколько пострадавших.	Say what happened and how many are hurt.	Spune ce s-a întâmplat și câți răniți sunt.
+Назови место: координаты с карты в телефоне, ближайшее село, номер дороги и километр.	Give the place: coordinates from the map on your phone, the nearest village, the road number and kilometre.	Spune locul: coordonatele de pe harta din telefon, cel mai apropiat sat, numărul drumului și kilometrul.
+Отвечай на вопросы и не клади трубку первым.	Answer the questions and do not hang up first.	Răspunde la întrebări și nu închide primul.
+Нет связи: поднимись выше, выйди на открытое место, отправь SMS — оно проходит при слабом сигнале.	No signal: go higher, get into the open, send an SMS — it gets through on a weak signal.	Fără semnal: urcă mai sus, ieși la loc deschis, trimite un SMS — trece și la semnal slab.
+Сигнал бедствия: шесть свистков или вспышек в минуту, минута паузы, повтор.	Distress signal: six whistles or flashes a minute, a minute's pause, repeat.	Semnal de primejdie: șase fluierături sau semnale luminoase pe minut, un minut pauză, repetă.
+Где ставить палатку	Where to pitch the tent	Unde pui cortul
+Место для дикой ночёвки.	A spot for a wild camp.	Loc pentru camping sălbatic.
+Ищи место за час до темноты, а воду набери заранее.	Look for a spot an hour before dark, and get water in advance.	Caută locul cu o oră înainte de întuneric, iar apa ia-o din timp.
+Ровно, сухо, не в низине и не в русле: туда стекают холодный воздух и дождевая вода.	Flat, dry, not in a hollow and not in a stream bed: cold air and rainwater flow there.	Plan, uscat, nu într-o adâncitură și nu într-o albie: acolo se scurg aerul rece și apa de ploaie.
+Посмотри вверх: никаких сухих веток и одиноких высоких деревьев над палаткой.	Look up: no dead branches and no lone tall trees over the tent.	Uită-te în sus: fără crengi uscate și fără copaci înalți izolați deasupra cortului.
+Не на тропе, не на поле с посевами, не на виду у дороги. Спросить хозяина — нормально и часто кончается ужином.	Not on a path, not on a sown field, not in sight of the road. Asking the owner is normal and often ends with dinner.	Nu pe potecă, nu pe un câmp semănat, nu la vedere de la drum. Să întrebi proprietarul e normal și adesea se termină cu o cină.
+Вход ставь от ветра. Утром забери весь мусор и не оставляй следов.	Put the entrance away from the wind. In the morning take all rubbish and leave no trace.	Pune intrarea cu spatele la vânt. Dimineața ia tot gunoiul și nu lăsa urme.
+Растянуть тент	Pitch a tarp	Întinde prelata
+Навес от дождя и солнца из тента, верёвки и двух опор.	A shelter from rain and sun from a tarp, a rope and two supports.	Adăpost de ploaie și soare din prelată, coardă și două suporturi.
+Натяни коньковую верёвку между двумя деревьями на высоте груди: выбленка на одном, регулируемый узел на другом.	Stretch a ridge line between two trees at chest height: a clove hitch on one, an adjustable knot on the other.	Întinde coarda de coamă între doi copaci la înălțimea pieptului: cabestan pe unul, nod reglabil pe celălalt.
+Перекинь тент через верёвку, закрепи по коньку схватывающими петлями, чтобы не съезжал.	Throw the tarp over the line, fix it along the ridge with friction loops so it does not slide.	Aruncă prelata peste coardă, fixeaz-o pe coamă cu bucle autoblocante, ca să nu alunece.
+Растяни углы оттяжками под 45° от тента, колышки вбивай под углом от палатки.	Stretch the corners with guy lines at 45° from the tarp, drive the pegs in at an angle away from the tent.	Întinde colțurile cu ancore la 45° față de prelată, bate țărușii înclinați în sens opus cortului.
+Одну сторону опусти ниже — с наветренной. Сделай уклон, чтобы вода стекала, а не копилась лужей.	Lower one side — the windward one. Make a slope so water runs off and does not pool.	Coboară o parte — cea dinspre vânt. Fă o pantă, ca apa să se scurgă și să nu se adune.
+Под ветер подтяни оттяжки регулируемыми узлами.	In wind tighten the guy lines with the adjustable knots.	Pe vânt strânge ancorele cu nodurile reglabile.
+На каждую оттяжку повесь по палочке-«капельнику»: вода не побежит по верёвке под тент.	Hang a small stick as a drip line on every guy line: water will not run along the rope under the tarp.	Agață pe fiecare ancoră câte un bețișor „picurător”: apa nu va curge pe coardă sub prelată.
+Обеззаразить воду	Make water safe	Dezinfectează apa
+Вода из ручья, колодца, озера, когда нет уверенности.	Water from a stream, a well, a lake, when you are not sure.	Apă din pârâu, fântână, lac, când nu ești sigur.
+Мутную воду сначала процеди через ткань и дай отстояться.	Strain cloudy water through cloth first and let it settle.	Apa tulbure strecoar-o mai întâi printr-o cârpă și las-o să se limpezească.
+Кипячение: довести до бурного кипения и держать минуту (в горах выше 2000 м — три минуты).	Boiling: bring to a rolling boil and keep it for a minute (three minutes in mountains above 2000 m).	Fierbere: adu la clocot puternic și ține un minut (la munte peste 2000 m — trei minute).
+Фильтр с порами 0,1–0,2 микрона убирает бактерии и простейших, но не вирусы.	A filter with 0.1–0.2 micron pores removes bacteria and protozoa but not viruses.	Un filtru cu pori de 0,1–0,2 microni îndepărtează bacteriile și protozoarele, dar nu și virusurile.
+Таблетки (хлор, диоксид хлора): строго по инструкции, обычно ждать 30 минут, в холодной воде дольше.	Tablets (chlorine, chlorine dioxide): strictly by the instructions, usually wait 30 minutes, longer in cold water.	Tablete (clor, dioxid de clor): strict după instrucțiuni, de obicei aștepți 30 de minute, în apă rece mai mult.
+Бери воду выше по течению от сёл и пастбищ. Колодец во дворе, которым пользуются хозяева, обычно безопасен.	Take water upstream of villages and pastures. A well in a yard that the owners use is usually safe.	Ia apă din amonte de sate și pășuni. Fântâna din curte, folosită de gazde, e de obicei sigură.
+Костёр без беды	A fire without trouble	Foc fără necazuri
+Развести и потушить костёр.	Light a fire and put it out.	Aprinde și stinge focul.
+Сначала узнай, можно ли: в жару и в лесах часто полный запрет. В сомнении — горелка.	First find out if it is allowed: in heat and in forests there is often a total ban. If in doubt, use a stove.	Mai întâi află dacă e voie: pe caniculă și în păduri e adesea interdicție totală. Dacă ai îndoieli — arzător.
+Место: старое кострище или голая земля, в 5 м от палатки и деревьев, не на торфе и не на корнях.	The spot: an old fire place or bare ground, 5 m from the tent and trees, not on peat and not on roots.	Locul: o vatră veche sau pământ gol, la 5 m de cort și de copaci, nu pe turbă și nu pe rădăcini.
+Растопка: береста, сухие еловые веточки, щепа; потом ветки толщиной с палец, потом дрова.	Tinder: birch bark, dry spruce twigs, wood chips; then finger-thick twigs, then firewood.	Iască: scoarță de mesteacăn, rămurele uscate de molid, surcele; apoi crengi groase cât degetul, apoi lemne.
+Не оставляй без присмотра, держи рядом воду.	Do not leave it unattended, keep water close.	Nu-l lăsa nesupravegheat, ține apă aproape.
+Туши водой, размешай угли, залей снова. Готово, когда золу можно тронуть рукой.	Put it out with water, stir the embers, pour again. Done when you can touch the ash with your hand.	Stinge cu apă, amestecă jarul, toarnă din nou. E gata când poți atinge cenușa cu mâna.
+Гроза в пути	Thunderstorm on the road	Furtună pe drum
+Гром слышен меньше чем через 30 секунд после молнии — гроза ближе 10 км.	Thunder less than 30 seconds after lightning — the storm is closer than 10 km.	Tunetul se aude la mai puțin de 30 de secunde după fulger — furtuna e la mai puțin de 10 km.
+Уйди с вершин, гребней, открытых полей и от воды. Спустись ниже.	Get off summits, ridges, open fields and away from water. Go lower.	Pleacă de pe vârfuri, creste, câmpuri deschise și de lângă apă. Coboară.
+Не прячься под одиноким деревом, у опор ЛЭП, под навесом на вершине.	Do not shelter under a lone tree, by power line pylons, under a shelter on a summit.	Nu te adăposti sub un copac izolat, lângă stâlpii de înaltă tensiune, sub un adăpost de pe vârf.
+Лучшее укрытие — здание или машина. В лесу — среди невысоких деревьев.	The best shelter is a building or a car. In a forest — among low trees.	Cel mai bun adăpost e o clădire sau o mașină. În pădure — printre copaci scunzi.
+Отойди от велосипеда и металлических вещей на 20–30 м.	Move 20–30 m away from the bike and metal things.	Îndepărtează-te la 20–30 m de bicicletă și de obiectele metalice.
+На открытом месте: присядь на корточки на коврик, ноги вместе, голову пригни. Группе разойтись на несколько метров.	In the open: squat on a mat, feet together, head down. A group should spread out a few metres apart.	La loc deschis: stai pe vine pe izopren, cu picioarele lipite și capul aplecat. Grupul să se răsfire la câțiva metri.
+Жди 30 минут после последнего грома.	Wait 30 minutes after the last thunder.	Așteaptă 30 de minute după ultimul tunet.
+Еда и звери ночью	Food and animals at night	Mâncarea și animalele noaptea
+Чтобы ночью в палатку не пришли лисы, собаки, кабаны, а в горах Румынии — медведи.	So that foxes, dogs, wild boars — and in the Romanian mountains bears — do not come to the tent at night.	Ca noaptea să nu vină la cort vulpi, câini, mistreți, iar în munții României — urși.
+Не храни еду, мусор, зубную пасту в палатке.	Do not keep food, rubbish or toothpaste in the tent.	Nu ține mâncare, gunoi sau pastă de dinți în cort.
+Сложи пахнущее в мешок и подвесь на ветку: 3–4 м над землёй и 1–2 м от ствола. Верёвку перекинь с камнем, закрепи выбленкой и полуштыками.	Put everything that smells in a bag and hang it from a branch: 3–4 m above the ground and 1–2 m from the trunk. Throw the rope over with a stone, fix it with a clove hitch and half hitches.	Pune tot ce miroase într-un sac și agață-l de o creangă: la 3–4 m de sol și 1–2 m de trunchi. Aruncă coarda cu o piatră, fixeaz-o cu cabestan și jumătăți de nod.
+Готовь и ешь в стороне от палатки.	Cook and eat away from the tent.	Gătește și mănâncă departe de cort.
+В медвежьих местах (Карпаты) ночуй в кемпингах и у людей, а не в диком лесу.	In bear country (the Carpathians) sleep in campsites and with people, not in the wild forest.	În zonele cu urși (Carpați) înnoptează în campinguri și la oameni, nu în pădurea sălbatică.
+📚 Знания	📚 Knowledge	📚 Cunoștințe
+Работает без интернета. Отмечай, что освоил — за это дают достижения.	Works without internet. Mark what you have learned — it gives achievements.	Funcționează fără internet. Bifează ce ai învățat — primești realizări.
+{} {} · {} из {}	{} {} · {} of {}	{} {} · {} din {}
+Схема рыхлого узла: где верёвка прервана, она проходит снизу.	A loose-knot diagram: where the rope is interrupted, it passes underneath.	Schema nodului lejer: unde coarda e întreruptă, trece pe dedesubt.
+✅ {} (снять отметку)	✅ {} (remove the mark)	✅ {} (scoate bifa)
+☐ {} — отметить	☐ {} — mark	☐ {} — bifează
+🔧 Записал в дневник: {}	🔧 Saved to the diary: {}	🔧 Am notat în jurnal: {}
+🔧 Сделал это в пути — записать в дневник	🔧 Did this on the road — save to the diary	🔧 Am făcut asta pe drum — notează în jurnal
+Карта	Map	Hartă
+Дневник	Diary	Jurnal
+Рюкзак	Backpack	Rucsac
+Впереди	Ahead	În față
+Итоги	Totals	Totaluri
+Ещё	More	Mai mult
+Трек из OsmAnd	Track from OsmAnd	Traseu din OsmAnd
+Импортировано GPX: {}. Смотри вкладку «Ещё».	GPX imported: {}. See the “More” tab.	GPX importat: {}. Vezi fila „Mai mult”.
+Не удалось прочитать GPX	Could not read the GPX	Nu am putut citi fișierul GPX
+🎁 {} передал тебе: {} {} ×{} {}	🎁 {} gave you: {} {} ×{} {}	🎁 {} ți-a dat: {} {} ×{} {}
+Спутник	Companion	Însoțitor
+🏆 Достижение: 	🏆 Achievement: 	🏆 Realizare: 
+Тапни ближе к записанному треку	Tap closer to the recorded track	Atinge mai aproape de traseul înregistrat
+Начало отмечено. Теперь тапни конец отрезка	Start marked. Now tap the end of the stretch	Începutul e marcat. Acum atinge sfârșitul porțiunii
+📷 Фото сохранено на карте	📷 Photo saved on the map	📷 Fotografia a fost salvată pe hartă
+🤝 Последний контакт с {} {}: 	🤝 Last contact with {} {}: 	🤝 Ultimul contact cu {} {}: 
+прямо сейчас, рядом	right now, nearby	chiar acum, aproape
+{} мин назад	{} min ago	acum {} min
+, здесь	, here	, aici
+время неизвестно	time unknown	ora necunoscută
+только что здесь	here just now	adineauri aici
+был здесь {} мин назад	was here {} min ago	a fost aici acum {} min
+был здесь {}	was here {}	a fost aici {}
+Жду сигнал GPS…	Waiting for GPS signal…	Aștept semnalul GPS…
+Пока нечего показывать целиком	Nothing to show in full yet	Încă nu e nimic de arătat în întregime
+📏 Тапни на треке начало отрезка, потом конец	📏 Tap the start of a stretch on the track, then the end	📏 Atinge pe traseu începutul porțiunii, apoi sfârșitul
+Покрытие (кнопка 🚴/🛣)	Surface (button 🚴/🛣)	Suprafață (butonul 🚴/🛣)
+Скорость, км/ч (кнопка 🚴/🛣)	Speed, km/h (button 🚴/🛣)	Viteză, km/h (butonul 🚴/🛣)
+  пауза > 5 мин	  pause > 5 min	  pauză > 5 min
+  план маршрута	  route plan	  plan de traseu
+Долгий тап по карте — метка в этом месте	Long-press the map — a marker at that place	Ține apăsat pe hartă — marcaj în acel loc
+Новый отрезок	New stretch	Porțiune nouă
+из GPX	from GPX	din GPX
+Еда	Food	Mâncare
+Заметка / фото	Note / photo	Notă / foto
+Родник	Spring	Izvor
+Колонка	Water pump	Cișmea
+Колодец	Well	Fântână
+Кран на кладбище/церкви	Tap at a cemetery/church	Robinet la cimitir/biserică
+Ночлег	Overnight	Înnoptare
+Дикая палатка	Wild camping	Cort în sălbăticie
+Кемпинг	Campsite	Camping
+Гостевой дом	Guest house	Pensiune
+Отель	Hotel	Hotel
+Под крышей / у людей	Under a roof / with people	Sub acoperiș / la oameni
+Магазин / кафе	Shop / café	Magazin / cafenea
+Магазин	Shop	Magazin
+Кафе / ресторан	Café / restaurant	Cafenea / restaurant
+Рынок	Market	Piață
+Заправка	Petrol station	Benzinărie
+Расходники / аптечка	Consumables / first-aid kit	Consumabile / trusă
+Таблетки	Pills	Pastile
+Электролит / соль	Electrolyte / salt	Electrolit / sare
+Гель / батончик	Gel / bar	Gel / baton
+Крем от солнца	Sunscreen	Cremă de soare
+Пластырь / бинт	Plaster / bandage	Plasture / bandaj
+Батарейки / пауэрбанк	Batteries / power bank	Baterii / baterie externă
+Камера / заплатка	Tube / patch	Cameră / petec
+Прочее	Other	Altele
+Расход	Expense	Cheltuială
+Транспорт	Transport	Transport
+Связь	Mobile / internet	Comunicații
+Вход / музей	Entry / museum	Intrare / muzeu
+Стирка / душ	Laundry / shower	Spălat / duș
+Погода	Weather	Vreme
+Дождь	Rain	Ploaie
+Сильный ветер	Strong wind	Vânt puternic
+Встречный ветер	Headwind	Vânt din față
+Жара	Heat	Căldură
+Холод	Cold	Frig
+Туман	Fog	Ceață
+Снег	Snow	Zăpadă
+Солнце	Sun	Soare
+Опасность	Danger	Pericol
+Собаки	Dogs	Câini
+Трафик	Traffic	Trafic
+Яма / плохая дорога	Pothole / bad road	Groapă / drum prost
+Крутой спуск	Steep descent	Coborâre abruptă
+Брод / вода	Ford / water	Vad / apă
+Стройка / перекрыто	Roadworks / closed	Lucrări / închis
+Нет обочины	No shoulder	Fără acostament
+Животные	Animals	Animale
+Другое	Other	Altceva
+Смена покрытия	Surface change	Schimbare de suprafață
+Гравий	Gravel	Macadam
+Грунт	Dirt	Pământ
+Лесная тропа	Forest trail	Potecă de pădure
+Брусчатка	Cobblestones	Piatră cubică
+Песок / грязь	Sand / mud	Nisip / noroi
+Отдых	Rest	Odihnă
+Привал	Rest stop	Popas
+Перекус-стоп	Snack stop	Oprire pentru gustare
+Начало этапа	Stage start	Început de etapă
+Точка	Point	Punct
+Пройденный	Travelled	Parcurs
+План маршрута	Route plan	Plan de traseu
+Еда и вода	Food and water	Mâncare și apă
+Аптечка / расходники	First-aid / consumables	Trusă / consumabile
+Вода и напитки	Water and drinks	Apă și băuturi
+Аптечка	First-aid kit	Trusă
+Расходники	Consumables	Consumabile
+Одежда	Clothes	Haine
+Снаряжение	Gear	Echipament
+Велосипед и запчасти	Bike and parts	Bicicletă și piese
+Электроника	Electronics	Electronice
+Голова	Head	Cap
+Очки	Glasses	Ochelari
+Тело	Body	Corp
+Перчатки	Gloves	Mănuși
+Ноги	Legs	Picioare
+Обувь	Shoes	Încălțăminte
+Велосипед	Bike	Bicicletă
+Не изнашивается само	Does not wear out by itself	Nu se uzează singur
+По времени ношения	By time worn	După timpul de purtare
+ч	h	h
+По километрам	By kilometres	După kilometri
+км	km	km
+Огурец	Cucumber	Castravete
+Помидор	Tomato	Roșie
+Яблоко	Apple	Măr
+Груша	Pear	Pară
+Сливы (горсть)	Plums (handful)	Prune (un pumn)
+Абрикосы	Apricots	Caise
+Вишня / черешня (горсть)	Cherries (handful)	Vișine / cireșe (un pumn)
+Виноград (гроздь)	Grapes (bunch)	Struguri (ciorchine)
+Ягоды (горсть)	Berries (handful)	Fructe de pădure (un pumn)
+Орехи (горсть)	Nuts (handful)	Nuci (un pumn)
+Арбуз / дыня (ломоть)	Watermelon / melon (slice)	Pepene (felie)
+Кукуруза	Corn	Porumb
+Находка	Find	Găsit
+нашёл по пути	found on the way	găsit pe drum
+{} м	{} m	{} m
+{} км	{} km	{} km
+{} л	{} l	{} l
+выключено	off	oprit
+нет спутников с ключом — обменяйтесь приглашениями	no companions with a key — exchange invitations	niciun însoțitor cu cheie — schimbați invitații
+нужны разрешения «Устройства поблизости» и «Местоположение»	“Nearby devices” and “Location” permissions are needed	sunt necesare permisiunile „Dispozitive din apropiere” și „Locație”
+ищу спутников рядом…	looking for companions nearby…	caut însoțitori în apropiere…
+не удалось включить: {}	could not turn on: {}	nu am putut porni: {}
+не удалось включить поиск: {}	could not start the search: {}	nu am putut porni căutarea: {}
+остановлено	stopped	oprit
+на связи: 	connected: 	în legătură: 
+На велосипеде	By bike	Cu bicicleta
+Пешком	On foot	Pe jos
+На мотоцикле	By motorcycle	Cu motocicleta
+По воде	On water	Pe apă
+Горы и снег	Mountains and snow	Munți și zăpadă
+Сказочный отряд	Fairy-tale party	Echipă de poveste
+{} {} зовёт тебя в отряд в Rucksaga.\n	{} {} invites you to a party in Rucksaga.\n	{} {} te cheamă în echipă în Rucksaga.\n
+Открой Rucksaga → Ещё → Отряд → «Добавить спутника» и вставь это сообщение целиком.\n	Open Rucksaga → More → Party → “Add a companion” and paste this whole message.\n	Deschide Rucksaga → Mai mult → Echipă → „Adaugă însoțitor” și lipește tot acest mesaj.\n
+В приглашении нет ни страницы, ни ключа	The invitation has neither a page nor a key	Invitația nu conține nici pagină, nici cheie
+Это твоё собственное приглашение	This is your own invitation	Aceasta e propria ta invitație
+{} {}: приглашение обновлено	{} {}: invitation updated	{} {}: invitație actualizată
+{} {} вступает в отряд!	{} {} joins the party!	{} {} intră în echipă!
+страница ещё пустая	the page is still empty	pagina e încă goală
+нет связи	no connection	fără legătură
+Новый герой	New hero	Erou nou
+Выбери имя и аватар. Их увидят спутники по отряду и друзья на странице похода.	Choose a name and an avatar. Your party companions and friends on the trip page will see them.	Alege un nume și un avatar. Le vor vedea însoțitorii din echipă și prietenii pe pagina călătoriei.
+Имя героя	Hero's name	Numele eroului
+Вес, кг (для шкал сытости и воды)	Weight, kg (for the food and water bars)	Greutate, kg (pentru barele de sațietate și apă)
+В путь!	Let's go!	La drum!
+Отряд	Party	Echipă
+Герой без имени	Nameless hero	Erou fără nume
+Пока идёшь один	Travelling alone for now	Deocamdată mergi singur
+В отряде: {}	In the party: {}	În echipă: {}
+Спутники видят друг друга на карте и передают вещи из рюкзака. Каналов два.\n	Companions see each other on the map and pass items from the backpack. There are two channels.\n	Însoțitorii se văd pe hartă și își dau lucruri din rucsac. Sunt două canale.\n
+📡 Рядом, без интернета: телефоны сами находят друг друга по Bluetooth и Wi-Fi (десятки метров) 	📡 Nearby, without internet: the phones find each other over Bluetooth and Wi-Fi (tens of metres) 	📡 Aproape, fără internet: telefoanele se găsesc singure prin Bluetooth și Wi-Fi (zeci de metri) 
+и обмениваются позицией и передачами. Всё шифруется ключом вашей пары (AES-256), посторонний телефон ничего не прочтёт. 	and exchange positions and gifts. Everything is encrypted with your pair key (AES-256), another phone cannot read anything. 	și schimbă poziția și darurile. Totul e criptat cu cheia perechii voastre (AES-256), un telefon străin nu poate citi nimic. 
+Работает, пока приложение открыто или идёт запись трека.\n	Works while the app is open or a track is being recorded.\n	Funcționează cât timp aplicația e deschisă sau se înregistrează traseul.\n
+🌐 Далеко, через интернет: если у спутника включена «Страница для друзей», его позиция читается с неё раз в 2 минуты. Это необязательно.	🌐 Far away, over the internet: if a companion has the “Page for friends” on, their position is read from it every 2 minutes. This is optional.	🌐 Departe, prin internet: dacă însoțitorul are „Pagina pentru prieteni” activă, poziția lui se citește de acolo la fiecare 2 minute. Nu e obligatoriu.
+📡 Офлайн-связь рядом	📡 Offline link nearby	📡 Legătură offline în apropiere
+Статус: {}	Status: {}	Stare: {}
+Дать разрешения для офлайн-связи	Grant permissions for the offline link	Acordă permisiunile pentru legătura offline
+Страница для друзей выключена: вдали друг от друга спутники тебя не видят, рядом — видят.	The page for friends is off: far apart companions do not see you, nearby they do.	Pagina pentru prieteni e oprită: de departe însoțitorii nu te văd, de aproape — te văd.
+Позвать в отряд	Invite to the party	Cheamă în echipă
+📨 Позвать в отряд	📨 Invite to the party	📨 Cheamă în echipă
+＋ Добавить спутника	＋ Add a companion	＋ Adaugă însoțitor
+📡 рядом, на связи	📡 nearby, connected	📡 aproape, în legătură
+🤝 последний контакт {}	🤝 last contact {}	🤝 ultimul contact {}
+позиция от {}	position from {}	poziție de la {}
+ещё не видно	not visible yet	încă nu se vede
+🔓 нет ключа: попроси новое приглашение	🔓 no key: ask for a new invitation	🔓 fără cheie: cere o invitație nouă
+🔐 ключ есть	🔐 has a key	🔐 are cheie
+🔊 Игровые звуки	🔊 Game sounds	🔊 Sunete de joc
+Новый спутник	New companion	Însoțitor nou
+Вставь приглашение, которое прислал спутник, целиком. Чтобы заработала офлайн-связь и шифрование, 	Paste the whole invitation your companion sent. For the offline link and encryption to work, 	Lipește întreaga invitație trimisă de însoțitor. Ca legătura offline și criptarea să funcționeze, 
+обменяться приглашениями должны оба: ты ему и он тебе.	both must exchange invitations: you to them and they to you.	amândoi trebuie să schimbați invitații: tu lui și el ție.
+Приглашение	Invitation	Invitație
+ · 🔐 с ключом	 · 🔐 with a key	 · 🔐 cu cheie
+ · без ключа	 · without a key	 · fără cheie
+Не понимаю этот текст	I do not understand this text	Nu înțeleg acest text
+Принять в отряд	Accept into the party	Primește în echipă
+Последняя публикация: {}	Last publication: {}	Ultima publicare: {}
+Ещё не публиковалось	Not published yet	Încă nu s-a publicat
+\nОшибка: {}	\nError: {}	\nEroare: {}
+Не заданы репозиторий и токен	Repository and token are not set	Depozitul și tokenul nu sunt setate
+Опубликовано	Published	Publicat
+, новых фото: {}	, new photos: {}	, fotografii noi: {}
+Не удалось опубликовать: {}	Could not publish: {}	Nu am putut publica: {}
+Нужно разрешение на геолокацию (настройки телефона)	Location permission is needed (phone settings)	E nevoie de permisiunea de localizare (setările telefonului)
+⏺ Записать трек	⏺ Record track	⏺ Înregistrează traseul
+🔋 Эконом	🔋 Eco	🔋 Eco
+⏸ Пауза  	⏸ Paused  	⏸ Pauză  
+{} · {} в движении	{} · {} moving	{} · {} în mișcare
+{} км/ч · всего {} · GPS ±{} м	{} km/h · total {} · GPS ±{} m	{} km/h · total {} · GPS ±{} m
+ · жду спутники…	 · waiting for satellites…	 · aștept sateliții…
+▶ Дальше	▶ Resume	▶ Continuă
+⏸ Пауза	⏸ Pause	⏸ Pauză
+⏹ Стоп	⏹ Stop	⏹ Stop
+За мной	Follow me	Urmărește-mă
+Покрытие сейчас:	Surface now:	Suprafața acum:
+🛣 Покрытие: {}	🛣 Surface: {}	🛣 Suprafață: {}
+Закончить запись?	Finish recording?	Închei înregistrarea?
+Трек сохранится на вкладке «Ещё», дальше будет писаться уже новый.	The track is saved on the “More” tab; a new one will be recorded after that.	Traseul se salvează în fila „Mai mult”; apoi se va înregistra unul nou.
+Закончить	Finish	Încheie
+Запись трека	Track recording	Înregistrare traseu
+Запись 	Recording 	Înregistrare 
+ · в движении 	 · moving 	 · în mișcare 
+Запись трека на паузе	Track recording paused	Înregistrarea traseului e în pauză
+Пишу трек	Recording the track	Înregistrez traseul
+Продолжить	Resume	Continuă
+Пауза	Pause	Pauză
+Фото	Photo	Foto
+Из рюкзака	From the backpack	Din rucsac
+{} {} — отмечено	{} {} — marked	{} {} — marcat
+ (без места: нет GPS)	 (no location: no GPS)	 (fără loc: nu e GPS)
+← Назад	← Back	← Înapoi
+🎒 Что взял?	🎒 What did you take?	🎒 Ce ai luat?
+В рюкзаке нет еды и расходников. Добавь их на вкладке «Рюкзак».	There is no food or consumables in the backpack. Add them on the “Backpack” tab.	În rucsac nu sunt mâncare și consumabile. Adaugă-le în fila „Rucsac”.
+{} {} — взял из рюкзака	{} {} — taken from the backpack	{} {} — luat din rucsac
+Что случилось?	What happened?	Ce s-a întâmplat?
+Подробнее…	More details…	Mai multe detalii…
+не подключён	not connected	neconectat
+Датчик пульса	Heart-rate sensor	Senzor de puls
+нет разрешения Bluetooth	no Bluetooth permission	fără permisiune Bluetooth
+Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
+подключаюсь…	connecting…	mă conectez…
+подключён	connected	conectat
+нет связи, жду датчик…	no link, waiting for the sensor…	fără legătură, aștept senzorul…
+датчик телефона	phone sensor	senzorul telefonului
+погода Open-Meteo	Open-Meteo weather	vremea Open-Meteo
+📏 Отрезок	📏 Stretch	📏 Porțiune
+Дни	Days	Zile
+Этапы	Stages	Etape
+Графики	Charts	Grafice
+Этапов пока нет. В дневнике добавь «🏁 Начало этапа» в момент старта этапа 	No stages yet. In the diary add “🏁 Stage start” at the moment a stage begins 	Încă nu sunt etape. În jurnal adaugă „🏁 Început de etapă” în momentul în care pornește etapa 
+(например, утром каждого перегона или у каждого крупного города). 	(for example every morning or at every big town). 	(de exemplu în fiecare dimineață sau la fiecare oraș mare). 
+Этап длится до следующей такой отметки.	A stage lasts until the next such mark.	Etapa durează până la următorul astfel de marcaj.
+Пока нет ни записей, ни пройденных треков.	No entries and no travelled tracks yet.	Încă nu sunt nici însemnări, nici trasee parcurse.
+🚴 {} · в движении {} · ↗ {} м	🚴 {} · moving {} · ↗ {} m	🚴 {} · în mișcare {} · ↗ {} m
+❤️ ср. {}, макс. {} уд/мин	❤️ avg {}, max {} bpm	❤️ medie {}, max. {} bpm
+🎒 Ушло из рюкзака: 	🎒 Left the backpack: 	🎒 A ieșit din rucsac: 
+🎒 Пришло в рюкзак: 	🎒 Came into the backpack: 	🎒 A intrat în rucsac: 
+ · {} ккал/км	 · {} kcal/km	 · {} kcal/km
+🔥 {} ккал ({} приём.){}	🔥 {} kcal ({} meals){}	🔥 {} kcal ({} mese){}
+▲ свернуть	▲ collapse	▲ restrânge
+▼ что ел, пил, принял, на что потратил	▼ what you ate, drank, took, spent on	▼ ce ai mâncat, băut, luat, pe ce ai cheltuit
+Питьё	Drinks	Băuturi
+Другие траты	Other spending	Alte cheltuieli
+Записей нет	No entries	Nu sunt însemnări
+Графики появятся, когда будут записи или треки.	Charts appear when there are entries or tracks.	Graficele apar când există însemnări sau trasee.
+Проехал за день	Travelled per day	Parcurs pe zi
+ккал	kcal	kcal
+Набор высоты	Climbing	Urcare
+Средний пульс	Average heart rate	Puls mediu
+Самая высокая температура	Highest temperature	Cea mai mare temperatură
+всего {} {} · в среднем {} {}/день	total {} {} · on average {} {}/day	total {} {} · în medie {} {}/zi
+Куда ушли деньги	Where the money went	Unde s-au dus banii
+сейчас	now	acum
+🏁 Этап {}: {}	🏁 Stage {}: {}	🏁 Etapa {}: {}
+Всего за поездку	Whole trip	Total pe călătorie
+{} дн.	{} d	{} zile
+Ошибка: {}	Error: {}	Eroare: {}
+Импорт GPX…	Importing GPX…	Import GPX…
+Трек	Track	Traseu
+В файле не нашлось ни трека, ни точек	The file has neither a track nor points	În fișier nu s-a găsit nici traseu, nici puncte
+Импортировано файлов: {}	Files imported: {}	Fișiere importate: {}
+Импорт фото…	Importing photos…	Import fotografii…
+Фото: {} по GPS из снимка, {} привязано к треку по времени, {} без места	Photos: {} by GPS from the picture, {} tied to the track by time, {} without location	Fotografii: {} după GPS-ul din poză, {} legate de traseu după oră, {} fără loc
+Экспорт…	Exporting…	Export…
+Дневник сохранён в CSV	Diary saved as CSV	Jurnalul a fost salvat în CSV
+Метки сохранены в GPX — их можно открыть в OsmAnd	Markers saved as GPX — they can be opened in OsmAnd	Marcajele au fost salvate în GPX — pot fi deschise în OsmAnd
+Резервная копия…	Backing up…	Copie de rezervă…
+Резервная копия сохранена	Backup saved	Copia de rezervă a fost salvată
+Треки и маршруты	Tracks and routes	Trasee și rute
+Свой трек пишется кнопкой «⏺ Записать трек» на карте. Готовый маршрут (GPX) можно открыть кнопкой ниже 	Your own track is recorded with the “⏺ Record track” button on the map. A ready route (GPX) can be opened with the button below 	Traseul propriu se înregistrează cu butonul „⏺ Înregistrează traseul” de pe hartă. O rută gata făcută (GPX) se deschide cu butonul de mai jos 
+или через «Поделиться» → «Rucksaga» из любого приложения. 	or via “Share” → “Rucksaga” from any app. 	sau prin „Distribuie” → „Rucksaga” din orice aplicație. 
+Трек со временем считается пройденным (красится по скорости), без времени — планом.	A track with time counts as travelled (coloured by speed), without time — as a plan.	Un traseu cu timp e considerat parcurs (colorat după viteză), fără timp — plan.
+Импорт GPX	Import GPX	Importă GPX
+Треков пока нет.	No tracks yet.	Încă nu sunt trasee.
+{} · {} точек	{} · {} points	{} · {} puncte
+ · {} меток	 · {} markers	 · {} marcaje
+Выбери фото из галереи — приложение поставит их на карту: по GPS из снимка, а если его нет — 	Choose photos from the gallery — the app puts them on the map: by GPS from the picture, or if there is none — 	Alege fotografii din galerie — aplicația le pune pe hartă: după GPS-ul din poză, iar dacă lipsește — 
+по времени съёмки на пройденный трек (нужен импортированный трек со временем).	by the time taken onto the travelled track (an imported track with time is needed).	după ora fotografierii, pe traseul parcurs (e nevoie de un traseu importat cu timp).
+Импорт фото на трек	Import photos onto the track	Importă fotografii pe traseu
+📚 База знаний: узлы, ремонт, первая помощь, лагерь	📚 Knowledge base: knots, repairs, first aid, camp	📚 Bază de cunoștințe: noduri, reparații, prim ajutor, tabără
+Курсы валют	Exchange rates	Cursuri valutare
+Траты пишутся в той валюте, в которой платил; в итогах всё пересчитывается в евро по этим курсам.	Spending is saved in the currency you paid in; in the totals everything is converted to euro at these rates.	Cheltuielile se notează în moneda în care ai plătit; în totaluri totul se recalculează în euro la aceste cursuri.
+Экспорт	Export	Export
+Дневник в CSV (для Excel)	Diary as CSV (for Excel)	Jurnal în CSV (pentru Excel)
+Метки в GPX (для OsmAnd)	Markers as GPX (for OsmAnd)	Marcaje în GPX (pentru OsmAnd)
+Резервная копия	Backup	Copie de rezervă
+Новая версия приложения ставится поверх старой, и дневник сохраняется. На всякий случай приложение 	A new version of the app installs over the old one and the diary is kept. Just in case, the app 	Versiunea nouă a aplicației se instalează peste cea veche și jurnalul se păstrează. Pentru orice eventualitate, aplicația 
+раз в день и после каждой записи трека само кладёт копию (база + фото) в «Загрузки/Velodnevnik» 	once a day and after every track recording puts a copy (database + photos) in “Downloads/Velodnevnik” 	pune singură, o dată pe zi și după fiecare înregistrare de traseu, o copie (bază + fotografii) în „Descărcări/Velodnevnik” 
+(хранятся 14 последних). Эта папка переживает удаление приложения и смену телефона, 	(the last 14 are kept). This folder survives uninstalling the app and changing the phone, 	(se păstrează ultimele 14). Acest dosar rezistă la dezinstalarea aplicației și la schimbarea telefonului, 
+если её скопировать.	if you copy it.	dacă îl copiezi.
+Последняя копия: {}	Last backup: {}	Ultima copie: {}
+Копий ещё не было	No backups yet	Încă nu există copii
+Сохраняю копию…	Saving a backup…	Salvez copia…
+Сохранено в Загрузки/Velodnevnik: {}	Saved to Downloads/Velodnevnik: {}	Salvat în Descărcări/Velodnevnik: {}
+Нечего сохранять — дневник пуст	Nothing to save — the diary is empty	Nimic de salvat — jurnalul e gol
+Сохранить копию сейчас	Back up now	Salvează o copie acum
+Сохранить копию в другое место…	Save a backup elsewhere…	Salvează copia în alt loc…
+Восстановить из копии…	Restore from a backup…	Restaurează din copie…
+Карта берётся из OpenStreetMap и кэшируется: просмотри район маршрута дома через Wi-Fi 	The map comes from OpenStreetMap and is cached: browse the route area at home over Wi-Fi 	Harta vine din OpenStreetMap și se păstrează în cache: parcurge acasă, prin Wi-Fi, zona traseului 
+на нужных масштабах, и он будет виден без интернета.	at the zoom levels you need, and it will be visible without internet.	la nivelurile de zoom necesare, și va fi vizibilă fără internet.
+Восстановить дневник из копии?	Restore the diary from a backup?	Restaurezi jurnalul din copie?
+Текущие записи и треки заменятся данными из файла. Перед этим текущее состояние тоже сохранится копией в «Загрузки/Velodnevnik».	Current entries and tracks will be replaced with the data from the file. Before that the current state is also saved as a backup in “Downloads/Velodnevnik”.	Însemnările și traseele actuale vor fi înlocuite cu datele din fișier. Înainte de asta, starea actuală se salvează și ea ca o copie în „Descărcări/Velodnevnik”.
+Восстанавливаю…	Restoring…	Restaurez…
+Восстановить	Restore	Restaurează
+Удалить «{}»?	Delete “{}”?	Ștergi „{}”?
+Удалится трек и метки, пришедшие из этого GPX.	The track and the markers that came from this GPX will be deleted.	Se vor șterge traseul și marcajele venite din acest GPX.
+И записи дневника за время трека: {} (еда, траты, метки, фото)	And the diary entries made during the track: {} (food, spending, markers, photos)	Și însemnările din jurnal din timpul traseului: {} (mâncare, cheltuieli, marcaje, fotografii)
+Страница для друзей обновится сразу.	The page for friends will update at once.	Pagina pentru prieteni se va actualiza imediat.
+Трек удалён	Track deleted	Traseu șters
+, записей: {}	, entries: {}	, însemnări: {}
+Страница для друзей	Page for friends	Pagina pentru prieteni
+Приложение выкладывает трек, метки, фото, еду и траты на страницу GitHub Pages: при открытии приложения, 	The app publishes the track, markers, photos, food and spending to a GitHub Pages page: when the app is opened, 	Aplicația publică traseul, marcajele, fotografiile, mâncarea și cheltuielile pe o pagină GitHub Pages: la deschiderea aplicației, 
+каждые 30 минут во время записи трека и после её остановки (когда есть интернет). 	every 30 minutes while recording a track and after it stops (when there is internet). 	la fiecare 30 de minute în timpul înregistrării traseului și după oprirea ei (când există internet). 
+Страница публичная: кто знает ссылку, тот видит. Задержка прячет самые свежие точки, чтобы не было видно, где ты сейчас ночуешь.	The page is public: whoever knows the link can see it. The delay hides the newest points so it is not visible where you are sleeping right now.	Pagina e publică: cine știe linkul o vede. Întârzierea ascunde cele mai noi puncte, ca să nu se vadă unde înnoptezi acum.
+Публиковать	Publish	Publică
+Репозиторий (владелец/имя)	Repository (owner/name)	Depozit (proprietar/nume)
+Токен GitHub (Contents: read and write)	GitHub token (Contents: read and write)	Token GitHub (Contents: read and write)
+Задержка показа:	Display delay:	Întârzierea afișării:
+1 ч	1 h	1 h
+3 ч	3 h	3 h
+12 ч	12 h	12 h
+🔒 Приватность	🔒 Privacy	🔒 Confidențialitate
+Метки и фото на карте — только рядом с опубликованным треком (300 м). Остальные записи видны в списках без места.	Markers and photos on the map — only near the published track (300 m). Other entries appear in lists without a location.	Marcaje și fotografii pe hartă — doar lângă traseul publicat (300 m). Celelalte însemnări apar în liste fără loc.
+Зона «дом» не задана.	The “home” zone is not set.	Zona „acasă” nu e setată.
+Зона «дом»: радиус {} м — ничего внутри неё не публикуется (трек, метки, фото).	“Home” zone: radius {} m — nothing inside it is published (track, markers, photos).	Zona „acasă”: rază {} m — nimic din interiorul ei nu se publică (traseu, marcaje, fotografii).
+🏠 Я сейчас дома	🏠 I am at home now	🏠 Sunt acasă acum
+🏠 Обновить	🏠 Update	🏠 Actualizează
+Ссылка для друзей: 	Link for friends: 	Link pentru prieteni: 
+Публикую…	Publishing…	Public…
+Опубликовать сейчас	Publish now	Publică acum
+Датчики	Sensors	Senzori
+Нагрудный датчик пульса по Bluetooth: подходят почти все, включая китайские (Coospo, Magene, iGPSport и т. п.), 	A Bluetooth chest heart-rate strap: almost all of them work, including Chinese ones (Coospo, Magene, iGPSport and the like), 	Centură de puls pe piept prin Bluetooth: merg aproape toate, inclusiv cele chinezești (Coospo, Magene, iGPSport etc.), 
+если они умеют Bluetooth, а не только ANT+. Надень датчик и смочи контакты, иначе он не включится. 	if they support Bluetooth and not only ANT+. Put the strap on and wet the contacts, otherwise it will not turn on. 	dacă au Bluetooth, nu doar ANT+. Pune centura și umezește contactele, altfel nu pornește. 
+Пульс пишется на графики, пока идёт запись трека.	Heart rate goes to the charts while a track is being recorded.	Pulsul se trece în grafice cât timp se înregistrează traseul.
+датчик не выбран	no sensor selected	niciun senzor ales
+ · {} уд/мин	 · {} bpm	 · {} bpm
+Ищу…	Searching…	Caut…
+Найти датчик	Find a sensor	Găsește senzorul
+Проверить	Check	Verifică
+Забыть	Forget	Uită
+Если датчик не находится: он должен быть на теле и не подключён к другому телефону или часам.	If the sensor is not found: it must be on your body and not connected to another phone or watch.	Dacă senzorul nu e găsit: trebuie să fie pe corp și să nu fie conectat la alt telefon sau ceas.
+🌡 Температура: 	🌡 Temperature: 	🌡 Temperatură: 
+в телефоне есть термометр, пишу с него.	the phone has a thermometer, recording from it.	telefonul are termometru, înregistrez de la el.
+в этом телефоне термометра нет (как почти во всех). Во время записи раз в 30 минут беру температуру воздуха 	this phone has no thermometer (like almost all). While recording I take the air temperature every 30 minutes 	acest telefon nu are termometru (ca aproape toate). În timpul înregistrării iau la fiecare 30 de minute temperatura aerului 
+для твоей точки из погоды Open-Meteo, если есть интернет. Без интернета точек на графике не будет.	for your position from Open-Meteo weather, if there is internet. Without internet there will be no points on the chart.	pentru punctul tău din vremea Open-Meteo, dacă există internet. Fără internet nu vor fi puncte pe grafic.

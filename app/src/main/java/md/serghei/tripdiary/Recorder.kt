@@ -121,6 +121,7 @@ class RecordService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Lang.load(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Запись трека", NotificationManager.IMPORTANCE_LOW))
     }
@@ -289,12 +290,12 @@ class RecordService : Service() {
         val text = Fmt.km(Recorder.distM) + " · в движении " + Fmt.duration(Recorder.movingSec)
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setContentTitle(if (Recorder.paused) "Запись трека на паузе" else "Пишу трек")
-            .setContentText(text)
+            .setContentTitle(Lang.tr(if (Recorder.paused) "Запись трека на паузе" else "Пишу трек"))
+            .setContentText(Lang.tr(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
-            .addAction(0, if (Recorder.paused) "Продолжить" else "Пауза", toggle)
+            .addAction(0, Lang.tr(if (Recorder.paused) "Продолжить" else "Пауза"), toggle)
             .build()
     }
 

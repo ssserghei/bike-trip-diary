@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -140,7 +139,7 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
     if (!publishing) Text("Страница для друзей выключена: вдали друг от друга спутники тебя не видят, рядом — видят.", fontSize = 12.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
-            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Party.invite(ctx))
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Lang.tr(Party.invite(ctx)))
             ctx.startActivity(Intent.createChooser(send, "Позвать в отряд"))
         }) { Text("📨 Позвать в отряд") }
         OutlinedButton(onClick = { adding = true }) { Text("＋ Добавить спутника") }

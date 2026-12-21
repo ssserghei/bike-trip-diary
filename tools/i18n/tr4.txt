@@ -1,0 +1,356 @@
+715 | More | Mai mult
+716 | Track from OsmAnd | Traseu din OsmAnd
+717 | GPX imported: {}. See the “More” tab. | GPX importat: {}. Vezi fila „Mai mult”.
+718 | Could not read the GPX | Nu am putut citi fișierul GPX
+719 | 🎁 {} gave you: {} {} ×{} {} | 🎁 {} ți-a dat: {} {} ×{} {}
+720 | Companion | Însoțitor
+721 | 🏆 Achievement: | 🏆 Realizare:
+722 | Tap closer to the recorded track | Atinge mai aproape de traseul înregistrat
+723 | Start marked. Now tap the end of the stretch | Începutul e marcat. Acum atinge sfârșitul porțiunii
+724 | 📷 Photo saved on the map | 📷 Fotografia a fost salvată pe hartă
+725 | 🤝 Last contact with {} {}: | 🤝 Ultimul contact cu {} {}:
+726 | right now, nearby | chiar acum, aproape
+727 | {} min ago | acum {} min
+728 | , here | , aici
+729 | time unknown | ora necunoscută
+730 | here just now | adineauri aici
+731 | was here {} min ago | a fost aici acum {} min
+732 | was here {} | a fost aici {}
+733 | Waiting for GPS signal… | Aștept semnalul GPS…
+734 | Nothing to show in full yet | Încă nu e nimic de arătat în întregime
+735 | 📏 Tap the start of a stretch on the track, then the end | 📏 Atinge pe traseu începutul porțiunii, apoi sfârșitul
+736 | Surface (button 🚴/🛣) | Suprafață (butonul 🚴/🛣)
+737 | Speed, km/h (button 🚴/🛣) | Viteză, km/h (butonul 🚴/🛣)
+738 | pause > 5 min | pauză > 5 min
+739 | route plan | plan de traseu
+740 | Long-press the map — a marker at that place | Ține apăsat pe hartă — marcaj în acel loc
+741 | New stretch | Porțiune nouă
+742 | from GPX | din GPX
+743 | Food | Mâncare
+744 | Note / photo | Notă / foto
+745 | Spring | Izvor
+746 | Water pump | Cișmea
+747 | Well | Fântână
+748 | Tap at a cemetery/church | Robinet la cimitir/biserică
+749 | Overnight | Înnoptare
+750 | Wild camping | Cort în sălbăticie
+751 | Campsite | Camping
+752 | Guest house | Pensiune
+753 | Hotel | Hotel
+754 | Under a roof / with people | Sub acoperiș / la oameni
+755 | Shop / café | Magazin / cafenea
+756 | Shop | Magazin
+757 | Café / restaurant | Cafenea / restaurant
+758 | Market | Piață
+759 | Petrol station | Benzinărie
+760 | Consumables / first-aid kit | Consumabile / trusă
+761 | Pills | Pastile
+762 | Electrolyte / salt | Electrolit / sare
+763 | Gel / bar | Gel / baton
+764 | Sunscreen | Cremă de soare
+765 | Plaster / bandage | Plasture / bandaj
+766 | Batteries / power bank | Baterii / baterie externă
+767 | Tube / patch | Cameră / petec
+768 | Other | Altele
+769 | Expense | Cheltuială
+770 | Transport | Transport
+771 | Mobile / internet | Comunicații
+772 | Entry / museum | Intrare / muzeu
+773 | Laundry / shower | Spălat / duș
+774 | Weather | Vreme
+775 | Rain | Ploaie
+776 | Strong wind | Vânt puternic
+777 | Headwind | Vânt din față
+778 | Heat | Căldură
+779 | Cold | Frig
+780 | Fog | Ceață
+781 | Snow | Zăpadă
+782 | Sun | Soare
+783 | Danger | Pericol
+784 | Dogs | Câini
+785 | Traffic | Trafic
+786 | Pothole / bad road | Groapă / drum prost
+787 | Steep descent | Coborâre abruptă
+788 | Ford / water | Vad / apă
+789 | Roadworks / closed | Lucrări / închis
+790 | No shoulder | Fără acostament
+791 | Animals | Animale
+792 | Other | Altceva
+793 | Surface change | Schimbare de suprafață
+794 | Gravel | Macadam
+795 | Dirt | Pământ
+796 | Forest trail | Potecă de pădure
+797 | Cobblestones | Piatră cubică
+798 | Sand / mud | Nisip / noroi
+799 | Rest | Odihnă
+800 | Rest stop | Popas
+801 | Snack stop | Oprire pentru gustare
+802 | Stage start | Început de etapă
+803 | Point | Punct
+804 | Travelled | Parcurs
+805 | Route plan | Plan de traseu
+806 | Food and water | Mâncare și apă
+807 | First-aid / consumables | Trusă / consumabile
+808 | Water and drinks | Apă și băuturi
+809 | First-aid kit | Trusă
+810 | Consumables | Consumabile
+811 | Clothes | Haine
+812 | Gear | Echipament
+813 | Bike and parts | Bicicletă și piese
+814 | Electronics | Electronice
+815 | Head | Cap
+816 | Glasses | Ochelari
+817 | Body | Corp
+818 | Gloves | Mănuși
+819 | Legs | Picioare
+820 | Shoes | Încălțăminte
+821 | Bike | Bicicletă
+822 | Does not wear out by itself | Nu se uzează singur
+823 | By time worn | După timpul de purtare
+824 | h | h
+825 | By kilometres | După kilometri
+826 | km | km
+827 | Cucumber | Castravete
+828 | Tomato | Roșie
+829 | Apple | Măr
+830 | Pear | Pară
+831 | Plums (handful) | Prune (un pumn)
+832 | Apricots | Caise
+833 | Cherries (handful) | Vișine / cireșe (un pumn)
+834 | Grapes (bunch) | Struguri (ciorchine)
+835 | Berries (handful) | Fructe de pădure (un pumn)
+836 | Nuts (handful) | Nuci (un pumn)
+837 | Watermelon / melon (slice) | Pepene (felie)
+838 | Corn | Porumb
+839 | Find | Găsit
+840 | found on the way | găsit pe drum
+841 | {} m | {} m
+842 | {} km | {} km
+843 | {} l | {} l
+852 | off | oprit
+853 | no companions with a key — exchange invitations | niciun însoțitor cu cheie — schimbați invitații
+854 | “Nearby devices” and “Location” permissions are needed | sunt necesare permisiunile „Dispozitive din apropiere” și „Locație”
+855 | looking for companions nearby… | caut însoțitori în apropiere…
+856 | could not turn on: {} | nu am putut porni: {}
+857 | could not start the search: {} | nu am putut porni căutarea: {}
+858 | stopped | oprit
+859 | connected: | în legătură:
+860 | By bike | Cu bicicleta
+861 | On foot | Pe jos
+862 | By motorcycle | Cu motocicleta
+863 | On water | Pe apă
+864 | Mountains and snow | Munți și zăpadă
+865 | Fairy-tale party | Echipă de poveste
+866 | {} {} invites you to a party in Rucksaga.\n | {} {} te cheamă în echipă în Rucksaga.\n
+867 | Open Rucksaga → More → Party → “Add a companion” and paste this whole message.\n | Deschide Rucksaga → Mai mult → Echipă → „Adaugă însoțitor” și lipește tot acest mesaj.\n
+868 | The invitation has neither a page nor a key | Invitația nu conține nici pagină, nici cheie
+869 | This is your own invitation | Aceasta e propria ta invitație
+870 | {} {}: invitation updated | {} {}: invitație actualizată
+871 | {} {} joins the party! | {} {} intră în echipă!
+872 | the page is still empty | pagina e încă goală
+873 | no connection | fără legătură
+874 | New hero | Erou nou
+875 | Choose a name and an avatar. Your party companions and friends on the trip page will see them. | Alege un nume și un avatar. Le vor vedea însoțitorii din echipă și prietenii pe pagina călătoriei.
+876 | Hero's name | Numele eroului
+877 | Weight, kg (for the food and water bars) | Greutate, kg (pentru barele de sațietate și apă)
+878 | Let's go! | La drum!
+879 | Party | Echipă
+880 | Nameless hero | Erou fără nume
+881 | Travelling alone for now | Deocamdată mergi singur
+882 | In the party: {} | În echipă: {}
+883 | Companions see each other on the map and pass items from the backpack. There are two channels.\n | Însoțitorii se văd pe hartă și își dau lucruri din rucsac. Sunt două canale.\n
+884 | 📡 Nearby, without internet: the phones find each other over Bluetooth and Wi-Fi (tens of metres) | 📡 Aproape, fără internet: telefoanele se găsesc singure prin Bluetooth și Wi-Fi (zeci de metri)
+885 | and exchange positions and gifts. Everything is encrypted with your pair key (AES-256), another phone cannot read anything. | și schimbă poziția și darurile. Totul e criptat cu cheia perechii voastre (AES-256), un telefon străin nu poate citi nimic.
+886 | Works while the app is open or a track is being recorded.\n | Funcționează cât timp aplicația e deschisă sau se înregistrează traseul.\n
+887 | 🌐 Far away, over the internet: if a companion has the “Page for friends” on, their position is read from it every 2 minutes. This is optional. | 🌐 Departe, prin internet: dacă însoțitorul are „Pagina pentru prieteni” activă, poziția lui se citește de acolo la fiecare 2 minute. Nu e obligatoriu.
+888 | 📡 Offline link nearby | 📡 Legătură offline în apropiere
+889 | Status: {} | Stare: {}
+890 | Grant permissions for the offline link | Acordă permisiunile pentru legătura offline
+891 | The page for friends is off: far apart companions do not see you, nearby they do. | Pagina pentru prieteni e oprită: de departe însoțitorii nu te văd, de aproape — te văd.
+892 | Invite to the party | Cheamă în echipă
+893 | 📨 Invite to the party | 📨 Cheamă în echipă
+894 | ＋ Add a companion | ＋ Adaugă însoțitor
+895 | 📡 nearby, connected | 📡 aproape, în legătură
+896 | 🤝 last contact {} | 🤝 ultimul contact {}
+897 | position from {} | poziție de la {}
+898 | not visible yet | încă nu se vede
+899 | 🔓 no key: ask for a new invitation | 🔓 fără cheie: cere o invitație nouă
+900 | 🔐 has a key | 🔐 are cheie
+901 | 🔊 Game sounds | 🔊 Sunete de joc
+902 | New companion | Însoțitor nou
+903 | Paste the whole invitation your companion sent. For the offline link and encryption to work, | Lipește întreaga invitație trimisă de însoțitor. Ca legătura offline și criptarea să funcționeze,
+904 | both must exchange invitations: you to them and they to you. | amândoi trebuie să schimbați invitații: tu lui și el ție.
+905 | Invitation | Invitație
+906 | · 🔐 with a key | · 🔐 cu cheie
+907 | · without a key | · fără cheie
+908 | I do not understand this text | Nu înțeleg acest text
+909 | Accept into the party | Primește în echipă
+910 | Last publication: {} | Ultima publicare: {}
+911 | Not published yet | Încă nu s-a publicat
+912 | \nError: {} | \nEroare: {}
+913 | Repository and token are not set | Depozitul și tokenul nu sunt setate
+914 | Published | Publicat
+915 | , new photos: {} | , fotografii noi: {}
+916 | Could not publish: {} | Nu am putut publica: {}
+917 | Location permission is needed (phone settings) | E nevoie de permisiunea de localizare (setările telefonului)
+918 | ⏺ Record track | ⏺ Înregistrează traseul
+919 | 🔋 Eco | 🔋 Eco
+920 | ⏸ Paused | ⏸ Pauză
+921 | {} · {} moving | {} · {} în mișcare
+922 | {} km/h · total {} · GPS ±{} m | {} km/h · total {} · GPS ±{} m
+923 | · waiting for satellites… | · aștept sateliții…
+924 | ▶ Resume | ▶ Continuă
+925 | ⏸ Pause | ⏸ Pauză
+926 | ⏹ Stop | ⏹ Stop
+927 | Follow me | Urmărește-mă
+928 | Surface now: | Suprafața acum:
+929 | 🛣 Surface: {} | 🛣 Suprafață: {}
+930 | Finish recording? | Închei înregistrarea?
+931 | The track is saved on the “More” tab; a new one will be recorded after that. | Traseul se salvează în fila „Mai mult”; apoi se va înregistra unul nou.
+932 | Finish | Încheie
+933 | Track recording | Înregistrare traseu
+934 | Recording | Înregistrare
+935 | · moving | · în mișcare
+936 | Track recording paused | Înregistrarea traseului e în pauză
+937 | Recording the track | Înregistrez traseul
+938 | Resume | Continuă
+939 | Pause | Pauză
+940 | Photo | Foto
+941 | From the backpack | Din rucsac
+942 | {} {} — marked | {} {} — marcat
+943 | (no location: no GPS) | (fără loc: nu e GPS)
+944 | ← Back | ← Înapoi
+945 | 🎒 What did you take? | 🎒 Ce ai luat?
+946 | There is no food or consumables in the backpack. Add them on the “Backpack” tab. | În rucsac nu sunt mâncare și consumabile. Adaugă-le în fila „Rucsac”.
+947 | {} {} — taken from the backpack | {} {} — luat din rucsac
+948 | What happened? | Ce s-a întâmplat?
+949 | More details… | Mai multe detalii…
+950 | not connected | neconectat
+951 | Heart-rate sensor | Senzor de puls
+952 | no Bluetooth permission | fără permisiune Bluetooth
+953 | Bluetooth is off | Bluetooth e oprit
+954 | connecting… | mă conectez…
+955 | connected | conectat
+956 | no link, waiting for the sensor… | fără legătură, aștept senzorul…
+957 | phone sensor | senzorul telefonului
+958 | Open-Meteo weather | vremea Open-Meteo
+959 | 📏 Stretch | 📏 Porțiune
+960 | Days | Zile
+961 | Stages | Etape
+962 | Charts | Grafice
+963 | No stages yet. In the diary add “🏁 Stage start” at the moment a stage begins | Încă nu sunt etape. În jurnal adaugă „🏁 Început de etapă” în momentul în care pornește etapa
+964 | (for example every morning or at every big town). | (de exemplu în fiecare dimineață sau la fiecare oraș mare).
+965 | A stage lasts until the next such mark. | Etapa durează până la următorul astfel de marcaj.
+966 | No entries and no travelled tracks yet. | Încă nu sunt nici însemnări, nici trasee parcurse.
+967 | 🚴 {} · moving {} · ↗ {} m | 🚴 {} · în mișcare {} · ↗ {} m
+968 | ❤️ avg {}, max {} bpm | ❤️ medie {}, max. {} bpm
+969 | 🎒 Left the backpack: | 🎒 A ieșit din rucsac:
+970 | 🎒 Came into the backpack: | 🎒 A intrat în rucsac:
+971 | · {} kcal/km | · {} kcal/km
+972 | 🔥 {} kcal ({} meals){} | 🔥 {} kcal ({} mese){}
+973 | ▲ collapse | ▲ restrânge
+974 | ▼ what you ate, drank, took, spent on | ▼ ce ai mâncat, băut, luat, pe ce ai cheltuit
+975 | Drinks | Băuturi
+976 | Other spending | Alte cheltuieli
+977 | No entries | Nu sunt însemnări
+978 | Charts appear when there are entries or tracks. | Graficele apar când există însemnări sau trasee.
+979 | Travelled per day | Parcurs pe zi
+980 | kcal | kcal
+981 | Climbing | Urcare
+982 | Average heart rate | Puls mediu
+983 | Highest temperature | Cea mai mare temperatură
+984 | total {} {} · on average {} {}/day | total {} {} · în medie {} {}/zi
+985 | Where the money went | Unde s-au dus banii
+986 | now | acum
+987 | 🏁 Stage {}: {} | 🏁 Etapa {}: {}
+988 | Whole trip | Total pe călătorie
+989 | {} d | {} zile
+990 | Error: {} | Eroare: {}
+991 | Importing GPX… | Import GPX…
+992 | Track | Traseu
+993 | The file has neither a track nor points | În fișier nu s-a găsit nici traseu, nici puncte
+994 | Files imported: {} | Fișiere importate: {}
+995 | Importing photos… | Import fotografii…
+996 | Photos: {} by GPS from the picture, {} tied to the track by time, {} without location | Fotografii: {} după GPS-ul din poză, {} legate de traseu după oră, {} fără loc
+997 | Exporting… | Export…
+998 | Diary saved as CSV | Jurnalul a fost salvat în CSV
+999 | Markers saved as GPX — they can be opened in OsmAnd | Marcajele au fost salvate în GPX — pot fi deschise în OsmAnd
+1000 | Backing up… | Copie de rezervă…
+1001 | Backup saved | Copia de rezervă a fost salvată
+1002 | Tracks and routes | Trasee și rute
+1003 | Your own track is recorded with the “⏺ Record track” button on the map. A ready route (GPX) can be opened with the button below | Traseul propriu se înregistrează cu butonul „⏺ Înregistrează traseul” de pe hartă. O rută gata făcută (GPX) se deschide cu butonul de mai jos
+1004 | or via “Share” → “Rucksaga” from any app. | sau prin „Distribuie” → „Rucksaga” din orice aplicație.
+1005 | A track with time counts as travelled (coloured by speed), without time — as a plan. | Un traseu cu timp e considerat parcurs (colorat după viteză), fără timp — plan.
+1006 | Import GPX | Importă GPX
+1007 | No tracks yet. | Încă nu sunt trasee.
+1008 | {} · {} points | {} · {} puncte
+1009 | · {} markers | · {} marcaje
+1010 | Choose photos from the gallery — the app puts them on the map: by GPS from the picture, or if there is none — | Alege fotografii din galerie — aplicația le pune pe hartă: după GPS-ul din poză, iar dacă lipsește —
+1011 | by the time taken onto the travelled track (an imported track with time is needed). | după ora fotografierii, pe traseul parcurs (e nevoie de un traseu importat cu timp).
+1012 | Import photos onto the track | Importă fotografii pe traseu
+1013 | 📚 Knowledge base: knots, repairs, first aid, camp | 📚 Bază de cunoștințe: noduri, reparații, prim ajutor, tabără
+1014 | Exchange rates | Cursuri valutare
+1015 | Spending is saved in the currency you paid in; in the totals everything is converted to euro at these rates. | Cheltuielile se notează în moneda în care ai plătit; în totaluri totul se recalculează în euro la aceste cursuri.
+1016 | Export | Export
+1017 | Diary as CSV (for Excel) | Jurnal în CSV (pentru Excel)
+1018 | Markers as GPX (for OsmAnd) | Marcaje în GPX (pentru OsmAnd)
+1019 | Backup | Copie de rezervă
+1020 | A new version of the app installs over the old one and the diary is kept. Just in case, the app | Versiunea nouă a aplicației se instalează peste cea veche și jurnalul se păstrează. Pentru orice eventualitate, aplicația
+1021 | once a day and after every track recording puts a copy (database + photos) in “Downloads/Velodnevnik” | pune singură, o dată pe zi și după fiecare înregistrare de traseu, o copie (bază + fotografii) în „Descărcări/Velodnevnik”
+1022 | (the last 14 are kept). This folder survives uninstalling the app and changing the phone, | (se păstrează ultimele 14). Acest dosar rezistă la dezinstalarea aplicației și la schimbarea telefonului,
+1023 | if you copy it. | dacă îl copiezi.
+1024 | Last backup: {} | Ultima copie: {}
+1025 | No backups yet | Încă nu există copii
+1026 | Saving a backup… | Salvez copia…
+1027 | Saved to Downloads/Velodnevnik: {} | Salvat în Descărcări/Velodnevnik: {}
+1028 | Nothing to save — the diary is empty | Nimic de salvat — jurnalul e gol
+1029 | Back up now | Salvează o copie acum
+1030 | Save a backup elsewhere… | Salvează copia în alt loc…
+1031 | Restore from a backup… | Restaurează din copie…
+1032 | The map comes from OpenStreetMap and is cached: browse the route area at home over Wi-Fi | Harta vine din OpenStreetMap și se păstrează în cache: parcurge acasă, prin Wi-Fi, zona traseului
+1033 | at the zoom levels you need, and it will be visible without internet. | la nivelurile de zoom necesare, și va fi vizibilă fără internet.
+1034 | Restore the diary from a backup? | Restaurezi jurnalul din copie?
+1035 | Current entries and tracks will be replaced with the data from the file. Before that the current state is also saved as a backup in “Downloads/Velodnevnik”. | Însemnările și traseele actuale vor fi înlocuite cu datele din fișier. Înainte de asta, starea actuală se salvează și ea ca o copie în „Descărcări/Velodnevnik”.
+1036 | Restoring… | Restaurez…
+1037 | Restore | Restaurează
+1038 | Delete “{}”? | Ștergi „{}”?
+1039 | The track and the markers that came from this GPX will be deleted. | Se vor șterge traseul și marcajele venite din acest GPX.
+1040 | And the diary entries made during the track: {} (food, spending, markers, photos) | Și însemnările din jurnal din timpul traseului: {} (mâncare, cheltuieli, marcaje, fotografii)
+1041 | The page for friends will update at once. | Pagina pentru prieteni se va actualiza imediat.
+1042 | Track deleted | Traseu șters
+1043 | , entries: {} | , însemnări: {}
+1045 | Page for friends | Pagina pentru prieteni
+1046 | The app publishes the track, markers, photos, food and spending to a GitHub Pages page: when the app is opened, | Aplicația publică traseul, marcajele, fotografiile, mâncarea și cheltuielile pe o pagină GitHub Pages: la deschiderea aplicației,
+1047 | every 30 minutes while recording a track and after it stops (when there is internet). | la fiecare 30 de minute în timpul înregistrării traseului și după oprirea ei (când există internet).
+1048 | The page is public: whoever knows the link can see it. The delay hides the newest points so it is not visible where you are sleeping right now. | Pagina e publică: cine știe linkul o vede. Întârzierea ascunde cele mai noi puncte, ca să nu se vadă unde înnoptezi acum.
+1049 | Publish | Publică
+1050 | Repository (owner/name) | Depozit (proprietar/nume)
+1051 | GitHub token (Contents: read and write) | Token GitHub (Contents: read and write)
+1052 | Display delay: | Întârzierea afișării:
+1053 | 1 h | 1 h
+1054 | 3 h | 3 h
+1055 | 12 h | 12 h
+1056 | 🔒 Privacy | 🔒 Confidențialitate
+1057 | Markers and photos on the map — only near the published track (300 m). Other entries appear in lists without a location. | Marcaje și fotografii pe hartă — doar lângă traseul publicat (300 m). Celelalte însemnări apar în liste fără loc.
+1058 | The “home” zone is not set. | Zona „acasă” nu e setată.
+1059 | “Home” zone: radius {} m — nothing inside it is published (track, markers, photos). | Zona „acasă”: rază {} m — nimic din interiorul ei nu se publică (traseu, marcaje, fotografii).
+1060 | 🏠 I am at home now | 🏠 Sunt acasă acum
+1061 | 🏠 Update | 🏠 Actualizează
+1062 | Link for friends: | Link pentru prieteni:
+1063 | Publishing… | Public…
+1064 | Publish now | Publică acum
+1065 | Sensors | Senzori
+1066 | A Bluetooth chest heart-rate strap: almost all of them work, including Chinese ones (Coospo, Magene, iGPSport and the like), | Centură de puls pe piept prin Bluetooth: merg aproape toate, inclusiv cele chinezești (Coospo, Magene, iGPSport etc.),
+1067 | if they support Bluetooth and not only ANT+. Put the strap on and wet the contacts, otherwise it will not turn on. | dacă au Bluetooth, nu doar ANT+. Pune centura și umezește contactele, altfel nu pornește.
+1068 | Heart rate goes to the charts while a track is being recorded. | Pulsul se trece în grafice cât timp se înregistrează traseul.
+1069 | no sensor selected | niciun senzor ales
+1070 | · {} bpm | · {} bpm
+1071 | Searching… | Caut…
+1072 | Find a sensor | Găsește senzorul
+1073 | Check | Verifică
+1074 | Forget | Uită
+1075 | If the sensor is not found: it must be on your body and not connected to another phone or watch. | Dacă senzorul nu e găsit: trebuie să fie pe corp și să nu fie conectat la alt telefon sau ceas.
+1076 | 🌡 Temperature: | 🌡 Temperatură:
+1077 | the phone has a thermometer, recording from it. | telefonul are termometru, înregistrez de la el.
+1078 | this phone has no thermometer (like almost all). While recording I take the air temperature every 30 minutes | acest telefon nu are termometru (ca aproape toate). În timpul înregistrării iau la fiecare 30 de minute temperatura aerului
+1079 | for your position from Open-Meteo weather, if there is internet. Without internet there will be no points on the chart. | pentru punctul tău din vremea Open-Meteo, dacă există internet. Fără internet nu vor fi puncte pe grafic.
