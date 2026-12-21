@@ -93,6 +93,8 @@ private class DragCtl {
     var loseZone by mutableStateOf(Rect.Zero)
     var giveZone by mutableStateOf(Rect.Zero)
     val slots = mutableStateMapOf<EquipSlot, Rect>()
+    val cells = HashMap<Long, Rect>()
+    fun overItem(): Long? = item?.let { d -> cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
     fun overSlot(): EquipSlot? = if (item == null) null else slots.entries.firstOrNull { it.value.contains(pos) }?.key
     var origin by mutableStateOf(Offset.Zero)
     fun over(): BagMode? = when {
@@ -111,6 +113,8 @@ fun InventoryScreen(state: AppState) {
     var editing by remember { mutableStateOf<Item?>(null) }
     var picking by remember { mutableStateOf<BagMode?>(null) }
     var action by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
+    var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
+    var book by remember { mutableStateOf(false) }
     val drag = remember { DragCtl() }
     val stock = state.stock()
     val inBag = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 || !it.cat.consumable }
@@ -119,8 +123,16 @@ fun InventoryScreen(state: AppState) {
         val item = drag.item ?: return
         val mode = drag.over()
         val slot = drag.overSlot()
+        val target = if (mode == null && slot == null) drag.overItem()?.let { id -> state.items.firstOrNull { it.id == id } } else null
         drag.item = null
         when {
+            target != null -> {
+                val found = Crafting.find(item, target)
+                if (found == null) {
+                    Sfx.play(Sfx.Kind.FAIL)
+                    state.message = "${item.emoji} + ${target.emoji}: ничего не получается. Рецепты — в «📜»."
+                } else crafting = found
+            }
             slot != null -> when {
                 item.cat == ItemCat.FOOD || item.cat == ItemCat.WATER || item.cat == ItemCat.MEDS ->
                     state.message = "${item.emoji} ${item.name} не надевается. Еду — в «😋»."
@@ -163,11 +175,13 @@ fun InventoryScreen(state: AppState) {
                         )
                     }
                 }
-                Text(
-                    "Тап по вещи — подробности. Долгий тап и тяни вещь в «😋» или «🗑».",
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text(
+                        "Долгий тап и тяни: в «😋», «🗑», на слот героя или на другую вещь — крафт.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
+                }
             }
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
                 // Character sheet
@@ -259,6 +273,8 @@ fun InventoryScreen(state: AppState) {
         ) { picking = null }
     }
     action?.let { (item, mode) -> AmountDialog(state, item, mode) { action = null } }
+    crafting?.let { (r, main, add) -> CraftDialog(state, r, main, add) { crafting = null } }
+    if (book) RecipeBook { book = false }
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
 
@@ -366,7 +382,7 @@ private fun Slot(item: Item, qty: Double, cond: Int, expiry: String?, dragging: 
     val current by rememberUpdatedState(item)
     Column(
         Modifier.width(100.dp)
-            .onGloballyPositioned { where.value = it.positionInRoot() }
+            .onGloballyPositioned { where.value = it.positionInRoot(); drag.cells[item.id] = it.boundsInRoot() }
             .pointerInput(item.id) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { p -> drag.item = current; drag.pos = where.value + p },
@@ -379,6 +395,7 @@ private fun Slot(item: Item, qty: Double, cond: Int, expiry: String?, dragging: 
             .background(
                 when {
                     dragging -> MaterialTheme.colorScheme.secondaryContainer
+                    drag.item != null && drag.overItem() == item.id -> Color(0x66FFB300)
                     empty -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                     else -> MaterialTheme.colorScheme.surfaceVariant
                 }
@@ -495,7 +512,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 Text("История", fontWeight = FontWeight.Medium)
                 history.forEach { m ->
                     val what = when (m.kind) {
-                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; else -> "🔧 "
+                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; "craft" -> if (m.delta >= 0) "⚒ скрафтил +" else "⚒ в крафт −"; else -> "🔧 "
                     }
                     val amountText = if (m.kind == "wear") "" else qtyText(kotlin.math.abs(m.delta), item.unit)
                     Text("${Fmt.dateTime(m.time)}  $what$amountText" + (if (m.note.isNotBlank()) " · ${m.note}" else ""), fontSize = 13.sp)
@@ -630,6 +647,8 @@ private suspend fun starterKit(state: AppState) {
         Item(name = "Вода", cat = ItemCat.WATER, emoji = "💧", unit = "мл") to 1500.0,
         Item(name = "Гречка", cat = ItemCat.FOOD, emoji = "🥣", unit = "г", kcalPer = 3.4) to 500.0,
         Item(name = "Батончик", cat = ItemCat.FOOD, emoji = "🍫", unit = "шт", kcalPer = 200.0, weightG = 50.0) to 4.0,
+        Item(name = "Соль", cat = ItemCat.FOOD, emoji = "🧂", unit = "г") to 50.0,
+        Item(name = "Мёд", cat = ItemCat.FOOD, emoji = "🍯", unit = "г", kcalPer = 3.0) to 150.0,
         Item(name = "Электролит", cat = ItemCat.MEDS, emoji = "🧂", unit = "шт", weightG = 5.0) to 6.0,
         Item(name = "Обезболивающее", cat = ItemCat.MEDS, emoji = "💊", unit = "шт") to 10.0,
         Item(name = "Смазка цепи", cat = ItemCat.SUPPLY, emoji = "🛢", unit = "шт", weightG = 60.0,

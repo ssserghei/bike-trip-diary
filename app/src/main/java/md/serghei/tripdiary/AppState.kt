@@ -244,6 +244,20 @@ class AppState(context: Context) {
         reload()
     }
 
+    /** Crafting: ingredients leave the bag, the result goes in (same item if we already have it). */
+    suspend fun craft(main: Item, mainQty: Double, add: Item, addQty: Double, out: Item, outQty: Double) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            val kcal = (main.kcalPer ?: 0.0) * mainQty + (add.kcalPer ?: 0.0) * addQty
+            val existing = db.items().firstOrNull { it.name.equals(out.name, ignoreCase = true) && it.unit == out.unit }
+            val id = existing?.id ?: db.saveItem(out.copy(kcalPer = if (kcal > 0) kcal / outQty else null))
+            db.addMove(Move(itemId = main.id, delta = -mainQty, kind = "craft", lat = lat, lon = lon, note = "→ ${out.name}"))
+            db.addMove(Move(itemId = add.id, delta = -addQty, kind = "craft", lat = lat, lon = lon, note = "→ ${out.name}"))
+            db.addMove(Move(itemId = id, delta = outQty, kind = "craft", lat = lat, lon = lon, note = "из: ${main.name} + ${add.name}"))
+        }
+        reload()
+    }
+
     /** Wear: condition of clothes and gear, 0–100 %. */
     suspend fun wear(i: Item, condition: Int, why: String) {
         val (lat, lon) = here()
