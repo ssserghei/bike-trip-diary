@@ -64,8 +64,12 @@ object Lang {
                     for (i in parts.indices) {
                         sb.append(Regex.escape(parts[i]))
                         if (i < parts.size - 1) {
-                            val edge = (i == 0 && parts[0].isEmpty()) || (i == parts.size - 2 && parts.last().isEmpty())
-                            sb.append(if (edge) "(\\S+)" else "(.+?)")
+                            // A placeholder at the edge has nothing to stop it: a word at the start, the rest of the line at the end
+                            sb.append(when {
+                                i == parts.size - 2 && parts.last().isEmpty() -> "([^\\n]+)"
+                                i == 0 && parts[0].isEmpty() -> "(\\S+)"
+                                else -> "(.+?)"
+                            })
                         }
                     }
                     rl += Rule(key, whole, Regex(sb.toString()), to)

@@ -46,13 +46,19 @@ def parse_code(s, i, out, inner):
         else: i += 1
     return i
 
+# Ids of keys already in keys.tsv never change (the translations refer to them); new keys are appended
+path = os.path.join(os.path.dirname(__file__), 'keys.tsv')
 keys = []
+if os.path.exists(path):
+    for line in open(path, encoding='utf-8'):
+        keys.append(line.rstrip('\n').split('\t', 1)[1].replace('\\n', '\n'))
+old = len(keys)
 for f in sorted(glob.glob(SRC + '/*.kt')):
     if f.endswith('I18n.kt'): continue
     out = []; parse_code(open(f).read() + '\n', 0, out, False)
     for k in out:
         if k not in keys: keys.append(k)
-with open(os.path.join(os.path.dirname(__file__), 'keys.tsv'), 'w') as w:
+with open(path, 'w', encoding='utf-8') as w:
     for n, k in enumerate(keys):
-        w.write(f"{n}\t{k.replace(chr(10), '\\n')}\n")
-print(len(keys), sum(len(k) for k in keys))
+        w.write(str(n) + '\t' + k.replace('\n', '\\n') + '\n')
+print(len(keys), 'keys,', len(keys) - old, 'new')

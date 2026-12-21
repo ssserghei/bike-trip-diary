@@ -36,6 +36,87 @@ object Geo {
         SpeedBand(24.0, 0xFF2E7D32.toInt(), "18–24"),
         SpeedBand(Double.MAX_VALUE, 0xFF1565C0.toInt(), "> 24"),
     )
+    // ---------- other colourings of a travelled track ----------
+
+    /** A value band of a track style: values below [max] get [color]. */
+    class Band(val max: Double, val color: Int, val label: String)
+
+    const val NO_DATA_COLOR = 0xFF9E9E9E.toInt()
+
+    val tempBands = listOf(
+        Band(0.0, 0xFF5E35B1.toInt(), "< 0°"), Band(10.0, 0xFF1E88E5.toInt(), "0–10°"),
+        Band(18.0, 0xFF00ACC1.toInt(), "10–18°"), Band(25.0, 0xFF43A047.toInt(), "18–25°"),
+        Band(30.0, 0xFFFBC02D.toInt(), "25–30°"), Band(35.0, 0xFFF57C00.toInt(), "30–35°"),
+        Band(Double.MAX_VALUE, 0xFFD32F2F.toInt(), "> 35°"),
+    )
+    val hrBands = listOf(
+        Band(100.0, 0xFF78909C.toInt(), "< 100"), Band(120.0, 0xFF1E88E5.toInt(), "100–120"),
+        Band(140.0, 0xFF43A047.toInt(), "120–140"), Band(155.0, 0xFFFBC02D.toInt(), "140–155"),
+        Band(170.0, 0xFFF57C00.toInt(), "155–170"), Band(Double.MAX_VALUE, 0xFFD32F2F.toInt(), "> 170"),
+    )
+    val eleBands = listOf(
+        Band(100.0, 0xFF2E7D32.toInt(), "< 100"), Band(200.0, 0xFF7CB342.toInt(), "100–200"),
+        Band(300.0, 0xFFC0CA33.toInt(), "200–300"), Band(500.0, 0xFFFBC02D.toInt(), "300–500"),
+        Band(800.0, 0xFFF57C00.toInt(), "500–800"), Band(1200.0, 0xFFD84315.toInt(), "800–1200"),
+        Band(Double.MAX_VALUE, 0xFF6D4C41.toInt(), "> 1200"),
+    )
+    val gradeBands = listOf(
+        Band(-6.0, 0xFF283593.toInt(), "↘ > 6 %"), Band(-2.0, 0xFF42A5F5.toInt(), "↘ 2–6 %"),
+        Band(2.0, 0xFF43A047.toInt(), "± 2 %"), Band(5.0, 0xFFFBC02D.toInt(), "↗ 2–5 %"),
+        Band(8.0, 0xFFF57C00.toInt(), "↗ 5–8 %"), Band(Double.MAX_VALUE, 0xFFD32F2F.toInt(), "↗ > 8 %"),
+    )
+    val hourBands = listOf(
+        Band(5.0, 0xFF283593.toInt(), "21–5"), Band(10.0, 0xFFFBC02D.toInt(), "5–10"),
+        Band(17.0, 0xFFF57C00.toInt(), "10–17"), Band(21.0, 0xFF8E24AA.toInt(), "17–21"),
+        Band(Double.MAX_VALUE, 0xFF283593.toInt(), "21–5"),
+    )
+    val dayColors = intArrayOf(
+        0xFFD32F2F.toInt(), 0xFF1E88E5.toInt(), 0xFF43A047.toInt(), 0xFFF57C00.toInt(),
+        0xFF8E24AA.toInt(), 0xFF00ACC1.toInt(), 0xFFC0CA33.toInt(), 0xFF6D4C41.toInt(),
+    )
+
+    /** Runs coloured by a value per point ([value] returns NaN where there is no data). */
+    fun bandRuns(p: TrackPoints, bands: List<Band>, value: (Int) -> Double): List<Run> {
+        if (p.size < 2) return emptyList()
+        val colors = IntArray(p.size)
+        for (i in 1 until p.size) {
+            colors[i] = when {
+                p.seg[i] != p.seg[i - 1] -> -1
+                p.hasTime && p.time[i] - p.time[i - 1] > 300_000 -> PAUSE_COLOR
+                else -> { val v = value(i); if (v.isNaN()) NO_DATA_COLOR else bands.first { v < it.max }.color }
+            }
+        }
+        return groupRuns(colors)
+    }
+
+    /** Sensor value nearest in time to [t], or NaN when the nearest sample is further than [maxGapMs]. */
+    fun sampleAt(times: LongArray, values: DoubleArray, t: Long, maxGapMs: Long): Double {
+        if (times.isEmpty()) return Double.NaN
+        var i = java.util.Arrays.binarySearch(times, t)
+        if (i < 0) i = -i - 1
+        var best = Double.NaN; var gap = maxGapMs + 1
+        if (i < times.size && times[i] - t < gap) { gap = times[i] - t; best = values[i] }
+        if (i > 0 && t - times[i - 1] < gap) best = values[i - 1]
+        return best
+    }
+
+    /** Slope in percent at every point, over a window of about 150 m (GPS altitude is noisy). */
+    fun grades(p: TrackPoints): DoubleArray {
+        val n = p.size
+        val cum = DoubleArray(n)
+        for (i in 1 until n) cum[i] = cum[i - 1] + dist(p.lat[i - 1], p.lon[i - 1], p.lat[i], p.lon[i])
+        val out = DoubleArray(n)
+        var a = 0; var b = 0
+        for (i in 0 until n) {
+            while (a < i && cum[i] - cum[a + 1] >= 75) a++
+            if (b < i) b = i
+            while (b < n - 1 && cum[b] - cum[i] < 75) b++
+            val d = cum[b] - cum[a]
+            out[i] = if (d < 30) 0.0 else (p.ele[b] - p.ele[a]) / d * 100
+        }
+        return out
+    }
+
     const val PAUSE_COLOR = 0x88757575.toInt()
     const val PLAN_COLOR = 0xCC7B1FA2.toInt()
     const val NO_TIME_COLOR = 0xFF1565C0.toInt()

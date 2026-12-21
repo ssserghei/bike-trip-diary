@@ -1026,3 +1026,13 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 в телефоне есть термометр, пишу с него.	the phone has a thermometer, recording from it.	telefonul are termometru, înregistrez de la el.
 в этом телефоне термометра нет (как почти во всех). Во время записи раз в 30 минут беру температуру воздуха 	this phone has no thermometer (like almost all). While recording I take the air temperature every 30 minutes 	acest telefon nu are termometru (ca aproape toate). În timpul înregistrării iau la fiecare 30 de minute temperatura aerului 
 для твоей точки из погоды Open-Meteo, если есть интернет. Без интернета точек на графике не будет.	for your position from Open-Meteo weather, if there is internet. Without internet there will be no points on the chart.	pentru punctul tău din vremea Open-Meteo, dacă există internet. Fără internet nu vor fi puncte pe grafic.
+Цвет пройденного трека:	Colour of the travelled track:	Culoarea traseului parcurs:
+у каждого дня свой цвет	each day has its own colour	fiecare zi are culoarea ei
+  нет данных датчика	  no sensor data	  fără date de la senzor
+Покрытие	Surface	Suprafață
+Скорость, км/ч	Speed, km/h	Viteză, km/h
+Пульс, уд/мин	Heart rate, bpm	Puls, bpm
+Высота, м	Elevation, m	Altitudine, m
+Уклон	Slope	Pantă
+По дням	By days	Pe zile
+Время суток, ч	Time of day, h	Ora din zi, h

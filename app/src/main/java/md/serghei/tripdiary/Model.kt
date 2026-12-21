@@ -88,6 +88,18 @@ data class Track(
     val lengthM: Double,
 )
 
+/** What the colour of a travelled track shows on the map. */
+enum class TrackStyle(val emoji: String, val title: String) {
+    SURFACE("🛣", "Покрытие"),
+    SPEED("🚴", "Скорость, км/ч"),
+    TEMP("🌡", "Температура"),
+    HR("❤️", "Пульс, уд/мин"),
+    ELE("⛰", "Высота, м"),
+    GRADE("📐", "Уклон"),
+    DAYS("📅", "По дням"),
+    HOURS("🕑", "Время суток, ч"),
+}
+
 /** Track geometry kept in parallel arrays. time = 0 when the GPX had no time. */
 class TrackPoints(
     val lat: DoubleArray,

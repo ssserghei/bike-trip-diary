@@ -1,0 +1,10 @@
+1080 | Colour of the travelled track: | Culoarea traseului parcurs:
+1081 | each day has its own colour | fiecare zi are culoarea ei
+1082 | no sensor data | fără date de la senzor
+1083 | Surface | Suprafață
+1084 | Speed, km/h | Viteză, km/h
+1085 | Heart rate, bpm | Puls, bpm
+1086 | Elevation, m | Altitudine, m
+1087 | Slope | Pantă
+1088 | By days | Pe zile
+1089 | Time of day, h | Ora din zi, h

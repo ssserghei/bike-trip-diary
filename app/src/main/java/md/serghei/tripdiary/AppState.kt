@@ -338,9 +338,13 @@ class AppState(context: Context) {
     fun forget(trackId: Long) { synchronized(pointCache) { pointCache.remove(trackId) } }
 
     /** Map colours the recorded tracks by surface instead of speed. */
-    var colorBySurface by mutableStateOf(prefs.getBoolean("color_surface", true))
+    var trackStyle by mutableStateOf(
+        prefs.getString("track_style", null)?.let { n -> TrackStyle.entries.firstOrNull { it.name == n } }
+            ?: if (prefs.getBoolean("color_surface", true)) TrackStyle.SURFACE else TrackStyle.SPEED
+    )
         private set
-    fun toggleColorMode(v: Boolean) { colorBySurface = v; prefs.edit().putBoolean("color_surface", v).apply() }
+    val colorBySurface get() = trackStyle == TrackStyle.SURFACE
+    fun pickTrackStyle(s: TrackStyle) { trackStyle = s; prefs.edit().putString("track_style", s.name).apply() }
 
     /** Recent distinct foods, to fill the form in one tap. */
     fun recentFoods(limit: Int = 10): List<Entry> =

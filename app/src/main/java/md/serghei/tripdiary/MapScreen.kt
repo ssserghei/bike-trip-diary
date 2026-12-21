@@ -75,6 +75,7 @@ fun MapScreen(state: AppState) {
     var selected by remember { mutableStateOf<Entry?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
+    var styleMenu by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     var bagPick by remember { mutableStateOf<BagMode?>(null) }
     var bagAction by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
@@ -215,7 +216,7 @@ fun MapScreen(state: AppState) {
     }
 
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.colorBySurface, Party.mates) {
+    LaunchedEffect(state.version, state.trackStyle, Party.mates) {
         val overlays = ArrayList<Overlay>()
         overlays += MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
@@ -235,10 +236,33 @@ fun MapScreen(state: AppState) {
             if (t.id == Recorder.trackId) state.forget(t.id)
             val p = state.points(t.id)
             val plan = t.kind == TrackKind.PLAN
+            val style = state.trackStyle
             val runs = when {
                 plan -> Geo.splitBySeg(p, Geo.PLAN_COLOR)
-                state.colorBySurface -> Geo.surfaceRuns(p, marks)
-                else -> Geo.speedRuns(p)
+                style == TrackStyle.SURFACE -> Geo.surfaceRuns(p, marks)
+                style == TrackStyle.SPEED -> Geo.speedRuns(p)
+                style == TrackStyle.ELE -> Geo.bandRuns(p, Geo.eleBands) { p.ele[it] }
+                style == TrackStyle.GRADE -> { val g = Geo.grades(p); Geo.bandRuns(p, Geo.gradeBands) { g[it] } }
+                !p.hasTime -> Geo.splitBySeg(p, Geo.NO_TIME_COLOR)
+                style == TrackStyle.DAYS -> {
+                    val zone = Fmt.zone
+                    Geo.bandRuns(p, Geo.dayColors.mapIndexed { i, c -> Geo.Band(i + 1.0, c, "") }) {
+                        (java.time.Instant.ofEpochMilli(p.time[it]).atZone(zone).toLocalDate().toEpochDay() % Geo.dayColors.size).toDouble()
+                    }
+                }
+                style == TrackStyle.HOURS -> {
+                    val zone = Fmt.zone
+                    Geo.bandRuns(p, Geo.hourBands) { java.time.Instant.ofEpochMilli(p.time[it]).atZone(zone).hour.toDouble() }
+                }
+                else -> {
+                    val hr = style == TrackStyle.HR
+                    val (ts, vs) = withContext(Dispatchers.IO) {
+                        state.db.samples(if (hr) "hr" else "temp", p.time[0] - 3_600_000, p.time[p.size - 1] + 3_600_000)
+                    }
+                    Geo.bandRuns(p, if (hr) Geo.hrBands else Geo.tempBands) {
+                        Geo.sampleAt(ts, vs, p.time[it], if (hr) 60_000 else 2_700_000)
+                    }
+                }
             }
             for (r in runs) {
                 if (!plan) {
@@ -398,29 +422,49 @@ fun MapScreen(state: AppState) {
                 },
                 containerColor = if (segMode) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
             ) { Text("📏", fontSize = 18.sp) }
-            SmallFloatingActionButton(onClick = { state.toggleColorMode(!state.colorBySurface) }) {
-                Text(if (state.colorBySurface) "🛣" else "🚴", fontSize = 18.sp)
+            Box {
+                SmallFloatingActionButton(onClick = { styleMenu = true }) { Text(state.trackStyle.emoji, fontSize = 18.sp) }
+                androidx.compose.material3.DropdownMenu(expanded = styleMenu, onDismissRequest = { styleMenu = false }) {
+                    Text("Цвет пройденного трека:", fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp))
+                    TrackStyle.entries.forEach { s ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text((if (s == state.trackStyle) "✓ " else "") + "${s.emoji} ${s.title}") },
+                            onClick = { state.pickTrackStyle(s); styleMenu = false; showLegend = true },
+                        )
+                    }
+                }
             }
         }
 
         if (showLegend) {
             Card(Modifier.align(Alignment.CenterStart).padding(10.dp)) {
                 Column(Modifier.padding(10.dp)) {
-                    if (state.colorBySurface) {
-                        Text("Покрытие (кнопка 🚴/🛣)", fontWeight = FontWeight.Bold)
-                        Road.colors.forEach { (name, c) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(18.dp, 6.dp).background(Color(c)))
-                                Text("  $name", fontSize = 13.sp)
-                            }
+                    val style = state.trackStyle
+                    Text("${style.emoji} ${style.title}", fontWeight = FontWeight.Bold)
+                    val rows: List<Pair<Int, String>> = when (style) {
+                        TrackStyle.SURFACE -> Road.colors.map { (name, c) -> c to name }
+                        TrackStyle.SPEED -> Geo.speedBands.map { it.color to it.label }
+                        TrackStyle.TEMP -> Geo.tempBands.map { it.color to it.label }
+                        TrackStyle.HR -> Geo.hrBands.map { it.color to it.label }
+                        TrackStyle.ELE -> Geo.eleBands.map { it.color to it.label }
+                        TrackStyle.GRADE -> Geo.gradeBands.map { it.color to it.label }
+                        TrackStyle.HOURS -> Geo.hourBands.drop(1).map { it.color to it.label }
+                        TrackStyle.DAYS -> emptyList()
+                    }
+                    rows.forEach { (c, label) ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(18.dp, 6.dp).background(Color(c)))
+                            Text("  $label", fontSize = 13.sp)
                         }
-                    } else {
-                        Text("Скорость, км/ч (кнопка 🚴/🛣)", fontWeight = FontWeight.Bold)
-                        Geo.speedBands.forEach { b ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Box(Modifier.size(18.dp, 6.dp).background(Color(b.color)))
-                                Text("  " + b.label, fontSize = 13.sp)
-                            }
+                    }
+                    if (style == TrackStyle.DAYS) {
+                        Row { Geo.dayColors.forEach { Box(Modifier.size(12.dp, 6.dp).background(Color(it))) } }
+                        Text("у каждого дня свой цвет", fontSize = 13.sp)
+                    }
+                    if (style == TrackStyle.TEMP || style == TrackStyle.HR) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(18.dp, 6.dp).background(Color(Geo.NO_DATA_COLOR)))
+                            Text("  нет данных датчика", fontSize = 13.sp)
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
