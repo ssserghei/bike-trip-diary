@@ -344,7 +344,7 @@ fun MapScreen(state: AppState) {
                 },
                 containerColor = if (segMode) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
             ) { Text("📏", fontSize = 18.sp) }
-            SmallFloatingActionButton(onClick = { state.setColorBySurface(!state.colorBySurface) }) {
+            SmallFloatingActionButton(onClick = { state.toggleColorMode(!state.colorBySurface) }) {
                 Text(if (state.colorBySurface) "🛣" else "🚴", fontSize = 18.sp)
             }
         }
