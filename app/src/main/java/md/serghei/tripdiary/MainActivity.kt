@@ -117,6 +117,8 @@ fun App(state: AppState) {
         lastRecorded?.let { state.forget(it) }
         Recorder.trackId?.let { lastRecorded = it; state.forget(it) }
         state.reload()
+        // Daily safety copy; and a fresh one right after a recording ends
+        runCatching { Backup.autoBackup(ctx, state, force = !Recorder.active && lastRecorded != null) }
     }
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); state.message = null }

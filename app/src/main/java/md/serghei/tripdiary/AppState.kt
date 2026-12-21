@@ -9,7 +9,8 @@ import kotlinx.coroutines.withContext
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
-    val db = Db.get(context)
+    private val appContext = context.applicationContext
+    val db: Db get() = Db.get(appContext)
 
     var entries by mutableStateOf<List<Entry>>(emptyList())
         private set
@@ -99,6 +100,8 @@ class AppState(context: Context) {
     }
 
     /** Drops cached points of a track that is being recorded. */
+    fun clearCache() { synchronized(pointCache) { pointCache.clear() } }
+
     fun forget(trackId: Long) { synchronized(pointCache) { pointCache.remove(trackId) } }
 
     /** Map colours the recorded tracks by surface instead of speed. */

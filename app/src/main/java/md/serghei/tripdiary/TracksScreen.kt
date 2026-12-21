@@ -121,6 +121,8 @@ fun TracksScreen(state: AppState) {
             "Метки сохранены в GPX — их можно открыть в OsmAnd"
         }
     }
+    var restoreUri by remember { mutableStateOf<Uri?>(null) }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> restoreUri = uri }
     val zipSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) run("Резервная копия…") {
             withContext(Dispatchers.IO) {
@@ -188,14 +190,42 @@ fun TracksScreen(state: AppState) {
             )
         }
 
-        Text("Экспорт и резервная копия", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text("Экспорт", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         OutlinedButton(onClick = { csvSaver.launch("velodnevnik.csv") }, enabled = busy == null) { Text("Дневник в CSV (для Excel)") }
         OutlinedButton(onClick = { gpxSaver.launch("metki.gpx") }, enabled = busy == null) { Text("Метки в GPX (для OsmAnd)") }
-        OutlinedButton(onClick = { zipSaver.launch("velodnevnik-backup.zip") }, enabled = busy == null) { Text("Резервная копия (ZIP с фото)") }
+        Text("Резервная копия", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            "Новая версия приложения ставится поверх старой, и дневник сохраняется. На всякий случай приложение " +
+                "раз в день и после каждой записи трека само кладёт копию (база + фото) в «Загрузки/Velodnevnik» " +
+                "(хранятся 14 последних). Эта папка переживает удаление приложения и смену телефона, " +
+                "если её скопировать.",
+            fontSize = 13.sp,
+        )
+        val last = Backup.lastAutoBackup(ctx)
+        Text(if (last > 0) "Последняя копия: ${Fmt.dateTime(last)}" else "Копий ещё не было", fontSize = 13.sp)
+        Button(onClick = {
+            run("Сохраняю копию…") { Backup.autoBackup(ctx, state, force = true)?.let { "Сохранено в Загрузки/Velodnevnik: $it" } ?: "Нечего сохранять — дневник пуст" }
+        }, enabled = busy == null) { Text("Сохранить копию сейчас") }
+        OutlinedButton(onClick = { zipSaver.launch("velodnevnik-backup.zip") }, enabled = busy == null) { Text("Сохранить копию в другое место…") }
+        OutlinedButton(onClick = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, enabled = busy == null) {
+            Text("Восстановить из копии…")
+        }
         Text(
             "Карта берётся из OpenStreetMap и кэшируется: просмотри район маршрута дома через Wi-Fi " +
                 "на нужных масштабах, и он будет виден без интернета.",
             fontSize = 13.sp,
+        )
+    }
+
+    restoreUri?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { restoreUri = null },
+            title = { Text("Восстановить дневник из копии?") },
+            text = { Text("Текущие записи и треки заменятся данными из файла. Перед этим текущее состояние тоже сохранится копией в «Загрузки/Velodnevnik».") },
+            confirmButton = {
+                TextButton(onClick = { restoreUri = null; run("Восстанавливаю…") { Backup.restore(ctx, state, uri) } }) { Text("Восстановить") }
+            },
+            dismissButton = { TextButton(onClick = { restoreUri = null }) { Text("Отмена") } },
         )
     }
 
@@ -236,7 +266,7 @@ private fun writeCsv(entries: List<Entry>, os: java.io.OutputStream) {
     w.flush()
 }
 
-private suspend fun writeBackup(ctx: Context, state: AppState, os: java.io.OutputStream) {
+suspend fun writeBackup(ctx: Context, state: AppState, os: java.io.OutputStream) {
     val zip = ZipOutputStream(os)
     zip.putNextEntry(ZipEntry("velodnevnik.csv"))
     writeCsv(state.entries.filter { !it.imported }, NonClosing(zip))

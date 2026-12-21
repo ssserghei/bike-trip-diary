@@ -79,7 +79,7 @@ class RecordService : Service() {
         private const val NOTIF_ID = 1
     }
 
-    private lateinit var db: Db
+    private val db: Db get() = Db.get(this)
     private var listening = false
     private var seq = 0
     private var seg = 0
@@ -90,7 +90,6 @@ class RecordService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        db = Db.get(this)
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Запись трека", NotificationManager.IMPORTANCE_LOW))
     }

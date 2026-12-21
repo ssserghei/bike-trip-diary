@@ -14,6 +14,9 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         fun get(context: Context): Db = instance ?: synchronized(this) {
             instance ?: Db(context.applicationContext).also { instance = it }
         }
+
+        /** Closes the shared helper so the database file can be replaced (restore). */
+        fun closeShared() = synchronized(this) { instance?.close(); instance = null }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
