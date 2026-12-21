@@ -22,7 +22,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -49,6 +48,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import kotlinx.coroutines.launch
 
 private fun qtyText(q: Double, unit: String) = Money.fmt(Math.round(q * 100) / 100.0) + " " + unit
@@ -69,76 +83,201 @@ private fun weightOf(i: Item, q: Double): Double? = when {
     else -> null
 }
 
+/** Where the finger is while an item is dragged, and where the drop zones are. */
+private class DragCtl {
+    var item by mutableStateOf<Item?>(null)
+    var pos by mutableStateOf(Offset.Zero)
+    var eatZone by mutableStateOf(Rect.Zero)
+    var loseZone by mutableStateOf(Rect.Zero)
+    var origin by mutableStateOf(Offset.Zero)
+    fun over(): BagMode? = when {
+        item == null -> null
+        eatZone.contains(pos) -> BagMode.TAKE
+        loseZone.contains(pos) -> BagMode.LOSE
+        else -> null
+    }
+}
+
 @Composable
 fun InventoryScreen(state: AppState) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Item?>(null) }
     var editing by remember { mutableStateOf<Item?>(null) }
+    var picking by remember { mutableStateOf<BagMode?>(null) }
+    var action by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
+    val drag = remember { DragCtl() }
     val stock = state.stock()
     val inBag = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 || !it.cat.consumable }
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp)) {
-            // Character sheet
-            val grams = inBag.sumOf { weightOf(it, stock[it.id] ?: if (it.cat.consumable) 0.0 else 1.0) ?: 0.0 }
-            val kcal = state.items.filter { it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER }
-                .sumOf { (it.kcalPer ?: 0.0) * (stock[it.id] ?: 0.0) }
-            val water = state.items.filter { it.cat == ItemCat.WATER }
-                .sumOf { weightOf(it.copy(weightG = null), stock[it.id] ?: 0.0) ?: 0.0 }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
-                    val worn = state.items.filter { !it.cat.consumable && it.condition < 40 }
-                    if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                }
-            }
-
-            if (state.items.isEmpty()) {
-                Text(
-                    "Рюкзак пуст. Добавь вещи кнопкой внизу: еду и воду с калориями, аптечку, одежду, снаряжение. " +
-                        "Потом отмечай «положил / купил» и «взял / съел» — итоги этапов покажут, что пришло и ушло.",
-                    Modifier.padding(vertical = 12.dp),
-                )
-                OutlinedButton(onClick = { scope.launch { starterKit(state) } }) { Text("Добавить типовой набор для старта") }
-            }
-
-            ItemCat.entries.forEach { cat ->
-                val list = state.items.filter { it.cat == cat }
-                if (list.isEmpty()) return@forEach
-                Text("${cat.emoji} ${cat.label}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    list.forEach { item -> Slot(item, stock[item.id] ?: 0.0) { open = item } }
-                }
-            }
-            Box(Modifier.height(90.dp))
+    fun drop() {
+        val item = drag.item ?: return
+        val mode = drag.over()
+        drag.item = null
+        when {
+            mode == BagMode.TAKE && !item.cat.consumable -> state.message = "${item.emoji} ${item.name} — не расходник. Его можно только выбросить или отметить износ."
+            mode == BagMode.TAKE && (stock[item.id] ?: 0.0) <= 0.0001 -> state.message = "${item.emoji} ${item.name}: в рюкзаке пусто — сначала пополни"
+            mode != null -> action = item to mode
         }
-        ExtendedFloatingActionButton(
-            onClick = { editing = Item() },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-        ) { Text("＋ Вещь") }
+    }
+
+    Box(Modifier.fillMaxSize().onGloballyPositioned { drag.origin = it.positionInRoot() }) {
+        Column(Modifier.fillMaxSize()) {
+            if (state.items.isNotEmpty()) {
+                // Drop zones: long-press an item and drag it here.
+                val hover = drag.over()
+                Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DropZone(
+                        "😋", "Съесть / выпить / использовать", hover == BagMode.TAKE, drag.item != null, Color(0xFF2E7D32),
+                        Modifier.weight(2f).onGloballyPositioned { drag.eatZone = it.boundsInRoot() },
+                    )
+                    DropZone(
+                        "🗑", "Выбросить", hover == BagMode.LOSE, drag.item != null, Color(0xFFC62828),
+                        Modifier.weight(1f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
+                    )
+                }
+                Text(
+                    "Тап по вещи — подробности. Долгий тап и тяни вещь в «😋» или «🗑».",
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                )
+            }
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 10.dp)) {
+                // Character sheet
+                val grams = inBag.sumOf { weightOf(it, stock[it.id] ?: if (it.cat.consumable) 0.0 else 1.0) ?: 0.0 }
+                val kcal = state.items.filter { it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER }
+                    .sumOf { (it.kcalPer ?: 0.0) * (stock[it.id] ?: 0.0) }
+                val water = state.items.filter { it.cat == ItemCat.WATER }
+                    .sumOf { weightOf(it.copy(weightG = null), stock[it.id] ?: 0.0) ?: 0.0 }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Column(Modifier.padding(12.dp)) {
+                        Text("🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
+                        val worn = state.items.filter { !it.cat.consumable && it.condition < 40 }
+                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    }
+                }
+
+                if (state.items.isEmpty()) {
+                    Text(
+                        "Рюкзак пуст. Добавь вещи: еду и воду с калориями, аптечку, одежду, снаряжение. " +
+                            "Потом «🛒 Пополнить», когда купил или положил, и «😋 Потратить», когда съел, выпил или использовал. " +
+                            "Итоги этапов покажут, что пришло и ушло.",
+                        Modifier.padding(vertical = 12.dp),
+                    )
+                    OutlinedButton(onClick = { scope.launch { starterKit(state) } }) { Text("Добавить типовой набор для старта") }
+                }
+
+                ItemCat.entries.forEach { cat ->
+                    val list = state.items.filter { it.cat == cat }
+                    if (list.isEmpty()) return@forEach
+                    Text("${cat.emoji} ${cat.label}", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        list.forEach { item ->
+                            Slot(item, stock[item.id] ?: 0.0, dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
+                        }
+                    }
+                }
+                Box(Modifier.height(100.dp))
+            }
+        }
+
+        // Clear split: what comes in, what goes out.
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Button(
+                onClick = { picking = BagMode.ADD }, modifier = Modifier.weight(1f).height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+            ) { Text("🛒 Пополнить", fontSize = 16.sp) }
+            Button(
+                onClick = { picking = BagMode.TAKE }, modifier = Modifier.weight(1f).height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
+            ) { Text("😋 Потратить", fontSize = 16.sp) }
+            OutlinedButton(onClick = { editing = Item() }, modifier = Modifier.height(56.dp)) { Text("＋") }
+        }
+
+        // The icon that follows the finger.
+        drag.item?.let { d ->
+            val density = LocalDensity.current
+            val half = with(density) { 32.dp.toPx() }
+            Box(
+                Modifier.offset { IntOffset((drag.pos.x - drag.origin.x - half).toInt(), (drag.pos.y - drag.origin.y - half * 1.6f).toInt()) }
+                    .size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f)),
+                contentAlignment = Alignment.Center,
+            ) { Text(d.emoji, fontSize = 36.sp) }
+        }
     }
 
     open?.let { i ->
         val fresh = state.items.firstOrNull { it.id == i.id }
         if (fresh == null) open = null
-        else ItemSheet(state, fresh, stock[fresh.id] ?: 0.0, onEdit = { open = null; editing = fresh }) { open = null }
+        else ItemSheet(
+            state, fresh, stock[fresh.id] ?: 0.0,
+            onEdit = { open = null; editing = fresh },
+            onAction = { mode -> open = null; action = fresh to mode },
+        ) { open = null }
     }
+    picking?.let { mode ->
+        ItemPicker(
+            state, mode,
+            onPick = { picking = null; action = it to mode },
+            onNewItem = { picking = null; editing = Item() },
+        ) { picking = null }
+    }
+    action?.let { (item, mode) -> AmountDialog(state, item, mode) { action = null } }
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
 
-/** An inventory slot, like in a game. */
 @Composable
-private fun Slot(item: Item, qty: Double, onClick: () -> Unit) {
+private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boolean, color: Color, modifier: Modifier) {
+    val bg = when {
+        hover -> color.copy(alpha = 0.45f)
+        active -> color.copy(alpha = 0.18f)
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    Row(
+        modifier.height(if (active) 76.dp else 56.dp).clip(RoundedCornerShape(16.dp)).background(bg)
+            .border(if (hover) 3.dp else 1.dp, color.copy(alpha = if (active) 1f else 0.4f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(emoji, fontSize = if (hover) 34.sp else 28.sp)
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+/** An inventory slot, like in a game. Long-press and drag to eat or throw away. */
+@Composable
+private fun Slot(item: Item, qty: Double, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
     val empty = item.cat.consumable && qty <= 0.0001
+    val where = remember { mutableStateOf(Offset.Zero) }
+    val dropNow by rememberUpdatedState(onDrop)
+    val current by rememberUpdatedState(item)
     Column(
-        Modifier.width(100.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (empty) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f) else MaterialTheme.colorScheme.surfaceVariant)
+        Modifier.width(100.dp)
+            .onGloballyPositioned { where.value = it.positionInRoot() }
+            .pointerInput(item.id) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { p -> drag.item = current; drag.pos = where.value + p },
+                    onDrag = { change, delta -> change.consume(); drag.pos += delta },
+                    onDragEnd = { dropNow() },
+                    onDragCancel = { drag.item = null },
+                )
+            }
+            .clip(RoundedCornerShape(12.dp))
+            .background(
+                when {
+                    dragging -> MaterialTheme.colorScheme.secondaryContainer
+                    empty -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                    else -> MaterialTheme.colorScheme.surfaceVariant
+                }
+            )
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             .clickable { onClick() }.padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(item.emoji, fontSize = 30.sp)
+        Text(item.emoji, fontSize = 30.sp, modifier = Modifier.alpha(if (dragging) 0.3f else 1f))
         Text(item.name, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.height(32.dp))
         if (item.cat.consumable || qty != 0.0) {
             Text(if (empty) "нет" else "×" + qtyText(qty, item.unit), fontSize = 12.sp, fontWeight = FontWeight.Bold,
@@ -154,16 +293,11 @@ private fun Slot(item: Item, qty: Double, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Unit, onClose: () -> Unit) {
+private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Unit, onAction: (BagMode) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var amount by remember(item.id) { mutableStateOf(if (item.unit == "мл") "500" else "1") }
-    var price by remember(item.id) { mutableStateOf("") }
-    var currency by remember(item.id) { mutableStateOf(state.lastCurrency) }
-    var place by remember(item.id) { mutableStateOf("") }
     var condition by remember(item.id) { mutableFloatStateOf(item.condition.toFloat()) }
     var why by remember(item.id) { mutableStateOf("") }
-    val q = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp),
@@ -182,41 +316,20 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 TextButton(onClick = onEdit) { Text("Изменить") }
             }
 
-            OutlinedTextField(
-                value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' } },
-                label = { Text("Сколько, ${item.unit}") }, singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth(),
-            )
-            if (item.cat.consumable) {
-                Button(onClick = { q?.let { scope.launch { state.take(item, it); state.message = "${item.emoji} Взял: ${item.name} ×${qtyText(it, item.unit)}"; onClose() } } },
-                    enabled = q != null && qty > 0, modifier = Modifier.fillMaxWidth()) {
-                    Text(when (item.cat) { ItemCat.FOOD -> "🍴 Съел"; ItemCat.WATER -> "🥤 Выпил"; else -> "✋ Взял / использовал" })
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { onAction(BagMode.ADD) }, modifier = Modifier.weight(1f).height(56.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                ) { Text("🛒 Пополнить") }
+                if (item.cat.consumable) {
+                    Button(
+                        onClick = { onAction(BagMode.TAKE) }, enabled = qty > 0.0001, modifier = Modifier.weight(1f).height(56.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
+                    ) { Text("😋 ${takeVerb(item.cat)}") }
                 }
             }
-            Text("Положить / купить", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(
-                    value = price, onValueChange = { v -> price = v.filter { it.isDigit() || it == '.' || it == ',' } },
-                    label = { Text("Цена (если купил)") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f),
-                )
-                Money.currencies.forEach { c -> FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c) }) }
-            }
-            if (price.isNotBlank()) {
-                OutlinedTextField(value = place, onValueChange = { place = it }, label = { Text("Где купил") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-            }
-            OutlinedButton(onClick = {
-                q?.let {
-                    val p = price.replace(',', '.').toDoubleOrNull()
-                    scope.launch {
-                        state.putIn(item, it, p, currency, place.trim())
-                        state.message = "🎒 ${if (p != null) "Купил" else "Положил"}: ${item.name} ×${qtyText(it, item.unit)}"
-                        onClose()
-                    }
-                }
-            }, enabled = q != null, modifier = Modifier.fillMaxWidth()) {
-                Text(if (price.isNotBlank()) "🛒 Купил и положил" else "🎒 Положил в рюкзак")
+            OutlinedButton(onClick = { onAction(BagMode.LOSE) }, enabled = qty > 0.0001, modifier = Modifier.fillMaxWidth()) {
+                Text(if (item.cat.consumable) "🗑 Испортилось / потерял" else "🗑 Выбросил")
             }
 
             if (!item.cat.consumable) {
@@ -225,20 +338,8 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = 19)
                 OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Что случилось (дырка, порвалось…)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    OutlinedButton(onClick = { scope.launch { state.wear(item, condition.toInt(), why.trim()); onClose() } }) { Text("Сохранить состояние") }
-                    OutlinedButton(onClick = {
-                        scope.launch {
-                            state.lose(item, q ?: 1.0, why.ifBlank { "выбросил" })
-                            state.message = "♻️ ${item.name}: выброшено ×${qtyText(q ?: 1.0, item.unit)}"
-                            onClose()
-                        }
-                    }) { Text("Выбросил") }
-                }
-                Text("Заменил на новый: «Выбросил», затем «Купил и положил» и состояние 100 %.", fontSize = 12.sp)
-            } else {
-                TextButton(onClick = { q?.let { scope.launch { state.lose(item, it, why.ifBlank { "выбросил / испортилось" }); onClose() } } },
-                    enabled = q != null && qty > 0) { Text("🗑 Испортилось / потерял") }
+                OutlinedButton(onClick = { scope.launch { state.wear(item, condition.toInt(), why.trim()); onClose() } }) { Text("Сохранить состояние") }
+                Text("Заменил на новый: «🗑 Выбросил», потом «🛒 Пополнить» и состояние 100 %.", fontSize = 12.sp)
             }
 
             val history = state.moves.filter { it.itemId == item.id }.sortedByDescending { it.time }.take(30)
@@ -247,7 +348,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 Text("История", fontWeight = FontWeight.Medium)
                 history.forEach { m ->
                     val what = when (m.kind) {
-                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "✋ взял −"; "lose" -> "🗑 убрал −"; else -> "🔧 "
+                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; else -> "🔧 "
                     }
                     val amountText = if (m.kind == "wear") "" else qtyText(kotlin.math.abs(m.delta), item.unit)
                     Text("${Fmt.dateTime(m.time)}  $what$amountText" + (if (m.note.isNotBlank()) " · ${m.note}" else ""), fontSize = 13.sp)
@@ -263,7 +364,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
 private val units = listOf("шт", "г", "кг", "мл", "л", "пачка", "порция", "пара")
 
 @Composable
-private fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
+internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val isNew = initial.id == 0L
     var name by remember { mutableStateOf(initial.name) }

@@ -1,0 +1,194 @@
+package md.serghei.tripdiary
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+
+/** What a bag action does: put in (buy/pack), take out (eat/drink/use), throw away. */
+enum class BagMode(val title: String, val emoji: String) {
+    ADD("Пополнить", "🛒"),
+    TAKE("Потратить", "😋"),
+    LOSE("Выбросить", "🗑"),
+}
+
+fun takeVerb(cat: ItemCat) = when (cat) {
+    ItemCat.FOOD -> "Съел"; ItemCat.WATER -> "Выпил"; else -> "Использовал"
+}
+
+/** Ready-made amounts, so a portion is one tap. */
+fun portions(unit: String) = when (unit) {
+    "г" -> listOf(50.0, 100.0, 200.0, 500.0)
+    "кг" -> listOf(0.5, 1.0, 2.0)
+    "мл" -> listOf(250.0, 500.0, 1000.0, 1500.0)
+    "л" -> listOf(0.5, 1.0, 1.5, 5.0)
+    else -> listOf(1.0, 2.0, 3.0, 5.0)
+}
+
+/** Asks "how much" (and for a purchase, the price), then does the action. */
+@Composable
+fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val inBag = state.stock()[item.id] ?: 0.0
+    var amount by remember { mutableStateOf(Money.fmt(portions(item.unit)[if (item.unit == "г" || item.unit == "мл") 1 else 0])) }
+    var price by remember { mutableStateOf("") }
+    var currency by remember { mutableStateOf(state.lastCurrency) }
+    var place by remember { mutableStateOf("") }
+    var why by remember { mutableStateOf("") }
+    val q = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+    val title = when (mode) {
+        BagMode.ADD -> "🛒 Пополнить: ${item.name}"
+        BagMode.TAKE -> "😋 ${takeVerb(item.cat)}: ${item.name}"
+        BagMode.LOSE -> "🗑 Выбросить: ${item.name}"
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text(title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("В рюкзаке сейчас: ${Money.fmt(Math.round(inBag * 100) / 100.0)} ${item.unit}", fontSize = 13.sp)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    portions(item.unit).forEach { p ->
+                        AssistChip(onClick = { amount = Money.fmt(p) }, label = { Text("${Money.fmt(p)} ${item.unit}") })
+                    }
+                    if (mode != BagMode.ADD && inBag > 0) {
+                        AssistChip(onClick = { amount = Money.fmt(Math.round(inBag * 100) / 100.0) }, label = { Text("всё") })
+                    }
+                }
+                OutlinedTextField(
+                    value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                    label = { Text("Сколько, ${item.unit}") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                )
+                if (mode == BagMode.TAKE && item.kcalPer != null && q != null) {
+                    Text("≈ ${(item.kcalPer * q).toInt()} ккал — запишу в дневник", fontSize = 13.sp)
+                }
+                if (mode == BagMode.ADD) {
+                    OutlinedTextField(
+                        value = price, onValueChange = { v -> price = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                        label = { Text("Цена, если купил (пусто — взял из дома)") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Money.currencies.forEach { c -> FilterChip(selected = currency == c, onClick = { currency = c }, label = { Text(c) }) }
+                    }
+                    if (price.isNotBlank()) {
+                        OutlinedTextField(value = place, onValueChange = { place = it }, label = { Text("Где купил") }, singleLine = true)
+                    }
+                }
+                if (mode == BagMode.LOSE) {
+                    OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Почему (порвалось, испортилось…)") }, singleLine = true)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = q != null, onClick = {
+                val n = q ?: return@TextButton
+                scope.launch {
+                    val nice = "${Money.fmt(Math.round(n * 100) / 100.0)} ${item.unit}"
+                    when (mode) {
+                        BagMode.ADD -> {
+                            val p = price.replace(',', '.').toDoubleOrNull()
+                            state.putIn(item, n, p, currency, place.trim())
+                            state.message = "🎒 ${if (p != null) "Купил" else "Положил"}: ${item.name} +$nice"
+                        }
+                        BagMode.TAKE -> {
+                            state.take(item, n)
+                            state.message = "😋 ${takeVerb(item.cat)}: ${item.name} −$nice"
+                        }
+                        BagMode.LOSE -> {
+                            state.lose(item, n, why.trim().ifBlank { "выбросил" })
+                            state.message = "🗑 ${item.name} −$nice"
+                        }
+                    }
+                    onClose()
+                }
+            }) { Text(mode.title, fontWeight = FontWeight.Bold) }
+        },
+        dismissButton = { TextButton(onClick = onClose) { Text("Отмена") } },
+    )
+}
+
+/**
+ * Picks an item for an action. TAKE shows only what is in the bag; ADD shows everything
+ * and offers a new item.
+ */
+@Composable
+fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem: () -> Unit, onClose: () -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val stock = state.stock()
+    val list = state.items.filter {
+        when (mode) {
+            BagMode.ADD -> true
+            else -> it.cat.consumable && (stock[it.id] ?: 0.0) > 0.0001
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp)) {
+            Text(
+                if (mode == BagMode.ADD) "🛒 Что пополнить?" else "😋 Что съел, выпил или использовал?",
+                fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 10.dp),
+            )
+            if (list.isEmpty()) {
+                Text(if (mode == BagMode.ADD) "Вещей пока нет." else "В рюкзаке нет еды и расходников. Сначала пополни.")
+            }
+            ItemCat.entries.forEach { cat ->
+                val l = list.filter { it.cat == cat }
+                if (l.isEmpty()) return@forEach
+                Text("${cat.emoji} ${cat.label}", fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    l.forEach { item ->
+                        Column(
+                            Modifier.width(96.dp).clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .clickable { onPick(item) }.padding(6.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(item.emoji, fontSize = 30.sp)
+                            Text(item.name, fontSize = 12.sp, maxLines = 2, textAlign = TextAlign.Center)
+                            val q = stock[item.id] ?: 0.0
+                            if (item.cat.consumable) Text("×${Money.fmt(Math.round(q * 100) / 100.0)} ${item.unit}", fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+            if (mode == BagMode.ADD) {
+                TextButton(onClick = onNewItem, modifier = Modifier.padding(top = 10.dp)) { Text("＋ Новая вещь, которой нет в списке") }
+            }
+        }
+    }
+}

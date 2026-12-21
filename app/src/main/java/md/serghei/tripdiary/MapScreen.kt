@@ -77,6 +77,9 @@ fun MapScreen(state: AppState) {
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
+    var bagPick by remember { mutableStateOf<BagMode?>(null) }
+    var bagAction by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
+    var bagNew by remember { mutableStateOf(false) }
     // Stretch A–B picked on a recorded track
     var segMode by remember { mutableStateOf(false) }
     var segA by remember { mutableStateOf<Pick?>(null) }
@@ -417,17 +420,44 @@ fun MapScreen(state: AppState) {
                 onClick = { takePhoto() },
                 modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
             ) { Text("📷", fontSize = 20.sp) }
-            Box(
-                Modifier.align(Alignment.BottomEnd).padding(16.dp).size(68.dp)
-                    .shadow(6.dp, CircleShape).clip(CircleShape)
-                    .background(Color(0xFFFF8F00))
-                    .clickable { showReport = true },
-                contentAlignment = Alignment.Center,
-            ) { Text("⚡", fontSize = 30.sp) }
+            // Backpack in / out and the report button, big enough for a gloved thumb.
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                BigRound("🛒", "Пополнить", Color(0xFF2E7D32)) { bagPick = BagMode.ADD }
+                BigRound("😋", "Потратить", Color(0xFF1565C0)) { bagPick = BagMode.TAKE }
+                BigRound("⚡", null, Color(0xFFFF8F00)) { showReport = true }
+            }
             if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onDismiss = { showReport = false })
         }
     }
     viewPhoto?.let { PhotoViewer(it) { viewPhoto = null } }
+    bagPick?.let { mode ->
+        ItemPicker(
+            state, mode,
+            onPick = { bagPick = null; bagAction = it to mode },
+            onNewItem = { bagPick = null; bagNew = true },
+        ) { bagPick = null }
+    }
+    bagAction?.let { (item, mode) -> AmountDialog(state, item, mode) { bagAction = null } }
+    if (bagNew) ItemEditor(state, Item()) { bagNew = false }
+}
+
+@Composable
+private fun BigRound(emoji: String, label: String?, color: Color, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(64.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(color).clickable { onClick() },
+            contentAlignment = Alignment.Center,
+        ) { Text(emoji, fontSize = 28.sp) }
+        if (label != null) {
+            Text(
+                label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 4.dp),
+            )
+        }
+    }
 }
 
 /** A recorded track point picked by a tap. */
