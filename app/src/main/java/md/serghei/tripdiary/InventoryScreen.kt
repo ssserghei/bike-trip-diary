@@ -943,8 +943,8 @@ private suspend fun takeFromKit(state: AppState, p: Preset, qty: Double, kit: Li
 @Composable
 private fun KitPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var bbq by remember { mutableStateOf(false) }
-    val groups = if (bbq) Kits.bbq else Kits.groups(state.kind)
+    // The barbecue list is not offered as a kit for now (Serghei: "later"); its things stay in the suggestions
+    val groups = Kits.groups(state.kind)
     val all = groups.flatMap { it.items }
     val have = remember(state.version) { state.items.map { it.name.lowercase() }.toSet() }
     fun take(k: KitItem) {
@@ -957,8 +957,7 @@ private fun KitPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(top = 6.dp).onGloballyPositioned { drag.kitRect = it.boundsInRoot() }) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                FilterChip(selected = !bbq, onClick = { bbq = false }, label = { Text("${state.kind.emoji} ${state.kind.label}", fontSize = 12.sp) })
-                FilterChip(selected = bbq, onClick = { bbq = true }, label = { Text("🔥 Шашлыки", fontSize = 12.sp) })
+                Text("${state.kind.emoji} ${state.kind.label}", fontWeight = FontWeight.Bold)
                 Box(Modifier.weight(1f))
                 TextButton(onClick = onClose) { Text("Готово") }
             }
