@@ -1,6 +1,15 @@
 package md.serghei.tripdiary
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -57,6 +66,8 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
     }
     var open by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("status_open", true)) }
     var bars by remember { mutableStateOf<Bars?>(null) }
+    var limits by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { HeartRate.loadLimits(ctx) }
     val tick by produceState(0) { while (true) { delay(300_000); value++ } }
     LaunchedEffect(state.version, tick) {
         Recorder.trackId?.let { state.forget(it) }
@@ -80,7 +91,12 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val hr = HeartRate.bpm
-                Gauge("❤️", hr?.toString() ?: "–", null, Color(0xFFE53935), low = false)
+                Box(Modifier.clickable { limits = true }) {
+                    Gauge(
+                        if (HeartRate.alarm < 0) "💙" else "❤️", hr?.toString() ?: "–", null, Color(0xFFE53935),
+                        low = HeartRate.alarm != 0, blink = HeartRate.alarm != 0,
+                    )
+                }
                 Gauge("💧", bars?.water?.toString() ?: "–", bars?.water, Color(0xFF1E88E5), low = (bars?.water ?: 100) < 30)
                 Gauge("🍗", bars?.food?.toString() ?: "–", bars?.food, Color(0xFFEF6C00), low = (bars?.food ?: 100) < 30)
                 Gauge("⚡", bars?.stamina?.toString() ?: "–", bars?.stamina, Color(0xFF43A047), low = (bars?.stamina ?: 100) < 25)
@@ -154,6 +170,8 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
         }
     }
 
+    if (limits) HrLimitsDialog { limits = false }
+
     if (confirmStop) {
         AlertDialog(
             onDismissRequest = { confirmStop = false },
@@ -169,8 +187,12 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
 
 /** One number of the hero's state: icon, value and a thin level bar (none for the pulse). */
 @Composable
-private fun Gauge(emoji: String, value: String, level: Int?, color: Color, low: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Gauge(emoji: String, value: String, level: Int?, color: Color, low: Boolean, blink: Boolean = false) {
+    val alpha = if (!blink) 1f else {
+        val t = rememberInfiniteTransition(label = "blink")
+        t.animateFloat(1f, 0.15f, infiniteRepeatable(tween(350), RepeatMode.Reverse), label = "blink").value
+    }
+    Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.CenterHorizontally) {
         androidx.compose.material3.Text(
             "$emoji $value", fontSize = 13.sp, fontWeight = FontWeight.Bold,
             color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
@@ -179,4 +201,35 @@ private fun Gauge(emoji: String, value: String, level: Int?, color: Color, low: 
             if (level != null) Box(Modifier.fillMaxHeight().fillMaxWidth(level.coerceIn(0, 100) / 100f).background(if (low) MaterialTheme.colorScheme.error else color))
         }
     }
+}
+
+/** Lower and upper pulse limits; an empty field switches the limit off. */
+@Composable
+private fun HrLimitsDialog(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var lo by remember { mutableStateOf(HeartRate.low.takeIf { it > 0 }?.toString() ?: "") }
+    var hi by remember { mutableStateOf(HeartRate.high.takeIf { it > 0 }?.toString() ?: "") }
+    val l = lo.trim().toIntOrNull()?.takeIf { it in 30..220 } ?: 0
+    val h = hi.trim().toIntOrNull()?.takeIf { it in 30..240 } ?: 0
+    val bad = l > 0 && h > 0 && l >= h
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("❤️ Пороги пульса") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Датчик: ${HeartRate.status}", fontSize = 12.sp)
+                OutlinedTextField(value = hi, onValueChange = { hi = it.filter(Char::isDigit).take(3) }, singleLine = true,
+                    label = { Text("Верхний порог, уд/мин") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                OutlinedTextField(value = lo, onValueChange = { lo = it.filter(Char::isDigit).take(3) }, singleLine = true,
+                    label = { Text("Нижний порог, уд/мин") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                Text(
+                    if (bad) "Нижний порог должен быть меньше верхнего"
+                    else "Пустое поле выключает порог. Выше верхнего: частый высокий сигнал и мигает сердце. Ниже нижнего: низкий сигнал, только когда идёт запись и ты едешь (на стоянке и на паузе молчит). Сигнал повторяется каждые 15 секунд, громкость как у музыки.",
+                    fontSize = 12.sp, color = if (bad) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(enabled = !bad, onClick = { HeartRate.setLimits(ctx, l, h); onClose() }) { Text("Сохранить") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Отмена") } },
+    )
 }

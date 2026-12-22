@@ -1208,3 +1208,9 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 Наушники	Headphones	Căști
 Камера	Camera	Aparat foto
 Велокомпьютер	Bike computer	Ciclocomputer
+❤️ Пороги пульса	❤️ Heart rate limits	❤️ Praguri de puls
+Датчик: {}	Sensor: {}	Senzor: {}
+Верхний порог, уд/мин	Upper limit, bpm	Prag superior, bpm
+Нижний порог, уд/мин	Lower limit, bpm	Prag inferior, bpm
+Нижний порог должен быть меньше верхнего	The lower limit must be below the upper one	Pragul inferior trebuie să fie mai mic decât cel superior
+Пустое поле выключает порог. Выше верхнего: частый высокий сигнал и мигает сердце. Ниже нижнего: низкий сигнал, только когда идёт запись и ты едешь (на стоянке и на паузе молчит). Сигнал повторяется каждые 15 секунд, громкость как у музыки.	An empty field switches the limit off. Above the upper limit: fast high beeps and the heart blinks. Below the lower limit: a low beep, only while recording and moving (silent at stops and on pause). The signal repeats every 15 seconds, at media volume.	Un câmp gol dezactivează pragul. Peste pragul superior: semnal înalt și des, iar inima clipește. Sub pragul inferior: semnal jos, doar când se înregistrează și ești în mișcare (tace la opriri și pe pauză). Semnalul se repetă la fiecare 15 secunde, la volumul media.

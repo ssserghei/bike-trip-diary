@@ -11,12 +11,13 @@ import kotlin.math.sin
  * so there are no borrowed sound files.
  */
 object Sfx {
-    enum class Kind { ADD, EAT, LOSE, GIVE, GET, JOIN, EQUIP, CRAFT, FAIL }
+    enum class Kind { ADD, EAT, LOSE, GIVE, GET, JOIN, EQUIP, CRAFT, FAIL, HR_HIGH, HR_LOW }
 
     private const val RATE = 22050
 
-    fun play(kind: Kind) {
-        if (!Hero.sound) return
+    /** [force] plays even with game sounds switched off (alarms the user set up on purpose). */
+    fun play(kind: Kind, force: Boolean = false) {
+        if (!Hero.sound && !force) return
         Thread {
             runCatching {
                 val pcm = when (kind) {
@@ -37,6 +38,10 @@ object Sfx {
                     Kind.CRAFT -> notes(784.0 to 50, 988.0 to 50, 1175.0 to 50, 1568.0 to 50, 1976.0 to 220)
                     // nope: low buzz
                     Kind.FAIL -> notes(110.0 to 120, 98.0 to 200)
+                    // pulse too high: three sharp high beeps
+                    Kind.HR_HIGH -> notes(1760.0 to 120, 0.0 to 60, 1760.0 to 120, 0.0 to 60, 1760.0 to 220)
+                    // pulse too low: two slow low beeps
+                    Kind.HR_LOW -> notes(440.0 to 220, 0.0 to 100, 330.0 to 320)
                     Kind.JOIN -> notes(523.0 to 110, 523.0 to 110, 523.0 to 110, 698.0 to 380)
                 }
                 val track = AudioTrack.Builder()
@@ -60,7 +65,7 @@ object Sfx {
         for ((f, ms) in n) {
             val len = RATE * ms / 1000
             for (i in 0 until len) {
-                val sq = if (sin(2 * PI * f * i / RATE) >= 0) 1.0 else -1.0
+                val sq = if (f == 0.0) 0.0 else if (sin(2 * PI * f * i / RATE) >= 0) 1.0 else -1.0
                 val env = 1.0 - i.toDouble() / len * 0.7
                 out += (sq * env * 5000).toInt().toShort()
             }

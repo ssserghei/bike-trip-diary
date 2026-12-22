@@ -1,0 +1,6 @@
+1305 | ❤️ Heart rate limits | ❤️ Praguri de puls
+1306 | Sensor: {} | Senzor: {}
+1307 | Upper limit, bpm | Prag superior, bpm
+1308 | Lower limit, bpm | Prag inferior, bpm
+1309 | The lower limit must be below the upper one | Pragul inferior trebuie să fie mai mic decât cel superior
+1310 | An empty field switches the limit off. Above the upper limit: fast high beeps and the heart blinks. Below the lower limit: a low beep, only while recording and moving (silent at stops and on pause). The signal repeats every 15 seconds, at media volume. | Un câmp gol dezactivează pragul. Peste pragul superior: semnal înalt și des, iar inima clipește. Sub pragul inferior: semnal jos, doar când se înregistrează și ești în mișcare (tace la opriri și pe pauză). Semnalul se repetă la fiecare 15 secunde, la volumul media.

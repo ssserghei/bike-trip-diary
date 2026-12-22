@@ -50,6 +50,39 @@ object HeartRate {
     var scanning by mutableStateOf(false)
     val found = mutableStateListOf<Found>()
 
+    /** Pulse limits, beats per minute; 0 — the limit is off. */
+    var low by mutableStateOf(0)
+    var high by mutableStateOf(0)
+    /** -1 below the lower limit, 1 above the upper one, 0 in range. */
+    var alarm by mutableStateOf(0)
+    private var lastBeep = 0L
+    private var lowSince = 0L
+
+    fun loadLimits(ctx: Context) { low = prefs(ctx).getInt("hr_low", 0); high = prefs(ctx).getInt("hr_high", 0) }
+    fun setLimits(ctx: Context, lo: Int, hi: Int) {
+        low = lo; high = hi; alarm = 0
+        prefs(ctx).edit().putInt("hr_low", lo).putInt("hr_high", hi).apply()
+    }
+
+    /** The lower limit matters only while riding: recording, not paused and moving. */
+    private fun check(value: Int) {
+        val now = System.currentTimeMillis()
+        val moving = Recorder.active && !Recorder.paused && Recorder.speedKmh > 3.0
+        val isLow = low > 0 && value < low && moving
+        // A short dip is not a reason to beep: the pulse has to stay low for 20 seconds
+        if (!isLow) lowSince = 0L else if (lowSince == 0L) lowSince = now
+        val a = when {
+            high > 0 && value > high -> 1
+            isLow && now - lowSince >= 20_000 -> -1
+            else -> 0
+        }
+        if (a != 0 && now - lastBeep >= 15_000) {
+            lastBeep = now
+            Sfx.play(if (a > 0) Sfx.Kind.HR_HIGH else Sfx.Kind.HR_LOW, force = true)
+        }
+        main.post { alarm = a }
+    }
+
     private var gatt: BluetoothGatt? = null
     private var sum = 0
     private var count = 0
@@ -115,7 +148,7 @@ object HeartRate {
                     main.post { status = "подключён" }
                     g.discoverServices()
                 } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                    main.post { status = "нет связи, жду датчик…"; bpm = null }
+                    main.post { status = "нет связи, жду датчик…"; bpm = null; alarm = 0 }
                 }
             }
 
@@ -150,6 +183,7 @@ object HeartRate {
         gatt?.let { runCatching { it.disconnect(); it.close() } }
         gatt = null
         bpm = null
+        alarm = 0
         status = "не подключён"
     }
 
@@ -160,6 +194,7 @@ object HeartRate {
         else if (v.size >= 3) (v[1].toInt() and 0xFF) or ((v[2].toInt() and 0xFF) shl 8) else return
         if (value !in 25..240) return
         main.post { bpm = value }
+        check(value)
         // Save the 10-second average while a track is being recorded
         if (!Recorder.active || Recorder.paused) return
         sum += value; count++

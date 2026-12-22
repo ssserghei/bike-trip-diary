@@ -206,7 +206,7 @@ class RecordService : Service() {
         handler.postDelayed(publishTick, publishEvery())
         handler.removeCallbacks(weatherTick)
         handler.postDelayed(weatherTick, 60_000L)
-        HeartRate.connect(this)
+        HeartRate.loadLimits(this); HeartRate.connect(this)
         Near.acquire(this, "rec")
         Temperature.start(this)
     }
