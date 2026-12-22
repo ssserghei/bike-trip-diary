@@ -229,7 +229,6 @@ fun InventoryScreen(state: AppState) {
                     if (Care.tasks(state.kind).isNotEmpty()) TextButton(onClick = { care = true }) { Text("🔧 Уход") }
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
                 }
-                }
             }
             val listScroll = rememberScrollState()
             val density = LocalDensity.current
