@@ -1,0 +1,3 @@
+1363 | All pieces (tap to open): | Toate bucățile (atinge pentru a deschide):
+1364 | worn now | purtată acum
+1365 | in the backpack × | în rucsac ×

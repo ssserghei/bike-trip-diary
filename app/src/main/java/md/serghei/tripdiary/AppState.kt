@@ -141,6 +141,21 @@ class AppState(context: Context) {
         db.archiveItem(i.id)
     }
 
+    /** All pieces of one thing: a stack in the bag plus the ones taken out of it and worn. Food has no pieces. */
+    fun pieces(i: Item): List<Item> = if (i.cat.consumable) listOf(i)
+        else items.filter { it.cat == i.cat && it.unit == i.unit && it.name.equals(i.name, true) }
+
+    /** The piece that stands for the whole thing in the bag: the best one that is not worn now. */
+    fun best(list: List<Item>): Item {
+        val st = stock()
+        return list.filter { !it.equipped && (st[it.id] ?: 0.0) > 0.0001 }.maxWithOrNull(compareBy({ condition(it) }, { st[it.id] ?: 0.0 }))
+            ?: list.first()
+    }
+
+    /** The bag as the player sees it: one cell per thing, however many pieces it has. */
+    fun stacks(): List<Item> = items.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }
+        .values.map { best(it) }
+
     /** Clothes that are not clean. */
     fun dirty(): List<Item> = items.filter { it.cat == ItemCat.CLOTHES && (freshness(it) ?: 1.0) < 0.9 }
 

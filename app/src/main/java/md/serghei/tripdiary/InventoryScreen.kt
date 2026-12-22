@@ -284,9 +284,9 @@ fun InventoryScreen(state: AppState) {
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
                         val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.ceiling(it) < 40 }
-                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { "${it.name} (${state.ceiling(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${it.name} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }
-                        if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.map { it.name }.distinct().joinToString(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         val wash = state.dirty()
                         if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал всё грязное: $n" } }) {
                             Text("🧼 Постирал всё грязное (${wash.size})")
@@ -319,8 +319,13 @@ fun InventoryScreen(state: AppState) {
                             Text(cat.emoji, fontSize = 14.sp, modifier = Modifier.alpha(0.7f))
                             Text("▸", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        list.forEach { item ->
-                            Slot(item, stock[item.id] ?: 0.0, state.condition(item), state.ceiling(item), full[item.id]?.let { f -> ((stock[item.id] ?: 0.0) / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item), dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
+                        // One cell per thing: pieces of a stack (worn, washed, fresh) are seen in its card
+                        list.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.unit}|${it.name.lowercase()}" }.values.forEach { g ->
+                            val item = state.best(g)
+                            val qty = g.sumOf { stock[it.id] ?: 0.0 }
+                            Slot(item, qty, state.condition(item), state.ceiling(item),
+                                full[item.id]?.let { f -> (qty / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item),
+                                dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
                         }
                     }
                 }
@@ -363,6 +368,7 @@ fun InventoryScreen(state: AppState) {
             state, fresh, stock[fresh.id] ?: 0.0,
             onEdit = { open = null; editing = fresh },
             onAction = { mode -> open = null; action = fresh to mode },
+            onPick = { open = it },
         ) { open = null }
     }
     picking?.let { mode ->
@@ -535,8 +541,6 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
             val line = listOfNotNull(
                 if (qty > 1.0001) "×" + Money.fmt(Math.round(qty * 100) / 100.0) else null,
                 if (item.cat == ItemCat.ELECTRONICS) "$cond %" else null,
-                // A piece worn to the end, like a broken part; or one that waits for a wash
-                if (cap < 20) "💔" else if (item.cat == ItemCat.CLOTHES && cond < cap * 0.5) "🧼" else null,
             ).joinToString(" ")
             if (line.isNotEmpty()) androidx.compose.material3.Text(line, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold)
             StateBar(cond, cap, Modifier.padding(top = if (line.isEmpty()) 3.dp else 1.dp).fillMaxWidth(0.8f))
@@ -545,7 +549,7 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
 }
 
 @Composable
-private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Unit, onAction: (BagMode) -> Unit, onClose: () -> Unit) {
+private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Unit, onAction: (BagMode) -> Unit, onPick: (Item) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var condition by remember(item.id) { mutableFloatStateOf(item.condition.toFloat()) }
@@ -580,6 +584,21 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                         onClick = { onAction(BagMode.TAKE) }, enabled = qty > 0.0001, modifier = Modifier.weight(1f).height(56.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0), contentColor = Color.White),
                     ) { Text("😋 ${takeVerb(item.cat)}") }
+                }
+            }
+            // Every piece of a stack has its own state; a tap opens that piece
+            val pieces = state.pieces(item)
+            if (pieces.size > 1) {
+                val st = state.stock()
+                Text("Все штуки (нажми, чтобы открыть):", fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                pieces.sortedByDescending { state.condition(it) }.forEach { p ->
+                    val n = st[p.id] ?: 0.0
+                    Row(Modifier.fillMaxWidth().clickable { onPick(p) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text((if (p.id == item.id) "▶ " else "") + (if (p.equipped) "надета" else "в рюкзаке ×" + Money.fmt(n)),
+                            fontSize = 12.sp, modifier = Modifier.width(120.dp))
+                        StateBar(state.condition(p), state.ceiling(p), Modifier.weight(1f))
+                        Text("${state.condition(p)} %", fontSize = 12.sp, modifier = Modifier.width(44.dp), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                    }
                 }
             }
             // State: what care brings back and what is gone for good
