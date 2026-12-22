@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         Hero.load(this)
         Party.load(this)
         Lang.load(this)
+        Night.load(this)
         Knowledge.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
@@ -87,7 +88,13 @@ private val tabs = listOf("🗺" to "Карта", "📓" to "Дневник", "�
 @Composable
 fun App(state: AppState) {
     val ctx = LocalContext.current
-    val scheme = if (Build.VERSION.SDK_INT >= 31) dynamicLightColorScheme(ctx) else lightColorScheme()
+    val dark = Night.isDark()
+    Night.dark = dark
+    val scheme = when {
+        Build.VERSION.SDK_INT >= 31 -> if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
+        dark -> androidx.compose.material3.darkColorScheme()
+        else -> lightColorScheme()
+    }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     var lastRecorded by remember { mutableStateOf<Long?>(null) }
@@ -177,6 +184,16 @@ fun App(state: AppState) {
         state.message?.let { snackbar.showSnackbar(Lang.tr(it)); state.message = null }
     }
 
+    // Status and navigation bar icons follow the app's own day/night, not only the phone's
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
+    }
     MaterialTheme(colorScheme = scheme) {
         if (!Hero.isSet || Hero.editing) {
             if (Hero.editing) BackHandler { Hero.editing = false }

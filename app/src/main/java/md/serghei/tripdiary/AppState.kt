@@ -338,6 +338,13 @@ class AppState(context: Context) {
     fun forget(trackId: Long) { synchronized(pointCache) { pointCache.remove(trackId) } }
 
     /** Map colours the recorded tracks by surface instead of speed. */
+    var mapBase by mutableStateOf(MapBase.entries.firstOrNull { it.name == prefs.getString("map_base", "") } ?: MapBase.OSM)
+        private set
+    var relief by mutableStateOf(Relief.entries.firstOrNull { it.name == prefs.getString("relief", "") } ?: Relief.OFF)
+        private set
+    fun pickMapBase(b: MapBase) { mapBase = b; prefs.edit().putString("map_base", b.name).apply() }
+    fun pickRelief(r: Relief) { relief = r; prefs.edit().putString("relief", r.name).apply() }
+
     var trackStyle by mutableStateOf(
         prefs.getString("track_style", null)?.let { n -> TrackStyle.entries.firstOrNull { it.name == n } }
             ?: if (prefs.getBoolean("color_surface", true)) TrackStyle.SURFACE else TrackStyle.SPEED

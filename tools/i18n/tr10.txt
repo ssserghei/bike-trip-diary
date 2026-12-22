@@ -1,0 +1,7 @@
+1164 | OpenStreetMap map | Hartă OpenStreetMap
+1165 | Sentinel-2 satellite (10 m per pixel) | Satelit Sentinel-2 (10 m pe pixel)
+1166 | Relief off | Relief oprit
+1167 | Relief: plain, up to 500 m | Relief: câmpie, până la 500 m
+1168 | Relief: hills, up to 1500 m | Relief: dealuri, până la 1500 m
+1169 | Relief: mountains, up to 3000 m | Relief: munți, până la 3000 m
+1170 | ⛰ 0 → {} m | ⛰ 0 → {} m

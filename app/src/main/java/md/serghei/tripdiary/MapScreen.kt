@@ -75,6 +75,7 @@ fun MapScreen(state: AppState) {
     var selected by remember { mutableStateOf<Entry?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
+    var layerMenu by remember { mutableStateOf(false) }
     var styleMenu by remember { mutableStateOf(false) }
     var showReport by remember { mutableStateOf(false) }
     var bagPick by remember { mutableStateOf<BagMode?>(null) }
@@ -109,7 +110,7 @@ fun MapScreen(state: AppState) {
 
     val mapView = remember {
         MapView(ctx).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
+            setTileSource(MapLayers.base(state.mapBase))
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
@@ -215,9 +216,19 @@ fun MapScreen(state: AppState) {
         }
     }
 
+    val reliefLayer = remember(state.relief) { MapLayers.reliefOverlay(ctx, state.relief) }
+    DisposableEffect(reliefLayer) { onDispose { reliefLayer?.onDetach(mapView) } }
+    // At night the street map is shown inverted; satellite pictures stay as they are
+    LaunchedEffect(Night.dark, state.mapBase) {
+        mapView.overlayManager.tilesOverlay.setColorFilter(
+            if (Night.dark && state.mapBase == MapBase.OSM) org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS else null)
+        mapView.invalidate()
+    }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.trackStyle, Party.mates) {
+    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates) {
         val overlays = ArrayList<Overlay>()
+        // Height tint lies right on the base map, under tracks and markers
+        reliefLayer?.let { overlays += it }
         overlays += MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                 if (segMode && p != null) { pickSegment(p); return true }
@@ -413,6 +424,24 @@ fun MapScreen(state: AppState) {
                 if (pts.size < 2) state.message = "Пока нечего показывать целиком"
                 else mapView.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(pts), true, 60)
             }) { Text("⤢", fontSize = 20.sp) }
+            Box {
+                SmallFloatingActionButton(onClick = { layerMenu = true }) { Text(state.mapBase.emoji, fontSize = 18.sp) }
+                androidx.compose.material3.DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
+                    MapBase.entries.forEach { b ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text((if (b == state.mapBase) "✓ " else "") + "${b.emoji} ${b.title}") },
+                            onClick = { state.pickMapBase(b); mapView.setTileSource(MapLayers.base(b)); mapView.invalidate(); layerMenu = false },
+                        )
+                    }
+                    androidx.compose.material3.HorizontalDivider()
+                    Relief.entries.forEach { r ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text((if (r == state.relief) "✓ " else "") + "⛰ ${r.title}") },
+                            onClick = { state.pickRelief(r); layerMenu = false },
+                        )
+                    }
+                }
+            }
             SmallFloatingActionButton(onClick = { showLegend = !showLegend }) { Text("🎨", fontSize = 18.sp) }
             SmallFloatingActionButton(
                 onClick = {
@@ -474,6 +503,12 @@ fun MapScreen(state: AppState) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(18.dp, 6.dp).background(Color(Geo.PLAN_COLOR)))
                         Text("  план маршрута", fontSize = 13.sp)
+                    }
+                    if (state.relief != Relief.OFF) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                            listOf(0xFF3CBE46, 0xFFA09D3C, 0xFFFF7D32, 0xFFFF3C1E).forEach { Box(Modifier.size(12.dp, 6.dp).background(Color(it))) }
+                            Text("  ⛰ 0 → ${state.relief.top} м", fontSize = 13.sp)
+                        }
                     }
                     Text("Долгий тап по карте — метка в этом месте", fontSize = 12.sp,
                         modifier = Modifier.padding(top = 6.dp))

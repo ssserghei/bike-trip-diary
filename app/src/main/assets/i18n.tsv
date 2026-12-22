@@ -1067,3 +1067,15 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 {} {} ({}) не надевается. Надеть можно только одежду и детали велосипеда; категория меняется в «Изменить».	{} {} ({}) cannot be worn. Only clothes and bike parts can be put on; change the category in “Change”.	{} {} ({}) nu se poartă. Se pot pune doar haine și piese de bicicletă; categoria se schimbă în „Modifică”.
 Поставить:	Mount:	Montează:
 Куда надевается:	Where it is worn:	Unde se poartă:
+Карта OpenStreetMap	OpenStreetMap map	Hartă OpenStreetMap
+Спутник Sentinel-2 (10 м на точку)	Sentinel-2 satellite (10 m per pixel)	Satelit Sentinel-2 (10 m pe pixel)
+Рельеф выключен	Relief off	Relief oprit
+Рельеф: равнина, до 500 м	Relief: plain, up to 500 m	Relief: câmpie, până la 500 m
+Рельеф: холмы, до 1500 м	Relief: hills, up to 1500 m	Relief: dealuri, până la 1500 m
+Рельеф: горы, до 3000 м	Relief: mountains, up to 3000 m	Relief: munți, până la 3000 m
+  ⛰ 0 → {} м	  ⛰ 0 → {} m	  ⛰ 0 → {} m
+🌗 Авто	🌗 Auto	🌗 Auto
+☀️ День	☀️ Day	☀️ Zi
+🌙 Ночь	🌙 Night	🌙 Noapte
+Дневной и ночной режим	Day and night mode	Mod de zi și de noapte
+Авто: ночной режим после заката в твоей точке или когда на телефоне включена тёмная тема. Ночью карта тоже темнеет.	Auto: night mode after sunset where you are, or when the phone's dark theme is on. At night the map gets dark too.	Auto: mod de noapte după apus în locul tău sau când pe telefon e activă tema întunecată. Noaptea și harta se întunecă.

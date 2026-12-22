@@ -1,0 +1,5 @@
+1171 | 🌗 Auto | 🌗 Auto
+1172 | ☀️ Day | ☀️ Zi
+1173 | 🌙 Night | 🌙 Noapte
+1174 | Day and night mode | Mod de zi și de noapte
+1175 | Auto: night mode after sunset where you are, or when the phone's dark theme is on. At night the map gets dark too. | Auto: mod de noapte după apus în locul tău sau când pe telefon e activă tema întunecată. Noaptea și harta se întunecă.
