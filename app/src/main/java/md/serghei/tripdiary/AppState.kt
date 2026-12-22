@@ -120,6 +120,9 @@ class AppState(context: Context) {
     /** State shown to the player: the ceiling, lowered by dirt or spoiling. */
     fun condition(i: Item): Int = (ceiling(i) * (freshness(i) ?: 1.0)).toInt().coerceIn(0, 100)
 
+    /** Below this the thing counts as broken: wash it, repair it (set the state by hand) or throw it away. */
+    fun broken(i: Item): Boolean = !i.cat.consumable && condition(i) < 5
+
     /** Washed: freshness is full again, the wear stays. */
     suspend fun wash(i: Item) {
         withContext(Dispatchers.IO) {
@@ -430,7 +433,11 @@ class AppState(context: Context) {
     suspend fun wear(i: Item, condition: Int, why: String) {
         val (lat, lon) = here()
         withContext(Dispatchers.IO) {
-            db.saveItem(i.copy(condition = condition))
+            // Set by hand (repaired, torn): this is the state from now on, the wear collected before is forgotten.
+            // The dirt stays: hours since the last wash are carried over.
+            val dirt = hoursWorn(i) - i.freshMark
+            db.saveItem(i.copy(condition = condition, usedH = 0.0, usedKm = 0.0, freshMark = -dirt,
+                equippedSince = if (i.equipped) System.currentTimeMillis() else null))
             db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", lat = lat, lon = lon,
                 note = "состояние $condition %" + if (why.isNotBlank()) ": $why" else ""))
         }

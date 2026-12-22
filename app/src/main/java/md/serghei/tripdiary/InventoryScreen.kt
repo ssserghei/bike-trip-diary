@@ -539,10 +539,13 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
         } else {
             // How many there are, and the charge of electronics
             val line = listOfNotNull(
+                // Same icon, same cell: a broken thing is only marked
+                if (cond < 5) "сломано" else null,
                 if (qty > 1.0001) "×" + Money.fmt(Math.round(qty * 100) / 100.0) else null,
                 if (item.cat == ItemCat.ELECTRONICS) "$cond %" else null,
             ).joinToString(" ")
-            if (line.isNotEmpty()) androidx.compose.material3.Text(line, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold)
+            if (line.isNotEmpty()) Text(line, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold,
+                color = if (cond < 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             StateBar(cond, cap, Modifier.padding(top = if (line.isEmpty()) 3.dp else 1.dp).fillMaxWidth(0.8f))
         }
     }
@@ -552,7 +555,7 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
 private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Unit, onAction: (BagMode) -> Unit, onPick: (Item) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var condition by remember(item.id) { mutableFloatStateOf(item.condition.toFloat()) }
+    var condition by remember(item.id) { mutableFloatStateOf(state.ceiling(item).toFloat()) }
     var why by remember(item.id) { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
@@ -606,7 +609,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
             if (fresh != null || !item.cat.consumable) {
                 val cond = state.condition(item)
                 val cap = state.ceiling(item)
-                Text("Состояние $cond %", fontWeight = FontWeight.Medium, color = conditionColor(cond))
+                Text("Состояние $cond %" + if (state.broken(item)) " · сломано: постирай, почини или выбрось" else "", fontWeight = FontWeight.Medium, color = conditionColor(cond))
                 StateBar(cond, cap, Modifier.fillMaxWidth())
                 if (fresh != null && item.cat == ItemCat.CLOTHES) {
                     Text("Чистота ${(fresh * 100).toInt()} % · ресурс $cap %. Стирка возвращает чистоту, износ остаётся.", fontSize = 12.sp)
@@ -655,7 +658,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
 
             if (!item.cat.consumable) {
                 HorizontalDivider()
-                Text((if (item.cat == ItemCat.ELECTRONICS) "Заряд или ресурс вручную" else "Ресурс вручную (починил, порвал)") + ": ${condition.toInt()} %" + if (state.autoWear(item) != null) " (минус автоматический износ)" else "", fontWeight = FontWeight.Medium)
+                Text((if (item.cat == ItemCat.ELECTRONICS) "Заряд или ресурс вручную" else "Ресурс вручную (починил, порвал)") + ": ${condition.toInt()} %", fontWeight = FontWeight.Medium)
                 Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = if (item.cat == ItemCat.ELECTRONICS) 99 else 19)
                 OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Что случилось (дырка, порвалось…)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
