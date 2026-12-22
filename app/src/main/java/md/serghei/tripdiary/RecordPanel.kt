@@ -67,6 +67,7 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
     var open by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("status_open", true)) }
     var bars by remember { mutableStateOf<Bars?>(null) }
     var limits by remember { mutableStateOf(false) }
+    var sos by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { HeartRate.loadLimits(ctx) }
     val tick by produceState(0) { while (true) { delay(300_000); value++ } }
     LaunchedEffect(state.version, tick) {
@@ -83,7 +84,11 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
 
     fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("status_open", open).apply() }
     Column(modifier) {
-    HealthStrip(bars, open, onToggle = { toggle() }, onLimits = { limits = true })
+    Row(Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { HealthStrip(bars, open, onToggle = { toggle() }, onLimits = { limits = true }) }
+        // Opens a ready SMS with coordinates; nothing is sent by the tap itself
+        androidx.compose.material3.Text("🆘", fontSize = 22.sp, modifier = Modifier.clickable { sos = true }.padding(horizontal = 8.dp, vertical = 6.dp))
+    }
     Card(
         Modifier.padding(start = 8.dp, top = 6.dp, end = 64.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)),
@@ -162,6 +167,7 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
     }
 
     if (limits) HrLimitsDialog { limits = false }
+    if (sos) SosDialog(state) { sos = false }
 
     if (confirmStop) {
         AlertDialog(
@@ -185,7 +191,7 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
         t.animateFloat(1f, 0.15f, infiniteRepeatable(tween(350), RepeatMode.Reverse), label = "blink").value
     }
     Column(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)).clickable { onToggle() }
+        Modifier.fillMaxWidth().clickable { onToggle() }
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

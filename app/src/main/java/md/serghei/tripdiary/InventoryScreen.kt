@@ -283,6 +283,9 @@ fun InventoryScreen(state: AppState) {
                         bars?.let { HeroBars(it) }
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
+                        // How far the water and food in the bag will take the hero
+                        val hot = (today?.temp?.second ?: Temperature.celsius ?: 20.0) > 25
+                        Text("В пути: " + Game.supplyText(Game.supply(water, kcal, state.kind, hot, HeartRate.bpm), water, kcal), fontSize = 13.sp)
                         val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.ceiling(it) < 40 }
                         if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${it.name} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }

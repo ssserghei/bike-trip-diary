@@ -118,6 +118,35 @@ object Game {
         )
     }
 
+    /** Typical speed of the hero's class, km/h, until the recording shows the real one. */
+    fun pace(kind: Catalog.Kind): Double {
+        if (Recorder.active && Recorder.movingSec > 900 && Recorder.distM > 2000) return Recorder.distM / Recorder.movingSec * 3.6
+        return when (kind) { Catalog.Kind.HIKER -> 4.5; Catalog.Kind.CYCLIST -> 15.0; Catalog.Kind.MOTO -> 60.0 }
+    }
+
+    /**
+     * How long the water and food in the bag last on the move: hours and km.
+     * Same burn rates as the bars; heat and a high pulse make the water go faster.
+     */
+    class Supply(val waterH: Double, val waterKm: Double, val foodH: Double, val foodKm: Double)
+
+    fun supply(waterMl: Double, kcal: Double, kind: Catalog.Kind, hot: Boolean, bpm: Int?): Supply {
+        val w = Hero.weight
+        val v = pace(kind)
+        var perH = 2.0 * w + if (kind == Catalog.Kind.MOTO) 150.0 else if (hot) 750.0 else 500.0
+        if (bpm != null && bpm > 140) perH *= 1.0 + (bpm - 140) / 100.0
+        // A motorcycle carries the rider: only the body's own burn counts
+        val kcalH = 1.0 * w + if (kind == Catalog.Kind.MOTO) 0.5 * w else v * (if (kind == Catalog.Kind.HIKER) 60.0 else 28.0) * w / 85
+        val wh = waterMl / perH; val fh = kcal / kcalH
+        return Supply(wh, wh * v, fh, fh * v)
+    }
+
+    fun supplyText(s: Supply, waterMl: Double, kcal: Double): String {
+        fun part(h: Double, km: Double) = if (h >= 48) "2+ дн" else "~${Fmt.duration((h * 3600).toLong())} ч, ${km.toInt()} км"
+        return "💧 " + (if (waterMl < 1) "воды нет" else "хватит на " + part(s.waterH, s.waterKm)) +
+            "   🍗 " + (if (kcal < 1) "еды нет" else "хватит на " + part(s.foodH, s.foodKm))
+    }
+
     // ---------- experience ----------
 
     fun xp(total: Period?, unlocked: Int): Int =

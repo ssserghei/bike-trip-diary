@@ -1,0 +1,17 @@
+1368 | 2+ days | 2+ zile
+1369 | ~{} h, {} km | ~{} h, {} km
+1370 | no water | fără apă
+1371 | enough for  | ajunge pentru 
+1372 | no food | fără mâncare
+1373 | On the move:  | Pe drum: 
+1374 | SOS! I need help. | SOS! Am nevoie de ajutor.
+1375 | Coordinates unknown: the phone has no satellite fix. | Coordonate necunoscute: telefonul nu a prins sateliții.
+1376 | Coordinates: | Coordonate:
+1377 | No app for this on the phone | Nu există aplicație pentru asta pe telefon
+1378 | The message is not sent by itself. The button opens an SMS with the text ready, you send it. No internet needed, only mobile signal. | Mesajul nu pleacă singur. Butonul deschide un SMS cu textul gata, tu îl trimiți. Nu trebuie internet, doar semnal mobil.
+1379 | To: numbers separated by commas | Către: numere separate prin virgulă
+1380 | Message text | Textul mesajului
+1381 | ✉️ Open SMS ({}) | ✉️ Deschide SMS ({})
+1382 | Enter at least one number. It will be kept for next time. | Scrie cel puțin un număr. Se păstrează pentru data viitoare.
+1383 | 📞 Dial 112 | 📞 Formează 112
+1384 | 📤 Send another way | 📤 Trimite altfel
