@@ -65,6 +65,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("org.osmdroid:osmdroid-mapsforge:6.1.20")
+    // Reading points of interest from the offline map file
+    implementation("org.mapsforge:mapsforge-core:0.21.0")
+    implementation("org.mapsforge:mapsforge-map:0.21.0")
+    implementation("org.mapsforge:mapsforge-map-reader:0.21.0")
     // Offline exchange with companions nearby (Bluetooth / Wi-Fi Direct)
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
 }

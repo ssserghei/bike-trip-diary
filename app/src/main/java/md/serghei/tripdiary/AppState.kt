@@ -90,6 +90,32 @@ class AppState(context: Context) {
         return m / 1000
     }
 
+    /**
+     * Finds water, shops and lodging along a route (offline map first, then the network) and keeps them
+     * as imported points of that route. Returns how many new ones were added and where they came from.
+     */
+    suspend fun findPois(trackId: Long): Pair<Int, String> {
+        val pts = points(trackId)
+        val res = withContext(Dispatchers.IO) {
+            val off = runCatching { Pois.offline(appContext, pts) }.getOrNull()
+            val (list, src) = if (off != null) off to "офлайн-карта" else Pois.online(pts) to "интернет"
+            val idx = Geo.RouteIndex(pts)
+            val old = db.entries().filter { it.imported && it.hasLocation }
+            var n = 0
+            for (poi in list) {
+                val pr = idx.project(poi.lat, poi.lon) ?: continue
+                if (pr.offset > Pois.RADIUS) continue
+                if (old.any { it.type == poi.type && Geo.dist(it.lat!!, it.lon!!, poi.lat, poi.lon) < 40 }) continue
+                db.save(Entry(type = poi.type, sub = poi.sub, title = poi.name.ifBlank { poi.sub }, lat = poi.lat, lon = poi.lon,
+                    place = Pois.MARK, imported = true, trackId = trackId))
+                n++
+            }
+            n to src
+        }
+        reload()
+        return res
+    }
+
     /** Kilometres of recorded tracks since a moment. */
     suspend fun kmSince(from: Long): Double = withContext(Dispatchers.IO) { kmBetween(tracks, from, System.currentTimeMillis()) }
 

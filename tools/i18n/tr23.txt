@@ -1,0 +1,5 @@
+1416 | 💧🛒 Points added: {} (source: {}) | 💧🛒 Puncte adăugate: {} (sursă: {})
+1417 | Nothing found: no offline map of this place and no internet | Nimic găsit: nu există hartă offline a locului și nici internet
+1418 | 💧🛒 Find water and shops | 💧🛒 Găsește apă și magazine
+1419 | offline map | hartă offline
+1420 | internet | internet

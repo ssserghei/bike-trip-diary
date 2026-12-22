@@ -51,6 +51,7 @@ fun AheadScreen(state: AppState) {
     var radius by remember { mutableDoubleStateOf(1000.0) }
     var me by remember { mutableStateOf<Location?>(null) }
     var locating by remember { mutableStateOf(false) }
+    var finding by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<AheadResult?>(null) }
     var selected by remember { mutableStateOf<Entry?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
@@ -73,6 +74,7 @@ fun AheadScreen(state: AppState) {
             val from = my?.along ?: 0.0
             val items = entries.asSequence()
                 .filter { it.hasLocation && it.type in EntryType.routeTypes && it.type != EntryType.WATER }
+
                 .mapNotNull { e ->
                     val pr = idx.project(e.lat!!, e.lon!!) ?: return@mapNotNull null
                     if (pr.offset > radius || pr.along < from - 200) null
@@ -124,8 +126,21 @@ fun AheadScreen(state: AppState) {
                 val left = res.routeTotal - (res.myAlong ?: 0.0)
                 Text("До конца маршрута: ${Fmt.km(left)} из ${Fmt.km(res.routeTotal)}", fontWeight = FontWeight.Bold)
             }
-            Button(onClick = { locate() }, enabled = !locating, modifier = Modifier.padding(top = 4.dp)) {
-                Text(if (locating) "Определяю…" else "Обновить положение")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
+                Button(onClick = { locate() }, enabled = !locating) {
+                    Text(if (locating) "Определяю…" else "Обновить положение")
+                }
+                // Springs, shops and lodging from OpenStreetMap, up to 2 km from the route
+                androidx.compose.material3.OutlinedButton(enabled = !finding, onClick = {
+                    val id = routeId ?: return@OutlinedButton
+                    finding = true
+                    scope.launch {
+                        runCatching { state.findPois(id) }
+                            .onSuccess { (n, src) -> state.message = "💧🛒 Добавил точек: $n (источник: $src)" }
+                            .onFailure { state.message = "Не нашёл: нет офлайн-карты этого места и нет интернета" }
+                        finding = false
+                    }
+                }) { Text(if (finding) "Ищу…" else "💧🛒 Найти воду и магазины") }
             }
         }
         HorizontalDivider()
