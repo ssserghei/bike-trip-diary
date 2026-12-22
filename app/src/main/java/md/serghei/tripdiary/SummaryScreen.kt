@@ -63,7 +63,7 @@ class Period(
     /** What went into and out of the bags: item name to (in, out). */
     val bag: List<Triple<String, Double, Double>> = run {
         val db = Db.peek() ?: return@run emptyList()
-        val items = db.items().associateBy { it.id }
+        val items = db.items(all = true).associateBy { it.id }
         db.moves(from, to).filter { it.kind != "wear" }.groupBy { it.itemId }.mapNotNull { (id, l) ->
             val i = items[id] ?: return@mapNotNull null
             Triple("${i.emoji} ${i.name}|${i.unit}", l.filter { it.delta > 0 }.sumOf { it.delta }, -l.filter { it.delta < 0 }.sumOf { it.delta })

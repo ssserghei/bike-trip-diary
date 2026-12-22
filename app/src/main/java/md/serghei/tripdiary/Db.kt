@@ -6,10 +6,12 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 7) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 8) {
 
     companion object {
         @Volatile private var instance: Db? = null
+        /** The hero's class now (Catalog.Kind name): each class has its own bag. */
+        @Volatile var kind: String = "CYCLIST"
         /** One shared helper for the app and the recording service. */
         fun get(context: Context): Db = instance ?: synchronized(this) {
             instance ?: Db(context.applicationContext).also { instance = it }
@@ -65,6 +67,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         createInventory(db)
         addEquipment(db)
         addFreshness(db)
+        addKind(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -77,6 +80,12 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 5) createInventory(db)
         if (oldVersion < 6) addEquipment(db)
         if (oldVersion < 7) addFreshness(db)
+        if (oldVersion < 8) addKind(db)
+    }
+
+    /** v8: a bag per class of the hero; everything packed so far stays with the cyclist. */
+    private fun addKind(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE items ADD COLUMN kind TEXT NOT NULL DEFAULT 'CYCLIST'")
     }
 
     /** v7: freshness (wash brings it back; food spoils), clothes wear by km instead of hours. */
@@ -124,8 +133,12 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
 
     // ---------- inventory ----------
 
-    fun items(): List<Item> =
-        readableDatabase.rawQuery("SELECT * FROM items WHERE archived=0 ORDER BY cat, name", null).use { c ->
+    /** Things of the current class; [all] — of every class (totals of past trips). */
+    fun items(all: Boolean = false): List<Item> =
+        readableDatabase.rawQuery(
+            "SELECT * FROM items WHERE archived=0" + (if (all) "" else " AND kind=?") + " ORDER BY cat, name",
+            if (all) null else arrayOf(kind),
+        ).use { c ->
             val out = ArrayList<Item>()
             fun col(n: String) = c.getColumnIndexOrThrow(n)
             while (c.moveToNext()) {
@@ -166,7 +179,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             put("fresh_mark", i.freshMark)
             if (i.freshAt != null) put("fresh_at", i.freshAt) else putNull("fresh_at")
         }
-        return if (i.id == 0L) writableDatabase.insert("items", null, v)
+        return if (i.id == 0L) writableDatabase.insert("items", null, v.apply { put("kind", kind) })
         else { writableDatabase.update("items", v, "id=?", arrayOf(i.id.toString())); i.id }
     }
 

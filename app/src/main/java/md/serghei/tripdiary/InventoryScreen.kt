@@ -256,7 +256,30 @@ fun InventoryScreen(state: AppState) {
                     .sumOf { weightOf(it.copy(weightG = null), stock[it.id] ?: 0.0) ?: 0.0 }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(Modifier.padding(12.dp)) {
-                        Text(if (Hero.isSet) "${Hero.avatar} ${Hero.name}: рюкзак" else "🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (Hero.isSet) "${Hero.avatar} ${Hero.name}: рюкзак" else "🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
+                            // The class of the hero: each one keeps its own bag
+                            Box {
+                                var menu by remember { mutableStateOf(false) }
+                                TextButton(onClick = { menu = true }) { Text("${state.kind.emoji} ${state.kind.label} ▾", fontSize = 13.sp) }
+                                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    Catalog.Kind.entries.forEach { k ->
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text((if (k == state.kind) "✓ " else "") + "${k.emoji} ${k.label}") },
+                                            onClick = {
+                                                menu = false
+                                                val old = state.kind
+                                                if (k != old) scope.launch {
+                                                    state.switchKind(k)
+                                                    Sfx.play(Sfx.Kind.EQUIP)
+                                                    state.message = "${k.emoji} ${k.label}" + ": свой рюкзак. Вещи прежнего класса сохранены"
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         bars?.let { HeroBars(it) }
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
@@ -814,7 +837,7 @@ private fun KitDialog(state: AppState, onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { ctx.getSharedPreferences("hero", android.content.Context.MODE_PRIVATE) }
-    var kind by remember { mutableStateOf(Catalog.Kind.entries.firstOrNull { it.name == prefs.getString("kind", null) } ?: Catalog.Kind.CYCLIST) }
+    val kind = state.kind
     val have = remember(state.version) { state.items.map { it.name.lowercase() }.toSet() }
     val kit = remember(kind) { Catalog.kit(kind) }
     suspend fun take(p: Preset, q: Double) {
@@ -828,12 +851,7 @@ private fun KitDialog(state: AppState, onClose: () -> Unit) {
         title = { Text("🎒 Готовые наборы") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Catalog.Kind.entries.forEach { k ->
-                        FilterChip(selected = kind == k, onClick = { kind = k; prefs.edit().putString("kind", k.name).apply() },
-                            label = { Text("${k.emoji} ${k.label}", fontSize = 12.sp) })
-                    }
-                }
+                Text("${kind.emoji} ${kind.label}", fontWeight = FontWeight.Bold)
                 Text("Нажми на вещь, и она переедет в рюкзак. Палатка берёт с собой коврик, гамак берёт подгамачник и тент. Количество и вес потом поправишь под себя.", fontSize = 12.sp)
                 ItemCat.entries.forEach { cat ->
                     val list = kit.filter { it.first.cat == cat }

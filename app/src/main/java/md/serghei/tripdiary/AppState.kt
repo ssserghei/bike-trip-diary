@@ -166,6 +166,35 @@ class AppState(context: Context) {
         reload()
     }
 
+    /** The hero's class: hiker, cyclist or motorcyclist. Each has its own bag and equipment. */
+    var kind by mutableStateOf(
+        (Catalog.Kind.entries.firstOrNull { it.name == prefs.getString("class", null) } ?: Catalog.Kind.CYCLIST).also { Db.kind = it.name }
+    )
+        private set
+
+    /**
+     * Another class: the bag and what is worn stay as they are and wait for the way back.
+     * Worn things stop wearing out while their class is away.
+     */
+    suspend fun switchKind(k: Catalog.Kind) {
+        if (k == kind) return
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val worn = items.filter { it.equipped }
+            worn.forEach { i ->
+                val since = i.equippedSince ?: return@forEach
+                val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
+                db.saveItem(i.copy(equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
+            }
+            prefs.edit().putString("worn_${kind.name}", worn.joinToString(",") { it.id.toString() }).putString("class", k.name).apply()
+            Db.kind = k.name
+            val back = prefs.getString("worn_${k.name}", "").orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet()
+            db.items().filter { it.id in back && it.slot != null }.forEach { db.saveItem(it.copy(equippedSince = now)) }
+        }
+        kind = k
+        reload()
+    }
+
     suspend fun unequip(i: Item) {
         withContext(Dispatchers.IO) { unequipNow(i) }
         reload()
