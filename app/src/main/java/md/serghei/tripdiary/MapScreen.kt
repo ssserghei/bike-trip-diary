@@ -111,6 +111,7 @@ fun MapScreen(state: AppState) {
     val mapView = remember {
         MapView(ctx).apply {
             setTileSource(MapLayers.base(state.mapBase))
+            if (state.mapBase == MapBase.OFFLINE) MapLayers.apply(this, MapBase.OFFLINE, ctx)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
@@ -221,7 +222,7 @@ fun MapScreen(state: AppState) {
     // At night the street map is shown inverted; satellite pictures stay as they are
     LaunchedEffect(Night.dark, state.mapBase) {
         mapView.overlayManager.tilesOverlay.setColorFilter(
-            if (Night.dark && state.mapBase == MapBase.OSM) org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS else null)
+            if (Night.dark && state.mapBase != MapBase.SAT) org.osmdroid.views.overlay.TilesOverlay.INVERT_COLORS else null)
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
@@ -394,6 +395,21 @@ fun MapScreen(state: AppState) {
         }
     }
 
+    // Direction of travel up: the GPS course turns the map while moving; standing still keeps the last direction
+    LaunchedEffect(state.headingUp) {
+        if (!state.headingUp) { mapView.mapOrientation = 0f; mapView.invalidate(); return@LaunchedEffect }
+        while (true) {
+            val fix = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 10_000 } ?: myLocation.lastFix
+            if (fix != null && fix.hasBearing() && fix.speed > 1.2f) {
+                var d = (-fix.bearing - mapView.mapOrientation) % 360f
+                if (d > 180f) d -= 360f
+                if (d < -180f) d += 360f
+                if (Math.abs(d) > 3f) { mapView.mapOrientation = mapView.mapOrientation + d * 0.5f; mapView.invalidate() }
+            }
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+
     LaunchedEffect(Recorder.liveVersion) {
         val live = Recorder.live
         if (live.size < liveDrawn) liveDrawn = 0
@@ -418,6 +434,13 @@ fun MapScreen(state: AppState) {
                 if (me != null) mapView.controller.animateTo(me, 16.0, 600L)
                 else state.message = "Жду сигнал GPS…"
             }) { Text("◎", fontSize = 20.sp) }
+            SmallFloatingActionButton(
+                onClick = {
+                    state.pickHeadingUp(!state.headingUp)
+                    state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
+                },
+                containerColor = if (state.headingUp) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
+            ) { Text(if (state.headingUp) "🧭" else "N", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
             SmallFloatingActionButton(onClick = {
                 val pts = ArrayList<GeoPoint>()
                 state.entries.filter { !it.imported && it.hasLocation }.forEach { pts += GeoPoint(it.lat!!, it.lon!!) }
@@ -430,7 +453,12 @@ fun MapScreen(state: AppState) {
                     MapBase.entries.forEach { b ->
                         androidx.compose.material3.DropdownMenuItem(
                             text = { Text((if (b == state.mapBase) "✓ " else "") + "${b.emoji} ${b.title}") },
-                            onClick = { state.pickMapBase(b); mapView.setTileSource(MapLayers.base(b)); mapView.invalidate(); layerMenu = false },
+                            onClick = {
+                                layerMenu = false
+                                val err = MapLayers.apply(mapView, b, ctx)
+                                if (err != null) state.message = err else state.pickMapBase(b)
+                                mapView.invalidate()
+                            },
                         )
                     }
                     androidx.compose.material3.HorizontalDivider()

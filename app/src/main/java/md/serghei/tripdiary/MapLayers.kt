@@ -14,6 +14,7 @@ import org.osmdroid.views.overlay.TilesOverlay
 enum class MapBase(val emoji: String, val title: String) {
     OSM("🗺", "Карта OpenStreetMap"),
     SAT("🛰", "Спутник Sentinel-2 (10 м на точку)"),
+    OFFLINE("📴", "Офлайн-карта (файл страны)"),
 }
 
 /** Elevation tint over the base map: off, or a colour scale up to the given height. */
@@ -52,6 +53,29 @@ object MapLayers {
     }
 
     fun base(b: MapBase): ITileSource = if (b == MapBase.SAT) satellite else TileSourceFactory.MAPNIK
+
+    /**
+     * Switches the base map. The offline map needs its own tile provider (it draws tiles itself),
+     * the online ones share the standard downloading provider. Returns an error text, or null.
+     */
+    fun apply(map: org.osmdroid.views.MapView, b: MapBase, ctx: Context): String? {
+        if (b == MapBase.OFFLINE) {
+            val files = OfflineMaps.files(ctx)
+            if (files.isEmpty()) return "Офлайн-карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
+            return try {
+                val src = org.osmdroid.mapsforge.MapsForgeTileSource.createFromFiles(files.toTypedArray())
+                map.setTileProvider(org.osmdroid.mapsforge.MapsForgeTileProvider(
+                    org.osmdroid.tileprovider.util.SimpleRegisterReceiver(ctx.applicationContext), src, null))
+                null
+            } catch (e: Exception) {
+                "Не удалось открыть офлайн-карту: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+        if (map.tileProvider is org.osmdroid.mapsforge.MapsForgeTileProvider) {
+            map.setTileProvider(MapTileProviderBasic(ctx.applicationContext, base(b)))
+        } else map.setTileSource(base(b))
+        return null
+    }
 
     /**
      * A see-through overlay that turns terrarium tiles into a height tint, green → orange → red.

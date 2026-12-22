@@ -1079,3 +1079,28 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 🌙 Ночь	🌙 Night	🌙 Noapte
 Дневной и ночной режим	Day and night mode	Mod de zi și de noapte
 Авто: ночной режим после заката в твоей точке или когда на телефоне включена тёмная тема. Ночью карта тоже темнеет.	Auto: night mode after sunset where you are, or when the phone's dark theme is on. At night the map gets dark too.	Auto: mod de noapte după apus în locul tău sau când pe telefon e activă tema întunecată. Noaptea și harta se întunecă.
+🧭 Карта поворачивается по ходу движения	🧭 The map turns to the direction of travel	🧭 Harta se rotește după direcția de mers
+⬆️ Север всегда сверху	⬆️ North is always up	⬆️ Nordul e mereu sus
+Офлайн-карта (файл страны)	Offline map (country file)	Hartă offline (fișierul țării)
+Офлайн-карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»	No offline map yet: download it in “More” → “Offline maps”	Încă nu există hartă offline: descarc-o în „Mai mult” → „Hărți offline”
+Не удалось открыть офлайн-карту: {}	Could not open the offline map: {}	Nu am putut deschide harta offline: {}
+Молдова	Moldova	Moldova
+Румыния	Romania	România
+Украина	Ukraine	Ucraina
+Болгария	Bulgaria	Bulgaria
+Венгрия	Hungary	Ungaria
+Не удалось скачать карту: ответ {}. Проверь адрес или скачай файл браузером.	Could not download the map: answer {}. Check the address or download the file with a browser.	Nu am putut descărca harta: răspuns {}. Verifică adresa sau descarcă fișierul cu browserul.
+Карта {} скачана: {} МБ	Map {} downloaded: {} MB	Harta {} a fost descărcată: {} MB
+Не удалось скачать карту: {}	Could not download the map: {}	Nu am putut descărca harta: {}
+Это не файл карты .map	This is not a .map file	Acesta nu este un fișier .map
+Карта {} добавлена: {} МБ	Map {} added: {} MB	Harta {} a fost adăugată: {} MB
+Не удалось добавить карту: {}	Could not add the map: {}	Nu am putut adăuga harta: {}
+Офлайн-карты	Offline maps	Hărți offline
+Карта целой страны одним файлом, рисуется на телефоне без интернета. После скачивания включи на карте слой «📴 Офлайн-карта» (кнопка слоёв).	A whole country in one file, drawn on the phone without internet. After downloading, turn on the “📴 Offline map” layer on the map (layers button).	O țară întreagă într-un singur fișier, desenată pe telefon fără internet. După descărcare, activează pe hartă stratul „📴 Hartă offline” (butonul de straturi).
+Карт пока нет.	No maps yet.	Încă nu sunt hărți.
+📴 {} · {} МБ	📴 {} · {} MB	📴 {} · {} MB
+Адрес файла .map	Address of the .map file	Adresa fișierului .map
+Скачать	Download	Descarcă
+Добавить файл с телефона	Add a file from the phone	Adaugă un fișier din telefon
+Список всех карт на сайте Mapsforge	List of all maps on the Mapsforge site	Lista tuturor hărților pe site-ul Mapsforge
+Качай по Wi-Fi: Молдова около 50 МБ, Румыния несколько сотен. Данные © участники OpenStreetMap.	Download over Wi-Fi: Moldova is about 50 MB, Romania a few hundred. Data © OpenStreetMap contributors.	Descarcă prin Wi-Fi: Moldova are circa 50 MB, România câteva sute. Date © contribuitorii OpenStreetMap.

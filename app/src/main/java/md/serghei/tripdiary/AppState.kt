@@ -345,6 +345,11 @@ class AppState(context: Context) {
     fun pickMapBase(b: MapBase) { mapBase = b; prefs.edit().putString("map_base", b.name).apply() }
     fun pickRelief(r: Relief) { relief = r; prefs.edit().putString("relief", r.name).apply() }
 
+    /** The map turns so that the direction of travel points up; otherwise north is up. */
+    var headingUp by mutableStateOf(prefs.getBoolean("heading_up", false))
+        private set
+    fun pickHeadingUp(v: Boolean) { headingUp = v; prefs.edit().putBoolean("heading_up", v).apply() }
+
     var trackStyle by mutableStateOf(
         prefs.getString("track_style", null)?.let { n -> TrackStyle.entries.firstOrNull { it.name == n } }
             ?: if (prefs.getBoolean("color_surface", true)) TrackStyle.SURFACE else TrackStyle.SPEED

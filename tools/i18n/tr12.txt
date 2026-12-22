@@ -1,0 +1,25 @@
+1176 | 🧭 The map turns to the direction of travel | 🧭 Harta se rotește după direcția de mers
+1177 | ⬆️ North is always up | ⬆️ Nordul e mereu sus
+1178 | Offline map (country file) | Hartă offline (fișierul țării)
+1179 | No offline map yet: download it in “More” → “Offline maps” | Încă nu există hartă offline: descarc-o în „Mai mult” → „Hărți offline”
+1180 | Could not open the offline map: {} | Nu am putut deschide harta offline: {}
+1181 | Moldova | Moldova
+1182 | Romania | România
+1183 | Ukraine | Ucraina
+1184 | Bulgaria | Bulgaria
+1185 | Hungary | Ungaria
+1186 | Could not download the map: answer {}. Check the address or download the file with a browser. | Nu am putut descărca harta: răspuns {}. Verifică adresa sau descarcă fișierul cu browserul.
+1187 | Map {} downloaded: {} MB | Harta {} a fost descărcată: {} MB
+1188 | Could not download the map: {} | Nu am putut descărca harta: {}
+1189 | This is not a .map file | Acesta nu este un fișier .map
+1190 | Map {} added: {} MB | Harta {} a fost adăugată: {} MB
+1191 | Could not add the map: {} | Nu am putut adăuga harta: {}
+1192 | Offline maps | Hărți offline
+1193 | A whole country in one file, drawn on the phone without internet. After downloading, turn on the “📴 Offline map” layer on the map (layers button). | O țară întreagă într-un singur fișier, desenată pe telefon fără internet. După descărcare, activează pe hartă stratul „📴 Hartă offline” (butonul de straturi).
+1194 | No maps yet. | Încă nu sunt hărți.
+1195 | 📴 {} · {} MB | 📴 {} · {} MB
+1196 | Address of the .map file | Adresa fișierului .map
+1197 | Download | Descarcă
+1198 | Add a file from the phone | Adaugă un fișier din telefon
+1199 | List of all maps on the Mapsforge site | Lista tuturor hărților pe site-ul Mapsforge
+1200 | Download over Wi-Fi: Moldova is about 50 MB, Romania a few hundred. Data © OpenStreetMap contributors. | Descarcă prin Wi-Fi: Moldova are circa 50 MB, România câteva sute. Date © contribuitorii OpenStreetMap.
