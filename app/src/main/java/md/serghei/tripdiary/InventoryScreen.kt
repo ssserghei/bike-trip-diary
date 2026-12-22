@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,6 +106,9 @@ private class DragCtl {
     var giveZone by mutableStateOf(Rect.Zero)
     /** The whole hero card: a thing dropped anywhere on it goes to its own slot. */
     var doll by mutableStateOf(Rect.Zero)
+    /** A thing dragged out of the kit panel, and the panel itself. */
+    var kit by mutableStateOf<Preset?>(null)
+    var kitRect by mutableStateOf(Rect.Zero)
     fun overDoll() = item != null && doll.contains(pos)
     val cells = HashMap<Long, Rect>()
     fun overItem(): Long? = item?.let { d -> cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
@@ -225,7 +229,7 @@ fun InventoryScreen(state: AppState) {
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { packing = !packing }) { Text(if (packing) "📋 Сборы ✓" else "📋 Сборы") }
-                    TextButton(onClick = { kits = true }) { Text("🎒 Наборы") }
+                    TextButton(onClick = { kits = !kits }) { Text(if (kits) "🎒 Наборы ✓" else "🎒 Наборы") }
                     if (Care.tasks(state.kind).isNotEmpty()) TextButton(onClick = { care = true }) { Text("🔧 Уход") }
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
                 }
@@ -320,6 +324,8 @@ fun InventoryScreen(state: AppState) {
                     OutlinedButton(onClick = { kits = true }) { Text("🎒 Готовые наборы: пешком, велосипед, мотоцикл") }
                 }
 
+                if (kits) KitPanel(state, drag) { kits = false }
+
                 if (packing) {
                     val things = state.stacks()
                     val done = things.filter { Packing.key(it) in packed }
@@ -398,6 +404,14 @@ fun InventoryScreen(state: AppState) {
             OutlinedButton(onClick = { editing = Item() }, modifier = Modifier.height(56.dp)) { Text("＋") }
         }
 
+        drag.kit?.let { d ->
+            val half = with(LocalDensity.current) { 32.dp.toPx() }
+            Box(
+                Modifier.offset { IntOffset((drag.pos.x - drag.origin.x - half).toInt(), (drag.pos.y - drag.origin.y - half * 1.6f).toInt()) }
+                    .size(64.dp).clip(CircleShape).background(Color(0xFF2E7D32).copy(alpha = 0.85f)),
+                contentAlignment = Alignment.Center,
+            ) { Text(d.emoji, fontSize = 36.sp) }
+        }
         // The icon that follows the finger.
         drag.item?.let { d ->
             val density = LocalDensity.current
@@ -430,7 +444,6 @@ fun InventoryScreen(state: AppState) {
     action?.let { (item, mode) -> AmountDialog(state, item, mode) { action = null } }
     crafting?.let { (r, main, add) -> CraftDialog(state, r, main, add) { crafting = null } }
     if (book) RecipeBook { book = false }
-    if (kits) KitDialog(state) { kits = false }
     if (care) CareDialog(state) { care = false; scope.launch { careDue = Care.state(ctxPack, state).filter { it.over } } }
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
@@ -908,62 +921,88 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
     )
 }
 
-/** Suggested things for a kind of traveller. A tap moves a thing into the bag, together with what it needs. */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun KitDialog(state: AppState, onClose: () -> Unit) {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
-    val prefs = remember { ctx.getSharedPreferences("hero", android.content.Context.MODE_PRIVATE) }
-    val kind = state.kind
-    val have = remember(state.version) { state.items.map { it.name.lowercase() }.toSet() }
-    val kit = remember(kind) { Catalog.kit(kind) }
-    suspend fun take(p: Preset, q: Double) {
-        if (p.name.lowercase() in state.items.map { it.name.lowercase() }) return
-        val item = Catalog.item(p)
+/** Adds a thing of a kit to the bag, with what it needs from the same kit. Returns the names that came along. */
+private suspend fun takeFromKit(state: AppState, p: Preset, qty: Double, kit: List<KitItem>): List<String> {
+    suspend fun take(x: Preset, q: Double): Boolean {
+        if (state.items.any { it.name.equals(x.name, true) }) return false
+        val item = Catalog.item(x)
         val id = state.saveItem(item)
         state.putIn(item.copy(id = id), q, null, state.lastCurrency, "")
+        return true
     }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text("🎒 Готовые наборы") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("${kind.emoji} ${kind.label}", fontWeight = FontWeight.Bold)
-                Text("Нажми на вещь, и она переедет в рюкзак. Палатка берёт с собой коврик, гамак берёт подгамачник и тент. Количество и вес потом поправишь под себя.", fontSize = 12.sp)
-                ItemCat.entries.forEach { cat ->
-                    val list = kit.filter { it.first.cat == cat }
-                    if (list.isEmpty()) return@forEach
-                    Text("${cat.emoji} ${cat.label}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        list.forEach { (p, q) ->
-                            val got = p.name.lowercase() in have
-                            FilterChip(selected = got, enabled = !got, onClick = {
-                                scope.launch {
-                                    take(p, q)
-                                    val extra = Catalog.needs[p.name].orEmpty().mapNotNull { Catalog.byName(it) }
-                                        .filter { it.name.lowercase() !in state.items.map { i -> i.name.lowercase() } }
-                                    extra.forEach { take(it, 1.0) }
-                                    Sfx.play(Sfx.Kind.ADD)
-                                    if (extra.isNotEmpty()) state.message = "${p.name}: вместе с ней в рюкзак: " + extra.joinToString { it.name }
-                                }
-                            }, label = { Text((if (got) "✓ " else "") + "${p.emoji} ${p.name}", fontSize = 12.sp) })
+    take(p, qty)
+    val extra = Catalog.needs[p.name].orEmpty().mapNotNull { names -> names.firstNotNullOfOrNull { n -> kit.firstOrNull { it.preset.name == n } } }
+    return extra.filter { take(it.preset, it.qty) }.map { it.preset.name }
+}
+
+/**
+ * A ready kit inside the bag screen: the user's own packing lists by groups. A thing is dragged out of the panel
+ * (long press) or tapped to move it into the bag; a whole group goes in with one button. Nothing is added by itself.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun KitPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var bbq by remember { mutableStateOf(false) }
+    val groups = if (bbq) Kits.bbq else Kits.groups(state.kind)
+    val all = groups.flatMap { it.items }
+    val have = remember(state.version) { state.items.map { it.name.lowercase() }.toSet() }
+    fun take(k: KitItem) {
+        scope.launch {
+            val extra = takeFromKit(state, k.preset, k.qty, all)
+            Sfx.play(Sfx.Kind.ADD)
+            if (extra.isNotEmpty()) state.message = "${k.preset.name}: вместе с ней в рюкзак: " + extra.joinToString()
+        }
+    }
+    Card(Modifier.fillMaxWidth().padding(top = 6.dp).onGloballyPositioned { drag.kitRect = it.boundsInRoot() }) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilterChip(selected = !bbq, onClick = { bbq = false }, label = { Text("${state.kind.emoji} ${state.kind.label}", fontSize = 12.sp) })
+                FilterChip(selected = bbq, onClick = { bbq = true }, label = { Text("🔥 Шашлыки", fontSize = 12.sp) })
+                Box(Modifier.weight(1f))
+                TextButton(onClick = onClose) { Text("Готово") }
+            }
+            Text("Перетащи вещь из набора вниз в рюкзак (долгий тап) или просто нажми на неё. Класс героя меняется в шапке рюкзака.", fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
+                groups.forEach { g ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(g.title, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        val left = g.items.filter { it.preset.name.lowercase() !in have }
+                        if (left.isNotEmpty()) TextButton(onClick = {
+                            scope.launch { left.forEach { takeFromKit(state, it.preset, it.qty, all) }; Sfx.play(Sfx.Kind.ADD) }
+                        }) { Text("＋ вся группа (${left.size})", fontSize = 12.sp) }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        g.items.forEach { k ->
+                            val got = k.preset.name.lowercase() in have
+                            val where = remember { mutableStateOf(Offset.Zero) }
+                            val item by rememberUpdatedState(k)
+                            Row(
+                                Modifier.onGloballyPositioned { where.value = it.positionInRoot() }
+                                    .pointerInput(k.preset.name, got) {
+                                        if (!got) detectDragGesturesAfterLongPress(
+                                            onDragStart = { p -> drag.kit = item.preset; drag.pos = where.value + p },
+                                            onDrag = { change, _ -> change.consume(); drag.pos = where.value + change.position },
+                                            // Let go anywhere outside the kit panel: the thing is in the bag
+                                            onDragEnd = { if (!drag.kitRect.contains(drag.pos)) take(item); drag.kit = null },
+                                            onDragCancel = { drag.kit = null },
+                                        )
+                                    }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (got) Color(0x332E7D32) else MaterialTheme.colorScheme.surfaceVariant)
+                                    .clickable(enabled = !got) { take(k) }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    .alpha(if (drag.kit === k.preset) 0.3f else 1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text((if (got) "✓ " else "") + "${k.preset.emoji} ${k.preset.name}", fontSize = 12.sp, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                         }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onClose) { Text("Готово") } },
-        dismissButton = {
-            TextButton(onClick = {
-                scope.launch {
-                    // Everything except the second kind of shelter: a hammock set is taken by hand
-                    val skip = setOf("Гамак", "Подгамачник", "Тент")
-                    kit.filter { it.first.name !in skip }.forEach { (p, q) -> take(p, q) }
-                    Sfx.play(Sfx.Kind.ADD)
-                    state.message = "Набор в рюкзаке. Лишнее выброси, недостающее добавь"
-                }
-            }) { Text("Взять всё (с палаткой)") }
-        },
-    )
+        }
+    }
 }

@@ -1339,3 +1339,152 @@ SOS! Нужна помощь.	SOS! I need help.	SOS! Am nevoie de ajutor.
 Перевал	Pass	Trecătoare
 Гора	Mountain	Munte
 Великан	Giant	Uriaș
+Мясо	Meat	Carne
+Скумбрия	Mackerel	Macrou
+Помидоры	Tomatoes	Roșii
+Баклажаны	Aubergines	Vinete
+Огурцы	Cucumbers	Castraveți
+Лук/Зелень	Onion / greens	Ceapă / verdeață
+Бананы	Bananas	Banane
+Майонез	Mayonnaise	Maioneză
+Кетчуп	Ketchup	Ketchup
+Молоко ультрапастеризованное	UHT milk	Lapte UHT
+Матрас	Mattress	Saltea
+Тент/tarp	Tarp	Prelată / tarp
+🎒 Наборы ✓	🎒 Kits ✓	🎒 Seturi ✓
+🔥 Шашлыки	🔥 Barbecue	🔥 Grătar
+Перетащи вещь из набора вниз в рюкзак (долгий тап) или просто нажми на неё. Класс героя меняется в шапке рюкзака.	Drag a thing from the kit down into the backpack (long press) or just tap it. The hero class is changed in the backpack header.	Trage un lucru din set în jos, în rucsac (apăsare lungă), sau doar atinge-l. Clasa eroului se schimbă în antetul rucsacului.
+＋ вся группа ({})	＋ whole group ({})	＋ tot grupul ({})
+Документы в дорогу	Travel papers	Acte de drum
+Паспорт	Passport	Pașaport
+Страховка	Insurance	Asigurare
+Техосмотр	Vehicle inspection	Revizie tehnică
+Грин кард	Green card	Carte verde
+Ручка/бумага	Pen / paper	Pix / hârtie
+Документы и деньги	Documents and money	Documente și bani
+Техпаспорт	Vehicle registration	Talon auto
+Права	Driving licence	Permis de conducere
+Булетин	ID card	Buletin
+Карта Viktoriabank	Viktoriabank card	Card Viktoriabank
+Карта Moldindconbank	Moldindconbank card	Card Moldindconbank
+Наличка MDL	Cash MDL	Numerar MDL
+Наличка RON	Cash RON	Numerar RON
+Наличка EUR	Cash EUR	Numerar EUR
+Под рукой	At hand	La îndemână
+Складной нож Victorinox/паракорд	Victorinox folding knife / paracord	Cuțit pliabil Victorinox / paracord
+Фонарик	Torch	Lanternă
+Перчатки хирургические	Surgical gloves	Mănuși chirurgicale
+Строительные перчатки	Work gloves	Mănuși de lucru
+Батончик калорийный	Energy bar	Baton caloric
+Складной рюкзак	Folding backpack	Rucsac pliabil
+Стяжки для сумки	Luggage straps	Chingi pentru geantă
+Парацетамол	Paracetamol	Paracetamol
+Аспирин	Aspirin	Aspirină
+Ибупрофен	Ibuprofen	Ibuprofen
+Лейкопластыри	Plasters	Plasturi
+Цитрамон	Citramon	Citramon
+Мезим	Mezim	Mezim
+Активированный уголь	Activated charcoal	Cărbune activ
+Корвалол	Corvalol	Corvalol
+Перекись водорода	Hydrogen peroxide	Apă oxigenată
+Капли для глаз	Eye drops	Picături pentru ochi
+Зелёнка	Brilliant green	Zelenka
+Йод	Iodine	Iod
+Вата, бинт	Cotton wool, bandage	Vată, bandaj
+Регидрон	Rehydron	Rehidron
+Тальк	Talc	Talc
+Кухня	Kitchen	Bucătărie
+Вилка/Ложка	Fork / spoon	Furculiță / lingură
+Миска	Bowl	Castron
+Бутылка металл	Metal bottle	Sticlă metalică
+Доска для резки	Cutting board	Tocător
+Газ/Горелка/Переходник	Gas / stove / adapter	Gaz / arzător / adaptor
+Зажигалка/дубль	Lighter (spare)	Brichetă (de rezervă)
+Гейзерная кофеварка	Moka pot	Cafetieră tip geyser
+Мусорные пакеты	Rubbish bags	Saci de gunoi
+Перец	Pepper	Piper
+Каша	Porridge	Terci
+Сублимированное мясо	Freeze-dried meat	Carne liofilizată
+Батончик калорийный/дубль	Energy bar (spare)	Baton caloric (rezervă)
+Гигиена и быт	Hygiene	Igienă
+Спрей против клещей/комаров	Tick / mosquito spray	Spray împotriva căpușelor / țânțarilor
+Спирали против комаров	Mosquito coils	Spirale anti-țânțari
+Нитка с иголкой	Needle and thread	Ață cu ac
+Дезодорант	Deodorant	Deodorant
+Презервативы	Condoms	Prezervative
+Зубная щётка	Toothbrush	Periuță de dinți
+Сода пищевая	Baking soda	Bicarbonat de sodiu
+Мыло/Шампунь/Зубная паста	Soap / shampoo / toothpaste	Săpun / șampon / pastă de dinți
+Холодная сварка	Cold weld	Sudură la rece
+Эпоксидка 5 мин	5-minute epoxy	Rășină epoxidică 5 min
+Эпоксидка металл	Metal epoxy	Rășină epoxidică cu metal
+Стяжки!	Zip ties!	Coliere de plastic!
+Армированный скотч	Reinforced tape	Bandă adezivă armată
+Шнур/паракорд	Cord / paracord	Sfoară / paracord
+Смазка для цепи	Chain lube	Lubrifiant pentru lanț
+Мультитул плоскогубцы	Multitool with pliers	Multitool cu clește
+Крокодилы для прикуривания	Jump leads	Cabluri „crocodil” pentru pornire
+В дорогу	On the road	La drum
+Бахилы	Overshoes	Botoși de ploaie
+Повербанк	Power bank	Power bank
+Кабель USBA-TypeC	USB-A to Type-C cable	Cablu USB-A la Type-C
+Кабель TypeC-TypeC	Type-C to Type-C cable	Cablu Type-C la Type-C
+Трос с замком для мото	Motorcycle cable lock	Cablu antifurt pentru motocicletă
+Чехол для мото	Motorcycle cover	Husă pentru motocicletă
+Кроссовки/Слипоны	Trainers / slip-ons	Adidași / slip-on
+Перчатки дополнительные	Spare gloves	Mănuși de rezervă
+Шлёпанцы	Flip-flops	Șlapi
+Сменная одежда	Spare clothes	Haine de schimb
+Носки простые	Thin socks	Șosete subțiri
+Майки	Vests	Maiouri
+Штанцы	Light trousers	Pantaloni
+Экипировка	Riding gear	Echipament
+Штаны/две подкладки	Trousers / two liners	Pantaloni / două straturi
+Куртка/две подкладки	Jacket / two liners	Geacă / două straturi
+Термобельё/верх/низ	Thermal underwear / top / bottom	Lenjerie termică / sus / jos
+Шлем/камера/повербанк	Helmet / camera / power bank	Cască / cameră / powerbank
+Балаклава	Balaclava	Cagulă
+Боты	Boots	Bocanci
+Газовый баллончик	Pepper spray	Spray cu gaz
+Еда на день	Food for the day	Mâncare pentru o zi
+Каша/Хлопья	Porridge / flakes	Terci / fulgi
+Тунец	Tuna	Ton
+Одежда для сна, носки, пижама	Sleeping clothes, socks, pyjamas	Haine de dormit, ciorapi, pijama
+Складной душ	Folding shower	Duș pliabil
+Готовка	Cooking	Pregătirea mâncării
+Газ/плитка	Gas / stove	Gaz / plită
+Соль/перец/сахар	Salt / pepper / sugar	Sare / piper / zahăr
+Гели	Gels	Geluri
+Электролиты	Electrolytes	Electroliți
+Обувь для кемпинга/города (быстросохнущая)	Camp / town shoes (fast dry)	Încălțăminte camping / oraș (fast dry)
+Солнечная панель	Solar panel	Panou solar
+Пауэрбанки	Power banks	Power bank-uri
+Рация	Walkie-talkie	Walkie-talkie
+Безопасность	Safety	Siguranță
+Светоотражающий жилет	Reflective vest	Vestă reflectorizantă
+Спасательное одеяло	Emergency blanket	Folie de supraviețuire
+Медстраховка (Приднестровье)	Medical insurance (Transnistria)	Asigurare medicală (Transnistria)
+На себе	On me	Pe mine
+Велосипед и ремонт	Bike and repair	Bicicletă și reparații
+В путь	For the road	De drum
+Общее	General	General
+Наличка	Cash	Numerar
+Фонарик+Доп акум	Torch + spare battery	Lanternă + acumulator de rezervă
+Спальня	Sleeping	Dormit
+Тёплая куртка/Пуховик	Warm jacket / down jacket	Geacă groasă / de puf
+Тушёнка/Тунец/Сублимированное мясо	Canned meat / tuna / freeze-dried meat	Conservă de carne / ton / carne liofilizată
+Еда в дорогу: Орешки/Батончик калорийный	Trail food: nuts / energy bar	Mâncare de drum: nuci / baton caloric
+Доп	Extras	Extra
+Аптечка и гигиена	First aid and hygiene	Trusă și igienă
+Еда и напитки	Food and drinks	Mâncare și băuturi
+Напитки/Пиво/Вино/Сок	Drinks / beer / wine / juice	Băuturi / bere / vin / suc
+Горчица	Mustard	Muștar
+Для мангала	For the grill	Pentru grătar
+Сетка/Шампуры	Grill grate / skewers	Grătar / frigărui
+Угли/розжиг	Charcoal / firelighter	Cărbuni / aprinzător
+Фольга	Foil	Folie de aluminiu
+Посуда и быт	Tableware	Veselă
+Подстилка на землю	Ground sheet	Pătură de pus pe jos
+Тарелки одноразовые	Disposable plates	Farfurii de unică folosință
+Вилки/ложки	Forks / spoons	Furculițe / linguri
+Стаканы	Cups	Pahare

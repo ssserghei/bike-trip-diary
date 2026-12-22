@@ -1,0 +1,4 @@
+1448 | 🎒 Kits ✓ | 🎒 Seturi ✓
+1449 | 🔥 Barbecue | 🔥 Grătar
+1450 | Drag a thing from the kit down into the backpack (long press) or just tap it. The hero class is changed in the backpack header. | Trage un lucru din set în jos, în rucsac (apăsare lungă), sau doar atinge-l. Clasa eroului se schimbă în antetul rucsacului.
+1451 | ＋ whole group ({}) | ＋ tot grupul ({})

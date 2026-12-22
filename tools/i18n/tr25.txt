@@ -1,0 +1,145 @@
+1436 | Meat | Carne
+1437 | Mackerel | Macrou
+1438 | Tomatoes | Roșii
+1439 | Aubergines | Vinete
+1440 | Cucumbers | Castraveți
+1441 | Onion / greens | Ceapă / verdeață
+1442 | Bananas | Banane
+1443 | Mayonnaise | Maioneză
+1444 | Ketchup | Ketchup
+1445 | UHT milk | Lapte UHT
+1446 | Mattress | Saltea
+1447 | Tarp | Prelată / tarp
+1452 | Travel papers | Acte de drum
+1453 | Passport | Pașaport
+1454 | Insurance | Asigurare
+1455 | Vehicle inspection | Revizie tehnică
+1456 | Green card | Carte verde
+1457 | Pen / paper | Pix / hârtie
+1458 | Documents and money | Documente și bani
+1459 | Vehicle registration | Talon auto
+1460 | Driving licence | Permis de conducere
+1461 | ID card | Buletin
+1462 | Viktoriabank card | Card Viktoriabank
+1463 | Moldindconbank card | Card Moldindconbank
+1464 | Cash MDL | Numerar MDL
+1465 | Cash RON | Numerar RON
+1466 | Cash EUR | Numerar EUR
+1467 | At hand | La îndemână
+1468 | Victorinox folding knife / paracord | Cuțit pliabil Victorinox / paracord
+1469 | Torch | Lanternă
+1470 | Surgical gloves | Mănuși chirurgicale
+1471 | Work gloves | Mănuși de lucru
+1472 | Energy bar | Baton caloric
+1473 | Folding backpack | Rucsac pliabil
+1474 | Luggage straps | Chingi pentru geantă
+1475 | Paracetamol | Paracetamol
+1476 | Aspirin | Aspirină
+1477 | Ibuprofen | Ibuprofen
+1478 | Plasters | Plasturi
+1479 | Citramon | Citramon
+1480 | Mezim | Mezim
+1481 | Activated charcoal | Cărbune activ
+1482 | Corvalol | Corvalol
+1483 | Hydrogen peroxide | Apă oxigenată
+1484 | Eye drops | Picături pentru ochi
+1485 | Brilliant green | Zelenka
+1486 | Iodine | Iod
+1487 | Cotton wool, bandage | Vată, bandaj
+1488 | Rehydron | Rehidron
+1489 | Talc | Talc
+1490 | Kitchen | Bucătărie
+1491 | Fork / spoon | Furculiță / lingură
+1492 | Bowl | Castron
+1493 | Metal bottle | Sticlă metalică
+1494 | Cutting board | Tocător
+1495 | Gas / stove / adapter | Gaz / arzător / adaptor
+1496 | Lighter (spare) | Brichetă (de rezervă)
+1497 | Moka pot | Cafetieră tip geyser
+1498 | Rubbish bags | Saci de gunoi
+1499 | Pepper | Piper
+1500 | Porridge | Terci
+1501 | Freeze-dried meat | Carne liofilizată
+1502 | Energy bar (spare) | Baton caloric (rezervă)
+1503 | Hygiene | Igienă
+1504 | Tick / mosquito spray | Spray împotriva căpușelor / țânțarilor
+1505 | Mosquito coils | Spirale anti-țânțari
+1506 | Needle and thread | Ață cu ac
+1507 | Deodorant | Deodorant
+1508 | Condoms | Prezervative
+1509 | Toothbrush | Periuță de dinți
+1510 | Baking soda | Bicarbonat de sodiu
+1511 | Soap / shampoo / toothpaste | Săpun / șampon / pastă de dinți
+1512 | Cold weld | Sudură la rece
+1513 | 5-minute epoxy | Rășină epoxidică 5 min
+1514 | Metal epoxy | Rășină epoxidică cu metal
+1515 | Zip ties! | Coliere de plastic!
+1516 | Reinforced tape | Bandă adezivă armată
+1517 | Cord / paracord | Sfoară / paracord
+1518 | Chain lube | Lubrifiant pentru lanț
+1519 | Multitool with pliers | Multitool cu clește
+1520 | Jump leads | Cabluri „crocodil” pentru pornire
+1521 | On the road | La drum
+1522 | Overshoes | Botoși de ploaie
+1523 | Power bank | Power bank
+1524 | USB-A to Type-C cable | Cablu USB-A la Type-C
+1525 | Type-C to Type-C cable | Cablu Type-C la Type-C
+1526 | Motorcycle cable lock | Cablu antifurt pentru motocicletă
+1527 | Motorcycle cover | Husă pentru motocicletă
+1528 | Trainers / slip-ons | Adidași / slip-on
+1529 | Spare gloves | Mănuși de rezervă
+1530 | Flip-flops | Șlapi
+1531 | Spare clothes | Haine de schimb
+1532 | Thin socks | Șosete subțiri
+1533 | Vests | Maiouri
+1534 | Light trousers | Pantaloni
+1535 | Riding gear | Echipament
+1536 | Trousers / two liners | Pantaloni / două straturi
+1537 | Jacket / two liners | Geacă / două straturi
+1538 | Thermal underwear / top / bottom | Lenjerie termică / sus / jos
+1539 | Helmet / camera / power bank | Cască / cameră / powerbank
+1540 | Balaclava | Cagulă
+1541 | Boots | Bocanci
+1542 | Pepper spray | Spray cu gaz
+1543 | Food for the day | Mâncare pentru o zi
+1544 | Porridge / flakes | Terci / fulgi
+1545 | Tuna | Ton
+1546 | Sleeping clothes, socks, pyjamas | Haine de dormit, ciorapi, pijama
+1547 | Folding shower | Duș pliabil
+1548 | Cooking | Pregătirea mâncării
+1549 | Gas / stove | Gaz / plită
+1550 | Salt / pepper / sugar | Sare / piper / zahăr
+1551 | Gels | Geluri
+1552 | Electrolytes | Electroliți
+1553 | Camp / town shoes (fast dry) | Încălțăminte camping / oraș (fast dry)
+1554 | Solar panel | Panou solar
+1555 | Power banks | Power bank-uri
+1556 | Walkie-talkie | Walkie-talkie
+1557 | Safety | Siguranță
+1558 | Reflective vest | Vestă reflectorizantă
+1559 | Emergency blanket | Folie de supraviețuire
+1560 | Medical insurance (Transnistria) | Asigurare medicală (Transnistria)
+1561 | On me | Pe mine
+1562 | Bike and repair | Bicicletă și reparații
+1563 | For the road | De drum
+1564 | General | General
+1565 | Cash | Numerar
+1566 | Torch + spare battery | Lanternă + acumulator de rezervă
+1567 | Sleeping | Dormit
+1568 | Warm jacket / down jacket | Geacă groasă / de puf
+1569 | Canned meat / tuna / freeze-dried meat | Conservă de carne / ton / carne liofilizată
+1570 | Trail food: nuts / energy bar | Mâncare de drum: nuci / baton caloric
+1571 | Extras | Extra
+1572 | First aid and hygiene | Trusă și igienă
+1573 | Food and drinks | Mâncare și băuturi
+1574 | Drinks / beer / wine / juice | Băuturi / bere / vin / suc
+1575 | Mustard | Muștar
+1576 | For the grill | Pentru grătar
+1577 | Grill grate / skewers | Grătar / frigărui
+1578 | Charcoal / firelighter | Cărbuni / aprinzător
+1579 | Foil | Folie de aluminiu
+1580 | Tableware | Veselă
+1581 | Ground sheet | Pătură de pus pe jos
+1582 | Disposable plates | Farfurii de unică folosință
+1583 | Forks / spoons | Furculițe / linguri
+1584 | Cups | Pahare
