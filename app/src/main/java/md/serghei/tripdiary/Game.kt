@@ -348,6 +348,8 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
     }
     val today = days.firstOrNull { Fmt.day(it.from) == LocalDate.now() }
     var bars by remember { mutableStateOf<Bars?>(null) }
+    var bosses by remember { mutableStateOf<List<Bosses.Boss>>(emptyList()) }
+    var quests by remember { mutableStateOf<List<Quests.Progress>>(emptyList()) }
     val tick by produceState(0) { while (true) { delay(300_000); value++ } }
     LaunchedEffect(state.version, today, tick) {
         Recorder.trackId?.let { state.forget(it) }
@@ -355,9 +357,14 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
         val own = state.entries.filter { !it.imported }
         val hot = (today?.temp?.second ?: 20.0) > 25
         bars = withContext(Dispatchers.Default) { Game.bars(own, done, hot) }
+        bosses = withContext(Dispatchers.Default) { Bosses.find(done) }
+        quests = Quests.check(ctx, state.kind, today, own) { q ->
+            Sfx.play(Sfx.Kind.CRAFT)
+            state.message = "🎯 " + Lang.tr("Задание выполнено") + ": " + Lang.tr(q.label) + " +${q.xp} XP"
+        }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val xp = Game.xp(total, unlocked.size)
+        val xp = Game.xp(total, unlocked.size) + Quests.bonus + bosses.sumOf { it.xp }
         val lvl = Game.level(xp)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -377,6 +384,24 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
             Column(Modifier.padding(12.dp)) {
                 Text("Сегодня", fontWeight = FontWeight.Bold)
                 bars?.let { HeroBars(it) }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("🎯 Задания дня", fontWeight = FontWeight.Bold)
+                quests.forEach { q ->
+                    Bar(if (q.done) "✅" else q.quest.emoji, q.quest.label, (q.now * 100 / q.quest.goal).toInt().coerceIn(0, 100), Color(0xFF7CB342),
+                        "${minOf(q.now, q.quest.goal).toInt()} / ${q.quest.goal.toInt()} ${q.quest.unit} · +${q.quest.xp} XP")
+                }
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("👹 Боссы-подъёмы: ${bosses.size}, опыт ${bosses.sumOf { it.xp }} XP", fontWeight = FontWeight.Bold)
+                if (bosses.isEmpty()) Text("Подъём от 60 м набора и 3 % уклона в записанном треке станет боссом. Чем длиннее и круче, тем больше опыта.", fontSize = 13.sp)
+                bosses.sortedByDescending { it.xp }.take(5).forEach { b ->
+                    Text("${Lang.tr(b.rank)}: +${b.gainM.toInt()} м, ${Fmt.km(b.lenM)}, ${String.format("%.1f", b.grade)} % · ${b.xp} XP · ${Fmt.date(Fmt.day(b.time))}", fontSize = 13.sp)
+                }
             }
         }
         Text("🏆 Достижения ${unlocked.size} из ${Achievements.all.size}", fontWeight = FontWeight.Bold, fontSize = 16.sp)

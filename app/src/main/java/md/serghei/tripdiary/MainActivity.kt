@@ -58,6 +58,7 @@ class MainActivity : ComponentActivity() {
         Night.load(this)
         Knowledge.load(this)
         Catalog.load(this)
+        Quests.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }

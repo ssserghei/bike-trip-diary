@@ -1,0 +1,15 @@
+1421 | Quest done | Misiune îndeplinită
+1422 | 🎯 Quests of the day | 🎯 Misiunile zilei
+1423 | 👹 Climb bosses: {}, experience {} XP | 👹 Boși-urcări: {}, experiență {} XP
+1424 | A climb of 60 m gain and 3 % slope in a recorded track becomes a boss. The longer and steeper, the more experience. | O urcare de 60 m diferență de nivel și 3 % pantă într-un traseu înregistrat devine boss. Cu cât e mai lungă și mai abruptă, cu atât mai multă experiență.
+1425 | {}: +{} m, {}, {} % · {} XP · {} | {}: +{} m, {}, {} % · {} XP · {}
+1426 | Distance of the day | Drumul zilei
+1427 | Drink water | Bea apă
+1428 | Eat | Mănâncă
+1429 | Take photos | Fă poze
+1430 | Mark events on the way | Marchează evenimente pe drum
+1431 | Take a rest | Fă un popas
+1432 | Hill | Deal
+1433 | Pass | Trecătoare
+1434 | Mountain | Munte
+1435 | Giant | Uriaș
