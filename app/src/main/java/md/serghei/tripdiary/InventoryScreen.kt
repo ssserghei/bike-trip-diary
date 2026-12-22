@@ -78,7 +78,7 @@ internal fun conditionColor(c: Int) = Color.hsv(120f * c.coerceIn(0, 100) / 100f
 
 /** State bar: bright part is the state now, the pale part up to [cap] comes back after care (a wash). */
 @Composable
-private fun StateBar(cond: Int, cap: Int, modifier: Modifier) {
+internal fun StateBar(cond: Int, cap: Int, modifier: Modifier) {
     Box(modifier.height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x22000000))) {
         if (cap > cond) Box(Modifier.fillMaxWidth(cap / 100f).fillMaxHeight().background(conditionColor(cap).copy(alpha = 0.3f)))
         Box(Modifier.fillMaxWidth(cond / 100f).fillMaxHeight().background(conditionColor(cond)))
@@ -129,6 +129,12 @@ fun InventoryScreen(state: AppState) {
     var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
     var book by remember { mutableStateOf(false) }
     var kits by remember { mutableStateOf(false) }
+    var care by remember { mutableStateOf(false) }
+    var careDue by remember { mutableStateOf<List<Care.Due>>(emptyList()) }
+    // Packing mode: a tap ticks a thing as already in the bags
+    var packing by remember { mutableStateOf(false) }
+    val ctxPack = androidx.compose.ui.platform.LocalContext.current
+    var packed by remember(state.kind) { mutableStateOf(Packing.packed(ctxPack, state.kind)) }
     // "Full" for a consumable is what was in the bag right after its last refill
     val full = remember(state.version) {
         val run = HashMap<Long, Double>(); val top = HashMap<Long, Double>()
@@ -151,6 +157,7 @@ fun InventoryScreen(state: AppState) {
         val rates = state.rates
         val p = withContext(Dispatchers.Default) { segmentPeriod(own, done, from, System.currentTimeMillis(), rates) }
         today = p
+        careDue = Care.state(ctxPack, state).filter { it.over }
         state.spoilTick()
         bars = withContext(Dispatchers.Default) { Game.bars(own, done, (p.temp?.second ?: 20.0) > 25) }
     }
@@ -216,13 +223,12 @@ fun InventoryScreen(state: AppState) {
                         )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Text(
-                        "Долгий тап и тяни: в «😋», «🗑», на слот героя или на другую вещь — крафт.",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
-                    )
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { packing = !packing }) { Text(if (packing) "📋 Сборы ✓" else "📋 Сборы") }
                     TextButton(onClick = { kits = true }) { Text("🎒 Наборы") }
+                    if (Care.tasks(state.kind).isNotEmpty()) TextButton(onClick = { care = true }) { Text("🔧 Уход") }
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
+                }
                 }
             }
             val listScroll = rememberScrollState()
@@ -296,6 +302,8 @@ fun InventoryScreen(state: AppState) {
                         }
                         val bad = state.items.filter { it.cat != ItemCat.CLOTHES && (stock[it.id] ?: 0.0) > 0.0001 && (state.freshness(it) ?: 1.0) < 0.3 }
                         if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        if (careDue.isNotEmpty()) Text("🔧 Пора: " + careDue.joinToString { "${it.task.label} (${it.gone.toInt()} км)" },
+                            color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.clickable { care = true })
                         val old = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 && state.expiryNote(it) != null }
                         if (old.isNotEmpty()) Text("⏳ Срок: " + old.joinToString { "${it.name} — ${state.expiryNote(it)}" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     }
@@ -313,6 +321,35 @@ fun InventoryScreen(state: AppState) {
                     OutlinedButton(onClick = { kits = true }) { Text("🎒 Готовые наборы: пешком, велосипед, мотоцикл") }
                 }
 
+                if (packing) {
+                    val things = state.stacks()
+                    val done = things.filter { Packing.key(it) in packed }
+                    fun grams(l: List<Item>) = l.sumOf { r -> state.pieces(r).sumOf { weightOf(it, stock[it.id] ?: 0.0) ?: 0.0 } }
+                    Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("📋 Сборы: уложено ${done.size} из ${things.size} · ${String.format("%.1f", grams(done) / 1000)} из ${String.format("%.1f", grams(things) / 1000)} кг",
+                                fontWeight = FontWeight.Medium)
+                            val miss = things.filter { Packing.key(it) !in packed }
+                            Text(if (miss.isEmpty()) "Всё уложено. Можно ехать." else "Нажимай на вещи, которые уже уложил. Осталось: " + miss.take(12).joinToString { it.name } + if (miss.size > 12) "…" else "",
+                                fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(onClick = { packed = emptySet(); Packing.save(ctxPack, state.kind, packed) }) { Text("Сбросить") }
+                                TextButton(onClick = {
+                                    val rows = things.sortedBy { it.cat.ordinal }.map { r ->
+                                        val ps = state.pieces(r)
+                                        val q = ps.sumOf { stock[it.id] ?: 0.0 }
+                                        Packing.Row(r.cat.label, r.name, q, r.unit, r.weightG, ps.sumOf { weightOf(it, stock[it.id] ?: 0.0) ?: 0.0 }.takeIf { it > 0 },
+                                            if (r.cat.consumable && r.freshLife == null) null else state.condition(r), Packing.key(r) in packed)
+                                    }
+                                    val name = Packing.export(ctxPack, rows)
+                                    state.message = if (name != null) "📊 Сохранил в Загрузки/Velodnevnik: $name" else "Не получилось сохранить файл"
+                                }) { Text("📊 В Excel") }
+                                TextButton(onClick = { packing = false }) { Text("Готово") }
+                            }
+                        }
+                    }
+                }
+
                 // A packing checklist: small cells, all categories in one flow, a category sign before each group
                 FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ItemCat.entries.forEach { cat ->
@@ -326,9 +363,19 @@ fun InventoryScreen(state: AppState) {
                         list.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.unit}|${it.name.lowercase()}" }.values.forEach { g ->
                             val item = state.best(g)
                             val qty = g.sumOf { stock[it.id] ?: 0.0 }
-                            Slot(item, qty, state.condition(item), state.ceiling(item),
-                                full[item.id]?.let { f -> (qty / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item),
-                                dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
+                            val ok = Packing.key(item) in packed
+                            Box(Modifier.alpha(if (packing && !ok) 0.45f else 1f)) {
+                                Slot(item, qty, state.condition(item), state.ceiling(item),
+                                    full[item.id]?.let { f -> (qty / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item),
+                                    dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) {
+                                    if (!packing) open = item
+                                    else {
+                                        packed = if (ok) packed - Packing.key(item) else packed + Packing.key(item)
+                                        Packing.save(ctxPack, state.kind, packed)
+                                    }
+                                }
+                                if (packing && ok) androidx.compose.material3.Text("✅", fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd))
+                            }
                         }
                     }
                 }
@@ -385,6 +432,7 @@ fun InventoryScreen(state: AppState) {
     crafting?.let { (r, main, add) -> CraftDialog(state, r, main, add) { crafting = null } }
     if (book) RecipeBook { book = false }
     if (kits) KitDialog(state) { kits = false }
+    if (care) CareDialog(state) { care = false; scope.launch { careDue = Care.state(ctxPack, state).filter { it.over } } }
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
 

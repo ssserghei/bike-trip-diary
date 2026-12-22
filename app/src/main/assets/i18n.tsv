@@ -1288,3 +1288,34 @@ SOS! Нужна помощь.	SOS! I need help.	SOS! Am nevoie de ajutor.
 Впиши хотя бы один номер. Он сохранится на будущее.	Enter at least one number. It will be kept for next time.	Scrie cel puțin un număr. Se păstrează pentru data viitoare.
 📞 Набрать 112	📞 Dial 112	📞 Formează 112
 📤 Отправить другим способом	📤 Send another way	📤 Trimite altfel
+Подкачать колёса	Pump up the tyres	Umflă roțile
+Проверить колодки	Check the brake pads	Verifică plăcuțele
+Проверить болты и спицы	Check bolts and spokes	Verifică șuruburile și spițele
+Проверить давление в шинах	Check tyre pressure	Verifică presiunea în anvelope
+Проверить уровень масла	Check the oil level	Verifică nivelul uleiului
+Проверить крепёж и багаж	Check fasteners and luggage	Verifică prinderile și bagajul
+🔧 Обслуживание	🔧 Maintenance	🔧 Întreținere
+Считаются километры записанных треков с момента, когда ты нажал «Сделал».	Km of recorded tracks are counted from the moment you pressed “Done”.	Se numără km traseelor înregistrate din momentul în care ai apăsat „Făcut”.
+Для этого класса героя напоминаний нет.	No reminders for this hero class.	Nu există mementouri pentru această clasă de erou.
+каждые, км	every, km	la fiecare, km
+✓ Сделал	✓ Done	✓ Făcut
+📋 Сборы ✓	📋 Packing ✓	📋 Bagaje ✓
+📋 Сборы	📋 Packing	📋 Bagaje
+🔧 Уход	🔧 Care	🔧 Îngrijire
+🔧 Пора: 	🔧 Due: 	🔧 E timpul: 
+{} ({} км)	{} ({} km)	{} ({} km)
+📋 Сборы: уложено {} из {} · {} из {} кг	📋 Packing: {} of {} packed · {} of {} kg	📋 Bagaje: {} din {} puse · {} din {} kg
+Всё уложено. Можно ехать.	Everything is packed. Ready to go.	Totul e împachetat. Poți porni.
+Нажимай на вещи, которые уже уложил. Осталось: 	Tap the things you have already packed. Left: 	Atinge lucrurile deja împachetate. Au rămas: 
+Сбросить	Reset	Resetează
+📊 Сохранил в Загрузки/Velodnevnik: {}	📊 Saved to Downloads/Velodnevnik: {}	📊 Salvat în Descărcări/Velodnevnik: {}
+Не получилось сохранить файл	Could not save the file	Nu am putut salva fișierul
+📊 В Excel	📊 To Excel	📊 În Excel
+Категория	Category	Categorie
+Количество	Amount	Cantitate
+Единица	Unit	Unitate
+Вес одной, г	Weight of one, g	Greutatea unei bucăți, g
+Вес всего, г	Total weight, g	Greutate totală, g
+Состояние, %	Condition, %	Stare, %
+Уложено	Packed	Împachetat
+да	yes	da

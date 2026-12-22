@@ -90,6 +90,9 @@ class AppState(context: Context) {
         return m / 1000
     }
 
+    /** Kilometres of recorded tracks since a moment. */
+    suspend fun kmSince(from: Long): Double = withContext(Dispatchers.IO) { kmBetween(tracks, from, System.currentTimeMillis()) }
+
     fun hoursWorn(i: Item): Double = i.usedH + (i.equippedSince?.let { (System.currentTimeMillis() - it) / 3_600_000.0 } ?: 0.0)
     fun kmRidden(i: Item): Double = i.usedKm + (kmWorn[i.id] ?: 0.0)
 

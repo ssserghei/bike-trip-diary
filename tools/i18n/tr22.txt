@@ -1,0 +1,31 @@
+1385 | Pump up the tyres | Umflă roțile
+1386 | Check the brake pads | Verifică plăcuțele
+1387 | Check bolts and spokes | Verifică șuruburile și spițele
+1388 | Check tyre pressure | Verifică presiunea în anvelope
+1389 | Check the oil level | Verifică nivelul uleiului
+1390 | Check fasteners and luggage | Verifică prinderile și bagajul
+1391 | 🔧 Maintenance | 🔧 Întreținere
+1392 | Km of recorded tracks are counted from the moment you pressed “Done”. | Se numără km traseelor înregistrate din momentul în care ai apăsat „Făcut”.
+1393 | No reminders for this hero class. | Nu există mementouri pentru această clasă de erou.
+1394 | every, km | la fiecare, km
+1395 | ✓ Done | ✓ Făcut
+1396 | 📋 Packing ✓ | 📋 Bagaje ✓
+1397 | 📋 Packing | 📋 Bagaje
+1398 | 🔧 Care | 🔧 Îngrijire
+1399 | 🔧 Due:  | 🔧 E timpul: 
+1400 | {} ({} km) | {} ({} km)
+1401 | 📋 Packing: {} of {} packed · {} of {} kg | 📋 Bagaje: {} din {} puse · {} din {} kg
+1402 | Everything is packed. Ready to go. | Totul e împachetat. Poți porni.
+1403 | Tap the things you have already packed. Left:  | Atinge lucrurile deja împachetate. Au rămas: 
+1404 | Reset | Resetează
+1405 | 📊 Saved to Downloads/Velodnevnik: {} | 📊 Salvat în Descărcări/Velodnevnik: {}
+1406 | Could not save the file | Nu am putut salva fișierul
+1407 | 📊 To Excel | 📊 În Excel
+1408 | Category | Categorie
+1409 | Amount | Cantitate
+1410 | Unit | Unitate
+1411 | Weight of one, g | Greutatea unei bucăți, g
+1412 | Total weight, g | Greutate totală, g
+1413 | Condition, % | Stare, %
+1414 | Packed | Împachetat
+1415 | yes | da
