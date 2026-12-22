@@ -1,0 +1,42 @@
+1311 | washed | spălat
+1312 | Hammock | Hamac
+1313 | Underquilt | Underquilt (izolație sub hamac)
+1314 | Trekking poles | Bețe de trekking
+1315 | Compass | Busolă
+1316 | Paper map | Hartă de hârtie
+1317 | Whistle | Fluier
+1318 | Earplugs | Dopuri de urechi
+1319 | Motorcycle helmet | Cască moto
+1320 | Motorcycle jacket | Geacă moto
+1321 | Motorcycle trousers | Pantaloni moto
+1322 | Motorcycle gloves | Mănuși moto
+1323 | Motorcycle boots | Cizme moto
+1324 | Tyre repair kit | Kit de reparat anvelope
+1325 | Engine oil | Ulei de motor
+1326 | Compressor | Compresor
+1327 | Fuel can | Canistră
+1328 | Disc lock | Blocator de disc
+1329 | Motorcycle | Motocicletă
+1330 | 🎒 Kits | 🎒 Seturi
+1331 | 🧼 Time to wash:  | 🧼 E timpul de spălat: 
+1332 | 🤢 Going bad:  | 🤢 Se strică: 
+1333 | 🎒 Ready kits: on foot, bicycle, motorcycle | 🎒 Seturi gata: pe jos, bicicletă, motocicletă
+1334 | Condition {} % | Stare {} %
+1335 | Cleanliness {} % · durability {} %. A wash restores cleanliness, wear stays. | Curățenie {} % · resursă {} %. Spălatul readuce curățenia, uzura rămâne.
+1336 | 🧼 Washed: {} | 🧼 Spălat: {}
+1337 | 🧼 Washed it | 🧼 Am spălat
+1338 | Freshness {} %. Spoils with time, faster in the heat. A new purchase freshens the stock. | Prospețime {} %. Se strică în timp, mai repede la căldură. O cumpărătură nouă împrospătează stocul.
+1339 | Wear {}: {} of {} {} · durability {} % | Uzură {}: {} din {} {} · resursă {} %
+1340 | Durability by hand (repaired, torn): {} % | Resursă manual (reparat, rupt): {} %
+1341 | Gets dirty after, hours of wearing | Se murdărește în, ore de purtare
+1342 | Spoils in, days without a fridge | Se strică în, zile fără frigider
+1343 | Empty: does not get dirty. A wash restores cleanliness fully. Socks ≈ 16 h, T-shirt ≈ 24 h. | Gol: nu se murdărește. Spălatul readuce curățenia complet. Șosete ≈ 16 h, tricou ≈ 24 h.
+1344 | Empty: does not spoil (grains, cans). Counted at 20 °C, faster in the heat. Bread ≈ 4 days, cheese ≈ 4, milk ≈ 1. | Gol: nu se strică (cereale, conserve). Se calculează la 20 °C, mai repede la căldură. Pâine ≈ 4 zile, brânză ≈ 4, lapte ≈ 1.
+1345 | Counted while the thing is on the hero. | Se numără cât timp lucrul e purtat de erou.
+1346 | Km of the recorded track are counted while the thing is worn or mounted on the bike. Socks ≈ 1000 km, lube ≈ 250 km, chain ≈ 3000 km, pads ≈ 1500 km. | Se numără km traseului înregistrat cât timp lucrul e purtat sau montat pe bicicletă. Șosete ≈ 1000 km, lubrifiant ≈ 250 km, lanț ≈ 3000 km, plăcuțe ≈ 1500 km.
+1347 | 🎒 Ready kits | 🎒 Seturi gata
+1348 | Tap a thing and it moves to the backpack. A tent brings a sleeping mat, a hammock brings an underquilt and a tarp. Adjust amounts and weights later. | Atinge un lucru și se mută în rucsac. Cortul aduce și salteaua, hamacul aduce underquilt și prelată. Cantitățile și greutatea le ajustezi după.
+1349 | {}: added together with it:  | {}: împreună cu el în rucsac: 
+1350 | Done | Gata
+1351 | The kit is in the backpack. Throw out the extra, add what is missing | Setul e în rucsac. Scoate ce e în plus, adaugă ce lipsește
+1352 | Take all (with tent) | Ia tot (cu cort)

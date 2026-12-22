@@ -175,6 +175,15 @@ data class Item(
     /** Wear collected in earlier periods of wearing. */
     val usedH: Double = 0.0,
     val usedKm: Double = 0.0,
+    /**
+     * Freshness, the part of the state that care brings back. Clothes: hours of wearing until dirty.
+     * Food: hours until spoiled at 20 °C. null — the thing has no freshness.
+     */
+    val freshLife: Double? = null,
+    /** Clothes: hours worn at the moment of the last wash. Food: hours of spoiling collected so far (heat counts faster). */
+    val freshMark: Double = 0.0,
+    /** Food: when [freshMark] was last brought up to date. */
+    val freshAt: Long? = null,
 ) {
     val equipped: Boolean get() = equippedSince != null
 }
@@ -366,12 +375,13 @@ object Fmt {
 fun defaultWear(item: Item, slot: EquipSlot): Pair<WearMode, Double>? {
     val n = item.name.lowercase()
     return when (slot) {
-        EquipSlot.SOCKS -> WearMode.HOURS to 200.0
-        EquipSlot.TORSO -> WearMode.HOURS to 600.0
-        EquipSlot.LEGS -> WearMode.HOURS to 800.0
-        EquipSlot.HANDS -> WearMode.HOURS to 500.0
-        EquipSlot.OUTER -> WearMode.HOURS to 1500.0
-        EquipSlot.FEET -> WearMode.HOURS to 2000.0
+        // Clothes wear out with the kilometres travelled in them; washing does not bring this back
+        EquipSlot.SOCKS -> WearMode.KM to 1000.0
+        EquipSlot.TORSO -> WearMode.KM to 5000.0
+        EquipSlot.LEGS -> WearMode.KM to 5000.0
+        EquipSlot.HANDS -> WearMode.KM to 4000.0
+        EquipSlot.OUTER -> WearMode.KM to 10000.0
+        EquipSlot.FEET -> WearMode.KM to 3000.0
         EquipSlot.HEAD, EquipSlot.EYES -> null
         EquipSlot.BIKE -> WearMode.KM to when {
             "смаз" in n -> 250.0
@@ -384,4 +394,14 @@ fun defaultWear(item: Item, slot: EquipSlot): Pair<WearMode, Double>? {
             else -> 3000.0
         }
     }
+}
+
+/** Hours of wearing until a thing on this place needs a wash; null — it is not washed (helmet, shoes). */
+fun defaultFresh(slot: EquipSlot?): Double? = when (slot) {
+    EquipSlot.SOCKS -> 16.0
+    EquipSlot.TORSO -> 24.0
+    EquipSlot.LEGS -> 40.0
+    EquipSlot.HANDS -> 80.0
+    EquipSlot.OUTER -> 200.0
+    else -> null
 }

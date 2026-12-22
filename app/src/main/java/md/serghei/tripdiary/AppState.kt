@@ -103,8 +103,43 @@ class AppState(context: Context) {
         }
     }
 
-    /** Condition shown to the player: manual condition minus automatic wear. */
-    fun condition(i: Item): Int = (i.condition - (autoWear(i) ?: 0.0)).toInt().coerceIn(0, 100)
+    /** The ceiling of the state: manual condition minus wear. Care (a wash) cannot lift the thing above it. */
+    fun ceiling(i: Item): Int = (i.condition - (autoWear(i) ?: 0.0)).toInt().coerceIn(0, 100)
+
+    /** Food spoils about twice as fast for every 10 °C above 20 °C, and slower in the cold. */
+    private fun heat(): Double = Math.pow(2.0, ((Temperature.celsius ?: 20.0) - 20.0) / 10.0).coerceIn(0.25, 4.0)
+
+    /** Freshness 0..1: clean clothes or fresh food are 1; null — the thing has no freshness. */
+    fun freshness(i: Item): Double? {
+        val life = i.freshLife?.takeIf { it > 0 } ?: return null
+        val gone = if (i.cat == ItemCat.CLOTHES) hoursWorn(i) - i.freshMark
+            else i.freshMark + (i.freshAt?.let { (System.currentTimeMillis() - it) / 3_600_000.0 * heat() } ?: 0.0)
+        return (1 - gone / life).coerceIn(0.0, 1.0)
+    }
+
+    /** State shown to the player: the ceiling, lowered by dirt or spoiling. */
+    fun condition(i: Item): Int = (ceiling(i) * (freshness(i) ?: 1.0)).toInt().coerceIn(0, 100)
+
+    /** Washed: freshness is full again, the wear stays. */
+    suspend fun wash(i: Item) {
+        withContext(Dispatchers.IO) {
+            db.saveItem(i.copy(freshMark = hoursWorn(i)))
+            db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", note = "постирал"))
+        }
+        reload()
+    }
+
+    /** Writes down how much the food has spoiled so far, at the temperature of this moment. */
+    suspend fun spoilTick() {
+        val now = System.currentTimeMillis()
+        val k = heat()
+        val due = items.filter { it.cat != ItemCat.CLOTHES && it.freshLife != null && (it.freshAt == null || now - it.freshAt > 600_000) }
+        if (due.isEmpty()) return
+        withContext(Dispatchers.IO) {
+            due.forEach { i -> db.saveItem(i.copy(freshMark = i.freshMark + (i.freshAt?.let { (now - it) / 3_600_000.0 * k } ?: 0.0), freshAt = now)) }
+        }
+        reload()
+    }
 
     /** "просрочено" / "годно ещё 2 дн" for food and meds close to the date, else null. */
     fun expiryNote(i: Item): String? {
@@ -173,6 +208,14 @@ class AppState(context: Context) {
                 ))
                 lastCurrency = currency
             }
+            // A fresh batch: an empty shelf starts over, a part-full one gets fresher in proportion
+            if (i.cat != ItemCat.CLOTHES && i.freshLife != null && qty > 0) {
+                val had = (stock()[i.id] ?: 0.0).coerceAtLeast(0.0)
+                val cur = items.firstOrNull { it.id == i.id } ?: i
+                val now = System.currentTimeMillis()
+                val gone = cur.freshMark + (cur.freshAt?.let { (now - it) / 3_600_000.0 * heat() } ?: 0.0)
+                db.saveItem(cur.copy(freshMark = gone * had / (had + qty), freshAt = now))
+            }
             db.addMove(Move(itemId = i.id, delta = qty, kind = if (price != null) "buy" else "add",
                 lat = lat, lon = lon, note = place, entryId = entryId))
         }
@@ -231,7 +274,7 @@ class AppState(context: Context) {
             db.addMove(Move(itemId = i.id, delta = -qty, kind = "lose", lat = lat, lon = lon, note = why))
             // Gear thrown away: the next one starts new
             val left = (stock()[i.id] ?: 0.0) - qty
-            if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0,
+            if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0,
                 equippedSince = if (i.equipped && left > 0.0001) System.currentTimeMillis() else null))
         }
         reload()

@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 6) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 7) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -64,6 +64,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         db.execSQL("CREATE INDEX entries_time ON entries(time)")
         createInventory(db)
         addEquipment(db)
+        addFreshness(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -75,6 +76,20 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 4) createSensors(db)
         if (oldVersion < 5) createInventory(db)
         if (oldVersion < 6) addEquipment(db)
+        if (oldVersion < 7) addFreshness(db)
+    }
+
+    /** v7: freshness (wash brings it back; food spoils), clothes wear by km instead of hours. */
+    private fun addFreshness(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE items ADD COLUMN fresh_life REAL")
+        db.execSQL("ALTER TABLE items ADD COLUMN fresh_mark REAL NOT NULL DEFAULT 0")
+        db.execSQL("ALTER TABLE items ADD COLUMN fresh_at INTEGER")
+        // Old defaults counted hours of wearing; now hours make clothes dirty and km wear them out
+        for ((slot, km, fresh) in listOf(
+            Triple("SOCKS", 1000, 16), Triple("TORSO", 5000, 24), Triple("LEGS", 5000, 40),
+            Triple("HANDS", 4000, 80), Triple("OUTER", 10000, 200),
+        )) db.execSQL("UPDATE items SET wear_mode='KM', life=$km, fresh_life=$fresh, fresh_mark=used_h WHERE cat='CLOTHES' AND slot='$slot' AND wear_mode='HOURS'")
+        db.execSQL("UPDATE items SET wear_mode='KM', life=3000 WHERE cat='CLOTHES' AND slot='FEET' AND wear_mode='HOURS'")
     }
 
     private fun createInventory(db: SQLiteDatabase) {
@@ -127,6 +142,9 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
                     expires = if (c.isNull(col("expires"))) null else c.getLong(col("expires")),
                     equippedSince = if (c.isNull(col("equipped_since"))) null else c.getLong(col("equipped_since")),
                     usedH = c.getDouble(col("used_h")), usedKm = c.getDouble(col("used_km")),
+                    freshLife = if (c.isNull(col("fresh_life"))) null else c.getDouble(col("fresh_life")),
+                    freshMark = c.getDouble(col("fresh_mark")),
+                    freshAt = if (c.isNull(col("fresh_at"))) null else c.getLong(col("fresh_at")),
                 )
             }
             out
@@ -144,6 +162,9 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             if (i.expires != null) put("expires", i.expires) else putNull("expires")
             if (i.equippedSince != null) put("equipped_since", i.equippedSince) else putNull("equipped_since")
             put("used_h", i.usedH); put("used_km", i.usedKm)
+            if (i.freshLife != null) put("fresh_life", i.freshLife) else putNull("fresh_life")
+            put("fresh_mark", i.freshMark)
+            if (i.freshAt != null) put("fresh_at", i.freshAt) else putNull("fresh_at")
         }
         return if (i.id == 0L) writableDatabase.insert("items", null, v)
         else { writableDatabase.update("items", v, "id=?", arrayOf(i.id.toString())); i.id }

@@ -60,11 +60,79 @@ object Catalog {
         g("Монтажки", "🔧", ItemCat.BIKE, 30.0), g("Замок цепи", "🔗", ItemCat.BIKE, 5.0), g("Тросик", "➰", ItemCat.BIKE, 30.0),
         g("Спицы запасные", "🕸", ItemCat.BIKE, 20.0), g("Велосумка", "👜", ItemCat.BIKE, 900.0), g("Фара", "🔦", ItemCat.BIKE, 120.0),
         g("Задний фонарь", "🚨", ItemCat.BIKE, 50.0), g("Багажник", "🧳", ItemCat.BIKE, 700.0), g("Крылья", "🪽", ItemCat.BIKE, 400.0),
+        // hammock camp, hiking, motorcycle
+        g("Гамак", "🌴", ItemCat.GEAR, 600.0), g("Подгамачник", "🧶", ItemCat.GEAR, 700.0),
+        g("Треккинговые палки", "🦯", ItemCat.GEAR, 500.0, "пара"), g("Компас", "🧭", ItemCat.GEAR, 40.0),
+        g("Карта бумажная", "🗺", ItemCat.GEAR, 60.0), g("Свисток", "📯", ItemCat.GEAR, 10.0), g("Беруши", "👂", ItemCat.GEAR, 2.0),
+        c("Мотошлем", "🪖", EquipSlot.HEAD, 1500.0), c("Мотокуртка", "🧥", EquipSlot.OUTER, 2200.0), c("Мотоштаны", "👖", EquipSlot.LEGS, 1600.0),
+        c("Мотоперчатки", "🧤", EquipSlot.HANDS, 250.0),
+        Preset("Мотоботы", "🥾", ItemCat.CLOTHES, "пара", null, 1800.0, EquipSlot.FEET),
+        g("Ремкомплект для шин", "🧰", ItemCat.SUPPLY, 150.0), g("Масло моторное", "🛢", ItemCat.SUPPLY, 900.0),
+        g("Компрессор", "💨", ItemCat.GEAR, 500.0), g("Канистра", "⛽", ItemCat.GEAR, 400.0), g("Замок на диск", "🔒", ItemCat.GEAR, 500.0),
         // electronics
         g("Пауэрбанк", "🔋", ItemCat.ELECTRONICS, 350.0), g("Телефон", "📱", ItemCat.ELECTRONICS, 200.0), g("Зарядка", "🔌", ItemCat.ELECTRONICS, 80.0),
         g("Кабель", "🔌", ItemCat.ELECTRONICS, 30.0), g("Наушники", "🎧", ItemCat.ELECTRONICS, 50.0), g("Датчик пульса", "❤️", ItemCat.ELECTRONICS, 60.0),
         g("Камера", "📷", ItemCat.ELECTRONICS, 400.0), g("Велокомпьютер", "🧭", ItemCat.ELECTRONICS, 80.0),
     )
+
+    /** Days until fresh food spoils at about 20 °C, without a fridge. Dry and canned food is not here. */
+    val shelfDays = mapOf(
+        "Хлеб" to 4.0, "Банан" to 5.0, "Яблоко" to 20.0, "Сыр" to 4.0, "Колбаса" to 3.0, "Яйца" to 10.0, "Сало" to 14.0,
+        "Картошка" to 30.0, "Помидор" to 5.0, "Огурец" to 5.0, "Лук" to 45.0, "Масло" to 2.0, "Кефир" to 1.0, "Молоко" to 1.0,
+    )
+
+    /** Bike parts and consumables that are mounted and wear out by km. */
+    private val mounted = setOf("Смазка цепи", "Цепь", "Тормозные колодки", "Покрышка")
+
+    /** What one thing does not work without: a tent needs a mat, a hammock needs an underquilt and a tarp. */
+    val needs = mapOf("Палатка" to listOf("Коврик"), "Гамак" to listOf("Подгамачник", "Тент"))
+
+    fun byName(name: String): Preset? = all.firstOrNull { it.name == name }
+
+    /** A ready thing for the bag: place on the hero, wear by km, freshness. */
+    fun item(p: Preset): Item {
+        val slot = p.slot ?: if (p.name in mounted) EquipSlot.BIKE else null
+        val wear = slot?.let { defaultWear(Item(name = p.name), it) }
+        return Item(
+            name = p.name, cat = p.cat, emoji = p.emoji, unit = p.unit, kcalPer = p.kcal?.takeIf { it > 0 }, weightG = p.weightG,
+            slot = slot, wearMode = wear?.first ?: WearMode.NONE, life = wear?.second,
+            freshLife = if (p.cat == ItemCat.CLOTHES) defaultFresh(slot) else shelfDays[p.name]?.let { it * 24 },
+        )
+    }
+
+    enum class Kind(val label: String, val emoji: String) { HIKER("Пешком", "🥾"), CYCLIST("Велосипед", "🚴"), MOTO("Мотоцикл", "🏍") }
+
+    private val common = listOf(
+        "Вода" to 1500.0, "Батончик" to 4.0, "Орехи" to 200.0, "Гречка" to 300.0, "Соль" to 50.0, "Чай" to 10.0,
+        "Пластырь" to 10.0, "Бинт" to 1.0, "Обезболивающее" to 10.0, "Антисептик" to 1.0, "Электролит" to 6.0,
+        "Крем от солнца" to 1.0, "Репеллент" to 1.0, "Туалетная бумага" to 1.0, "Мыло" to 1.0,
+        "Палатка" to 1.0, "Коврик" to 1.0, "Гамак" to 1.0, "Подгамачник" to 1.0, "Тент" to 1.0, "Спальник" to 1.0,
+        "Горелка" to 1.0, "Газовый баллон" to 1.0, "Котелок" to 1.0, "Кружка" to 1.0, "Ложка" to 1.0, "Нож" to 1.0,
+        "Зажигалка" to 1.0, "Фонарь налобный" to 1.0,
+        "Футболка" to 2.0, "Носки" to 3.0, "Трусы" to 2.0, "Флиска" to 1.0, "Дождевик" to 1.0, "Кепка" to 1.0,
+        "Телефон" to 1.0, "Пауэрбанк" to 1.0, "Кабель" to 1.0, "Документы" to 1.0, "Деньги" to 1.0,
+    )
+    private val own = mapOf(
+        Kind.HIKER to listOf(
+            "Рюкзак" to 1.0, "Ботинки" to 1.0, "Штаны" to 1.0, "Сандалии" to 1.0, "Треккинговые палки" to 1.0,
+            "Фильтр для воды" to 1.0, "Гермомешок" to 1.0, "Компас" to 1.0, "Карта бумажная" to 1.0, "Свисток" to 1.0, "Верёвка" to 1.0,
+        ),
+        Kind.CYCLIST to listOf(
+            "Шлем" to 1.0, "Очки" to 1.0, "Перчатки" to 1.0, "Велошорты" to 1.0, "Джерси" to 1.0, "Ветровка" to 1.0, "Кроссовки" to 1.0,
+            "Бутылка" to 2.0, "Велосумка" to 2.0, "Смазка цепи" to 1.0, "Цепь" to 1.0, "Тормозные колодки" to 1.0,
+            "Запасная камера" to 2.0, "Заплатки" to 6.0, "Насос" to 1.0, "Мультитул" to 1.0, "Монтажки" to 2.0, "Замок цепи" to 1.0,
+            "Стяжки" to 10.0, "Фара" to 1.0, "Задний фонарь" to 1.0, "Велозамок" to 1.0,
+        ),
+        Kind.MOTO to listOf(
+            "Мотошлем" to 1.0, "Мотокуртка" to 1.0, "Мотоштаны" to 1.0, "Мотоперчатки" to 1.0, "Мотоботы" to 1.0, "Бафф" to 1.0, "Беруши" to 2.0,
+            "Ремкомплект для шин" to 1.0, "Компрессор" to 1.0, "Смазка цепи" to 1.0, "Масло моторное" to 1.0, "Мультитул" to 1.0,
+            "Стяжки" to 10.0, "Изолента" to 1.0, "Канистра" to 1.0, "Гермомешок" to 2.0, "Замок на диск" to 1.0, "Зарядка" to 1.0,
+        ),
+    )
+
+    /** The suggested list for a kind of traveller: own things first, then what everybody needs. */
+    fun kit(kind: Kind): List<Pair<Preset, Double>> =
+        (own.getValue(kind) + common).mapNotNull { (n, q) -> byName(n)?.let { it to q } }
 
     /** Presets for what is typed so far; with an empty name, the typical things of the category. */
     fun suggest(typed: String, cat: ItemCat, have: Set<String>, limit: Int = 10): List<Preset> {

@@ -73,10 +73,16 @@ import kotlinx.coroutines.launch
 
 private fun qtyText(q: Double, unit: String) = Money.fmt(Math.round(q * 100) / 100.0) + " " + unit
 
-private fun conditionColor(c: Int) = when {
-    c >= 70 -> Color(0xFF2E7D32)
-    c >= 40 -> Color(0xFFF9A825)
-    else -> Color(0xFFC62828)
+/** Full is green, empty is red, with yellow and orange on the way. */
+internal fun conditionColor(c: Int) = Color.hsv(120f * c.coerceIn(0, 100) / 100f, 0.85f, 0.72f)
+
+/** State bar: bright part is the state now, the pale part up to [cap] comes back after care (a wash). */
+@Composable
+private fun StateBar(cond: Int, cap: Int, modifier: Modifier) {
+    Box(modifier.height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x22000000))) {
+        if (cap > cond) Box(Modifier.fillMaxWidth(cap / 100f).fillMaxHeight().background(conditionColor(cap).copy(alpha = 0.3f)))
+        Box(Modifier.fillMaxWidth(cond / 100f).fillMaxHeight().background(conditionColor(cond)))
+    }
 }
 
 /** Grams of one stock line, if the weight is known. Water in ml/l weighs by volume. */
@@ -123,6 +129,7 @@ fun InventoryScreen(state: AppState) {
     var action by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
     var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
     var book by remember { mutableStateOf(false) }
+    var kits by remember { mutableStateOf(false) }
     val drag = remember { DragCtl() }
     var today by remember { mutableStateOf<Period?>(null) }
     var bars by remember { mutableStateOf<Bars?>(null) }
@@ -135,6 +142,7 @@ fun InventoryScreen(state: AppState) {
         val rates = state.rates
         val p = withContext(Dispatchers.Default) { segmentPeriod(own, done, from, System.currentTimeMillis(), rates) }
         today = p
+        state.spoilTick()
         bars = withContext(Dispatchers.Default) { Game.bars(own, done, (p.temp?.second ?: 20.0) > 25) }
     }
     val stock = state.stock()
@@ -204,6 +212,7 @@ fun InventoryScreen(state: AppState) {
                         "Долгий тап и тяни: в «😋», «🗑», на слот героя или на другую вещь — крафт.",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
                     )
+                    TextButton(onClick = { kits = true }) { Text("🎒 Наборы") }
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
                 }
             }
@@ -242,8 +251,12 @@ fun InventoryScreen(state: AppState) {
                         bars?.let { HeroBars(it) }
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                         Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
-                        val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.condition(it) < 40 }
-                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.ceiling(it) < 40 }
+                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { "${it.name} (${state.ceiling(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }
+                        if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        val bad = state.items.filter { it.cat != ItemCat.CLOTHES && (stock[it.id] ?: 0.0) > 0.0001 && (state.freshness(it) ?: 1.0) < 0.3 }
+                        if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         val old = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 && state.expiryNote(it) != null }
                         if (old.isNotEmpty()) Text("⏳ Срок: " + old.joinToString { "${it.name} — ${state.expiryNote(it)}" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     }
@@ -258,7 +271,7 @@ fun InventoryScreen(state: AppState) {
                             "Итоги этапов покажут, что пришло и ушло.",
                         Modifier.padding(vertical = 12.dp),
                     )
-                    OutlinedButton(onClick = { scope.launch { starterKit(state) } }) { Text("Добавить типовой набор для старта") }
+                    OutlinedButton(onClick = { kits = true }) { Text("🎒 Готовые наборы: пешком, велосипед, мотоцикл") }
                 }
 
                 // A packing checklist: small cells, all categories in one flow, a category sign before each group
@@ -271,7 +284,7 @@ fun InventoryScreen(state: AppState) {
                             Text("▸", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         list.forEach { item ->
-                            Slot(item, stock[item.id] ?: 0.0, state.condition(item), state.expiryNote(item), dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
+                            Slot(item, stock[item.id] ?: 0.0, state.condition(item), state.ceiling(item), state.expiryNote(item), dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
                         }
                     }
                 }
@@ -326,6 +339,7 @@ fun InventoryScreen(state: AppState) {
     action?.let { (item, mode) -> AmountDialog(state, item, mode) { action = null } }
     crafting?.let { (r, main, add) -> CraftDialog(state, r, main, add) { crafting = null } }
     if (book) RecipeBook { book = false }
+    if (kits) KitDialog(state) { kits = false }
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }
 
@@ -397,9 +411,7 @@ private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(item.emoji, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 1)
-                                    Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x22000000))) {
-                                        Box(Modifier.fillMaxWidth(c / 100f).fillMaxHeight().background(conditionColor(c)))
-                                    }
+                                    StateBar(c, state.ceiling(item), Modifier.fillMaxWidth())
                                 }
                             }
                         }
@@ -430,7 +442,7 @@ private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boole
 
 /** An inventory slot, like in a game. Long-press and drag to eat or throw away. */
 @Composable
-private fun Slot(item: Item, qty: Double, cond: Int, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
+private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
     val empty = item.cat.consumable && qty <= 0.0001
     val where = remember { mutableStateOf(Offset.Zero) }
     val dropNow by rememberUpdatedState(onDrop)
@@ -474,10 +486,9 @@ private fun Slot(item: Item, qty: Double, cond: Int, expiry: String?, dragging: 
             // Blue frame = on the hero, red frame = expiring
             Text(if (empty) "нет" else qtyText(qty, item.unit), fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold,
                 color = if (empty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            if (item.freshLife != null && !empty) StateBar(cond, cond, Modifier.padding(top = 1.dp).fillMaxWidth(0.8f))
         } else {
-            Box(Modifier.padding(top = 3.dp).fillMaxWidth(0.8f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(Color(0x22000000))) {
-                Box(Modifier.fillMaxWidth(cond / 100f).fillMaxHeight().background(conditionColor(cond)))
-            }
+            StateBar(cond, cap, Modifier.padding(top = 3.dp).fillMaxWidth(0.8f))
         }
     }
 }
@@ -520,11 +531,26 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     ) { Text("😋 ${takeVerb(item.cat)}") }
                 }
             }
+            // State: what care brings back and what is gone for good
+            val fresh = state.freshness(item)
+            if (fresh != null || !item.cat.consumable) {
+                val cond = state.condition(item)
+                val cap = state.ceiling(item)
+                Text("Состояние $cond %", fontWeight = FontWeight.Medium, color = conditionColor(cond))
+                StateBar(cond, cap, Modifier.fillMaxWidth())
+                if (fresh != null && item.cat == ItemCat.CLOTHES) {
+                    Text("Чистота ${(fresh * 100).toInt()} % · ресурс $cap %. Стирка возвращает чистоту, износ остаётся.", fontSize = 12.sp)
+                    if (fresh < 0.999) OutlinedButton(onClick = { scope.launch { state.wash(item); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал: ${item.name}"; onClose() } },
+                        modifier = Modifier.fillMaxWidth()) { Text("🧼 Постирал") }
+                } else if (fresh != null) {
+                    Text("Свежесть ${(fresh * 100).toInt()} %. Портится со временем, в жару быстрее. Новая покупка освежает запас.", fontSize = 12.sp)
+                }
+            }
             // Wear and equipment
             val life = item.life
             if (item.wearMode != WearMode.NONE && life != null) {
                 val used = if (item.wearMode == WearMode.HOURS) state.hoursWorn(item) else state.kmRidden(item)
-                Text("Износ ${item.wearMode.label.lowercase()}: ${used.toInt()} из ${life.toInt()} ${item.wearMode.unit} · состояние ${state.condition(item)} %",
+                Text("Износ ${item.wearMode.label.lowercase()}: ${used.toInt()} из ${life.toInt()} ${item.wearMode.unit} · ресурс ${state.ceiling(item)} %",
                     fontSize = 13.sp)
             }
             if (item.equipped) {
@@ -559,7 +585,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
 
             if (!item.cat.consumable) {
                 HorizontalDivider()
-                Text("Состояние вручную: ${condition.toInt()} %" + if (state.autoWear(item) != null) " (минус автоматический износ)" else "", fontWeight = FontWeight.Medium)
+                Text("Ресурс вручную (починил, порвал): ${condition.toInt()} %" + if (state.autoWear(item) != null) " (минус автоматический износ)" else "", fontWeight = FontWeight.Medium)
                 Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = 19)
                 OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Что случилось (дырка, порвалось…)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -602,6 +628,8 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
     var slot by remember { mutableStateOf(initial.slot) }
     var wearMode by remember { mutableStateOf(initial.wearMode) }
     var life by remember { mutableStateOf(initial.life?.let { Money.fmt(it) } ?: "") }
+    // Shown in hours of wearing for clothes and in days for food
+    var fresh by remember { mutableStateOf(initial.freshLife?.let { Money.fmt(if (initial.cat == ItemCat.CLOTHES) it else it / 24) } ?: "") }
     val dateF = remember { java.time.format.DateTimeFormatter.ofPattern("d.M.yyyy") }
     var expires by remember { mutableStateOf(initial.expires?.let { Fmt.day(it).format(dateF) } ?: "") }
     val expiresMs = runCatching {
@@ -629,11 +657,9 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                                 name = p.name; emoji = p.emoji; cat = p.cat; unit = p.unit
                                 kcal = p.kcal?.takeIf { it > 0 }?.let { Money.fmt(it) } ?: ""
                                 weight = p.weightG?.let { Money.fmt(it) } ?: ""
-                                slot = p.slot
-                                if (p.slot != null) defaultWear(Item(name = p.name), p.slot)?.let { (m, l) -> wearMode = m; life = Money.fmt(l) }
-                                else if (p.cat == ItemCat.BIKE || p.cat == ItemCat.SUPPLY) guessSlot(Item(name = p.name, cat = p.cat))?.let { sl ->
-                                    defaultWear(Item(name = p.name), sl)?.let { (m, l) -> wearMode = m; life = Money.fmt(l) }
-                                }
+                                val it = Catalog.item(p)
+                                slot = it.slot; wearMode = it.wearMode; life = it.life?.let { l -> Money.fmt(l) } ?: ""
+                                fresh = it.freshLife?.let { f -> Money.fmt(if (p.cat == ItemCat.CLOTHES) f else f / 24) } ?: ""
                             }, label = { Text("${p.emoji} ${p.name}", fontSize = 12.sp) })
                         }
                     }
@@ -677,9 +703,20 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                                 if (wearMode == WearMode.NONE && life.isBlank()) {
                                     defaultWear(Item(name = name), sl)?.let { (m, l) -> wearMode = m; life = Money.fmt(l) }
                                 }
+                                if (fresh.isBlank()) fresh = defaultFresh(sl)?.let { Money.fmt(it) } ?: ""
                             }, label = { Text("${sl.emoji} ${sl.label}", fontSize = 12.sp) })
                         }
                     }
+                }
+                if (cat == ItemCat.CLOTHES || cat == ItemCat.FOOD || cat == ItemCat.WATER) {
+                    OutlinedTextField(value = fresh, onValueChange = { v -> fresh = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                        label = { Text(if (cat == ItemCat.CLOTHES) "Пачкается за, часов ношения" else "Портится за, дней без холодильника") },
+                        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    Text(
+                        if (cat == ItemCat.CLOTHES) "Пусто: не пачкается. Стирка возвращает чистоту полностью. Носки ≈ 16 ч, футболка ≈ 24 ч."
+                        else "Пусто: не портится (крупы, консервы). Считается при 20 °C, в жару идёт быстрее. Хлеб ≈ 4 дня, сыр ≈ 4, молоко ≈ 1.",
+                        fontSize = 12.sp,
+                    )
                 }
                 if (cat == ItemCat.CLOTHES || cat == ItemCat.BIKE || cat == ItemCat.SUPPLY || cat == ItemCat.GEAR) {
                     Text("Изнашивается само:", fontSize = 13.sp)
@@ -693,8 +730,8 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                             label = { Text(if (wearMode == WearMode.HOURS) "Хватает на, часов ношения" else "Хватает на, км") },
                             singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
                         Text(
-                            if (wearMode == WearMode.HOURS) "Считается, пока вещь надета на героя. Носки ≈ 200 ч, футболка ≈ 600 ч."
-                            else "Считаются км записанного трека, пока деталь стоит на велосипеде. Смазка ≈ 250 км, цепь ≈ 3000 км, колодки ≈ 1500 км.",
+                            if (wearMode == WearMode.HOURS) "Считается, пока вещь надета на героя."
+                            else "Считаются км записанного трека, пока вещь надета или стоит на велосипеде. Носки ≈ 1000 км, смазка ≈ 250 км, цепь ≈ 3000 км, колодки ≈ 1500 км.",
                             fontSize = 12.sp,
                         )
                     }
@@ -722,6 +759,10 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                         wearMode = wearMode,
                         life = life.replace(',', '.').toDoubleOrNull()?.takeIf { wearMode != WearMode.NONE },
                         expires = expiresMs,
+                        freshLife = fresh.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let {
+                            when (cat) { ItemCat.CLOTHES -> it; ItemCat.FOOD, ItemCat.WATER -> it * 24; else -> null }
+                        },
+                        freshAt = initial.freshAt ?: System.currentTimeMillis(),
                     )
                     val id = state.saveItem(item)
                     val q = startQty.replace(',', '.').toDoubleOrNull()
@@ -734,34 +775,67 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
     )
 }
 
-/** A first set so the screen is not empty; everything can be edited or removed. */
-private suspend fun starterKit(state: AppState) {
-    val kit = listOf(
-        Item(name = "Вода", cat = ItemCat.WATER, emoji = "💧", unit = "мл") to 1500.0,
-        Item(name = "Гречка", cat = ItemCat.FOOD, emoji = "🥣", unit = "г", kcalPer = 3.4) to 500.0,
-        Item(name = "Батончик", cat = ItemCat.FOOD, emoji = "🍫", unit = "шт", kcalPer = 200.0, weightG = 50.0) to 4.0,
-        Item(name = "Соль", cat = ItemCat.FOOD, emoji = "🧂", unit = "г") to 50.0,
-        Item(name = "Мёд", cat = ItemCat.FOOD, emoji = "🍯", unit = "г", kcalPer = 3.0) to 150.0,
-        Item(name = "Электролит", cat = ItemCat.MEDS, emoji = "🧂", unit = "шт", weightG = 5.0) to 6.0,
-        Item(name = "Обезболивающее", cat = ItemCat.MEDS, emoji = "💊", unit = "шт") to 10.0,
-        Item(name = "Смазка цепи", cat = ItemCat.SUPPLY, emoji = "🛢", unit = "шт", weightG = 60.0,
-            slot = EquipSlot.BIKE, wearMode = WearMode.KM, life = 250.0) to 1.0,
-        Item(name = "Носки", cat = ItemCat.CLOTHES, emoji = "🧦", unit = "пара", weightG = 50.0,
-            slot = EquipSlot.SOCKS, wearMode = WearMode.HOURS, life = 200.0) to 3.0,
-        Item(name = "Куртка", cat = ItemCat.CLOTHES, emoji = "🧥", unit = "шт", weightG = 350.0,
-            slot = EquipSlot.OUTER, wearMode = WearMode.HOURS, life = 1500.0) to 1.0,
-        Item(name = "Цепь", cat = ItemCat.BIKE, emoji = "⛓", unit = "шт", weightG = 280.0,
-            slot = EquipSlot.BIKE, wearMode = WearMode.KM, life = 3000.0) to 1.0,
-        Item(name = "Палатка", cat = ItemCat.GEAR, emoji = "⛺", unit = "шт", weightG = 2000.0) to 1.0,
-        Item(name = "Спальник", cat = ItemCat.GEAR, emoji = "🛌", unit = "шт", weightG = 1200.0) to 1.0,
-        Item(name = "Запасная камера", cat = ItemCat.BIKE, emoji = "🛞", unit = "шт", weightG = 180.0) to 2.0,
-        Item(name = "Тормозные колодки", cat = ItemCat.BIKE, emoji = "🛑", unit = "пара", weightG = 30.0,
-            slot = EquipSlot.BIKE, wearMode = WearMode.KM, life = 1500.0) to 1.0,
-        Item(name = "Пауэрбанк", cat = ItemCat.ELECTRONICS, emoji = "🔋", unit = "шт", weightG = 350.0) to 1.0,
-    )
-    for ((item, q) in kit) {
+/** Suggested things for a kind of traveller. A tap moves a thing into the bag, together with what it needs. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun KitDialog(state: AppState, onClose: () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { ctx.getSharedPreferences("hero", android.content.Context.MODE_PRIVATE) }
+    var kind by remember { mutableStateOf(Catalog.Kind.entries.firstOrNull { it.name == prefs.getString("kind", null) } ?: Catalog.Kind.CYCLIST) }
+    val have = remember(state.version) { state.items.map { it.name.lowercase() }.toSet() }
+    val kit = remember(kind) { Catalog.kit(kind) }
+    suspend fun take(p: Preset, q: Double) {
+        if (p.name.lowercase() in state.items.map { it.name.lowercase() }) return
+        val item = Catalog.item(p)
         val id = state.saveItem(item)
         state.putIn(item.copy(id = id), q, null, state.lastCurrency, "")
     }
-    state.message = "Добавил типовой набор — поправь под себя"
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("🎒 Готовые наборы") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Catalog.Kind.entries.forEach { k ->
+                        FilterChip(selected = kind == k, onClick = { kind = k; prefs.edit().putString("kind", k.name).apply() },
+                            label = { Text("${k.emoji} ${k.label}", fontSize = 12.sp) })
+                    }
+                }
+                Text("Нажми на вещь, и она переедет в рюкзак. Палатка берёт с собой коврик, гамак берёт подгамачник и тент. Количество и вес потом поправишь под себя.", fontSize = 12.sp)
+                ItemCat.entries.forEach { cat ->
+                    val list = kit.filter { it.first.cat == cat }
+                    if (list.isEmpty()) return@forEach
+                    Text("${cat.emoji} ${cat.label}", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        list.forEach { (p, q) ->
+                            val got = p.name.lowercase() in have
+                            FilterChip(selected = got, enabled = !got, onClick = {
+                                scope.launch {
+                                    take(p, q)
+                                    val extra = Catalog.needs[p.name].orEmpty().mapNotNull { Catalog.byName(it) }
+                                        .filter { it.name.lowercase() !in state.items.map { i -> i.name.lowercase() } }
+                                    extra.forEach { take(it, 1.0) }
+                                    Sfx.play(Sfx.Kind.ADD)
+                                    if (extra.isNotEmpty()) state.message = "${p.name}: вместе с ней в рюкзак: " + extra.joinToString { it.name }
+                                }
+                            }, label = { Text((if (got) "✓ " else "") + "${p.emoji} ${p.name}", fontSize = 12.sp) })
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onClose) { Text("Готово") } },
+        dismissButton = {
+            TextButton(onClick = {
+                scope.launch {
+                    // Everything except the second kind of shelter: a hammock set is taken by hand
+                    val skip = setOf("Гамак", "Подгамачник", "Тент")
+                    kit.filter { it.first.name !in skip }.forEach { (p, q) -> take(p, q) }
+                    Sfx.play(Sfx.Kind.ADD)
+                    state.message = "Набор в рюкзаке. Лишнее выброси, недостающее добавь"
+                }
+            }) { Text("Взять всё (с палаткой)") }
+        },
+    )
 }

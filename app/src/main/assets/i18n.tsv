@@ -1214,3 +1214,45 @@ Bluetooth выключен	Bluetooth is off	Bluetooth e oprit
 Нижний порог, уд/мин	Lower limit, bpm	Prag inferior, bpm
 Нижний порог должен быть меньше верхнего	The lower limit must be below the upper one	Pragul inferior trebuie să fie mai mic decât cel superior
 Пустое поле выключает порог. Выше верхнего: частый высокий сигнал и мигает сердце. Ниже нижнего: низкий сигнал, только когда идёт запись и ты едешь (на стоянке и на паузе молчит). Сигнал повторяется каждые 15 секунд, громкость как у музыки.	An empty field switches the limit off. Above the upper limit: fast high beeps and the heart blinks. Below the lower limit: a low beep, only while recording and moving (silent at stops and on pause). The signal repeats every 15 seconds, at media volume.	Un câmp gol dezactivează pragul. Peste pragul superior: semnal înalt și des, iar inima clipește. Sub pragul inferior: semnal jos, doar când se înregistrează și ești în mișcare (tace la opriri și pe pauză). Semnalul se repetă la fiecare 15 secunde, la volumul media.
+постирал	washed	spălat
+Гамак	Hammock	Hamac
+Подгамачник	Underquilt	Underquilt (izolație sub hamac)
+Треккинговые палки	Trekking poles	Bețe de trekking
+Компас	Compass	Busolă
+Карта бумажная	Paper map	Hartă de hârtie
+Свисток	Whistle	Fluier
+Беруши	Earplugs	Dopuri de urechi
+Мотошлем	Motorcycle helmet	Cască moto
+Мотокуртка	Motorcycle jacket	Geacă moto
+Мотоштаны	Motorcycle trousers	Pantaloni moto
+Мотоперчатки	Motorcycle gloves	Mănuși moto
+Мотоботы	Motorcycle boots	Cizme moto
+Ремкомплект для шин	Tyre repair kit	Kit de reparat anvelope
+Масло моторное	Engine oil	Ulei de motor
+Компрессор	Compressor	Compresor
+Канистра	Fuel can	Canistră
+Замок на диск	Disc lock	Blocator de disc
+Мотоцикл	Motorcycle	Motocicletă
+🎒 Наборы	🎒 Kits	🎒 Seturi
+🧼 Пора стирать: 	🧼 Time to wash: 	🧼 E timpul de spălat: 
+🤢 Портится: 	🤢 Going bad: 	🤢 Se strică: 
+🎒 Готовые наборы: пешком, велосипед, мотоцикл	🎒 Ready kits: on foot, bicycle, motorcycle	🎒 Seturi gata: pe jos, bicicletă, motocicletă
+Состояние {} %	Condition {} %	Stare {} %
+Чистота {} % · ресурс {} %. Стирка возвращает чистоту, износ остаётся.	Cleanliness {} % · durability {} %. A wash restores cleanliness, wear stays.	Curățenie {} % · resursă {} %. Spălatul readuce curățenia, uzura rămâne.
+🧼 Постирал: {}	🧼 Washed: {}	🧼 Spălat: {}
+🧼 Постирал	🧼 Washed it	🧼 Am spălat
+Свежесть {} %. Портится со временем, в жару быстрее. Новая покупка освежает запас.	Freshness {} %. Spoils with time, faster in the heat. A new purchase freshens the stock.	Prospețime {} %. Se strică în timp, mai repede la căldură. O cumpărătură nouă împrospătează stocul.
+Износ {}: {} из {} {} · ресурс {} %	Wear {}: {} of {} {} · durability {} %	Uzură {}: {} din {} {} · resursă {} %
+Ресурс вручную (починил, порвал): {} %	Durability by hand (repaired, torn): {} %	Resursă manual (reparat, rupt): {} %
+Пачкается за, часов ношения	Gets dirty after, hours of wearing	Se murdărește în, ore de purtare
+Портится за, дней без холодильника	Spoils in, days without a fridge	Se strică în, zile fără frigider
+Пусто: не пачкается. Стирка возвращает чистоту полностью. Носки ≈ 16 ч, футболка ≈ 24 ч.	Empty: does not get dirty. A wash restores cleanliness fully. Socks ≈ 16 h, T-shirt ≈ 24 h.	Gol: nu se murdărește. Spălatul readuce curățenia complet. Șosete ≈ 16 h, tricou ≈ 24 h.
+Пусто: не портится (крупы, консервы). Считается при 20 °C, в жару идёт быстрее. Хлеб ≈ 4 дня, сыр ≈ 4, молоко ≈ 1.	Empty: does not spoil (grains, cans). Counted at 20 °C, faster in the heat. Bread ≈ 4 days, cheese ≈ 4, milk ≈ 1.	Gol: nu se strică (cereale, conserve). Se calculează la 20 °C, mai repede la căldură. Pâine ≈ 4 zile, brânză ≈ 4, lapte ≈ 1.
+Считается, пока вещь надета на героя.	Counted while the thing is on the hero.	Se numără cât timp lucrul e purtat de erou.
+Считаются км записанного трека, пока вещь надета или стоит на велосипеде. Носки ≈ 1000 км, смазка ≈ 250 км, цепь ≈ 3000 км, колодки ≈ 1500 км.	Km of the recorded track are counted while the thing is worn or mounted on the bike. Socks ≈ 1000 km, lube ≈ 250 km, chain ≈ 3000 km, pads ≈ 1500 km.	Se numără km traseului înregistrat cât timp lucrul e purtat sau montat pe bicicletă. Șosete ≈ 1000 km, lubrifiant ≈ 250 km, lanț ≈ 3000 km, plăcuțe ≈ 1500 km.
+🎒 Готовые наборы	🎒 Ready kits	🎒 Seturi gata
+Нажми на вещь, и она переедет в рюкзак. Палатка берёт с собой коврик, гамак берёт подгамачник и тент. Количество и вес потом поправишь под себя.	Tap a thing and it moves to the backpack. A tent brings a sleeping mat, a hammock brings an underquilt and a tarp. Adjust amounts and weights later.	Atinge un lucru și se mută în rucsac. Cortul aduce și salteaua, hamacul aduce underquilt și prelată. Cantitățile și greutatea le ajustezi după.
+{}: вместе с ней в рюкзак: 	{}: added together with it: 	{}: împreună cu el în rucsac: 
+Готово	Done	Gata
+Набор в рюкзаке. Лишнее выброси, недостающее добавь	The kit is in the backpack. Throw out the extra, add what is missing	Setul e în rucsac. Scoate ce e în plus, adaugă ce lipsește
+Взять всё (с палаткой)	Take all (with tent)	Ia tot (cu cort)
