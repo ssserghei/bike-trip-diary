@@ -1,6 +1,19 @@
 package md.serghei.tripdiary
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -42,12 +55,50 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
     LaunchedEffect(Recorder.active) {
         while (Recorder.active) { now = System.currentTimeMillis(); delay(1000) }
     }
+    var open by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("status_open", true)) }
+    var bars by remember { mutableStateOf<Bars?>(null) }
+    val tick by produceState(0) { while (true) { delay(300_000); value++ } }
+    LaunchedEffect(state.version, tick) {
+        Recorder.trackId?.let { state.forget(it) }
+        val done = state.donePoints()
+        val own = state.entries.filter { !it.imported }
+        val from = java.time.LocalDate.now().atStartOfDay(Fmt.zone).toInstant().toEpochMilli()
+        val rates = state.rates
+        bars = withContext(Dispatchers.Default) {
+            val p = segmentPeriod(own, done, from, System.currentTimeMillis(), rates)
+            Game.bars(own, done, (p.temp?.second ?: 20.0) > 25)
+        }
+    }
 
     Card(
         modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)),
     ) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                Modifier.clickable { open = !open; Recorder.prefs(ctx).edit().putBoolean("status_open", open).apply() },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val hr = HeartRate.bpm
+                Gauge("❤️", hr?.toString() ?: "–", null, Color(0xFFE53935), low = false)
+                Gauge("💧", bars?.water?.toString() ?: "–", bars?.water, Color(0xFF1E88E5), low = (bars?.water ?: 100) < 30)
+                Gauge("🍗", bars?.food?.toString() ?: "–", bars?.food, Color(0xFFEF6C00), low = (bars?.food ?: 100) < 30)
+                Gauge("⚡", bars?.stamina?.toString() ?: "–", bars?.stamina, Color(0xFF43A047), low = (bars?.stamina ?: 100) < 25)
+                if (!open) androidx.compose.material3.Text(
+                    when {
+                        !Recorder.active -> "⏺"
+                        Recorder.paused -> "⏸ " + Fmt.km(Recorder.distM)
+                        else -> "🔴 " + Fmt.km(Recorder.distM)
+                    },
+                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = if (Recorder.active) Modifier else Modifier.clickable {
+                        if (!Locator.hasPermission(ctx)) state.message = "Нужно разрешение на геолокацию (настройки телефона)"
+                        else { Recorder.start(ctx); onFollow(true) }
+                    }.padding(horizontal = 6.dp),
+                )
+                androidx.compose.material3.Text(if (open) "▲" else "▼", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (!open) return@Column
             if (!Recorder.active) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(onClick = {
@@ -74,11 +125,7 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
                     (if (Recorder.lastLocation == null) " · жду спутники…" else ""),
                 fontSize = 12.sp,
             )
-            val sensors = listOfNotNull(
-                HeartRate.bpm?.let { "❤️ $it" },
-                Temperature.celsius?.let { "🌡 ${it.toInt()}°" },
-            )
-            if (sensors.isNotEmpty()) Text(sensors.joinToString("   "), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Temperature.celsius?.let { androidx.compose.material3.Text("🌡 ${it.toInt()}°", fontSize = 13.sp, fontWeight = FontWeight.Medium) }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (Recorder.paused) Button(onClick = { Recorder.resume(ctx) }) { Text("▶ Дальше") }
                 else OutlinedButton(onClick = { Recorder.pause(ctx) }) { Text("⏸ Пауза") }
@@ -117,5 +164,19 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
             },
             dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Отмена") } },
         )
+    }
+}
+
+/** One number of the hero's state: icon, value and a thin level bar (none for the pulse). */
+@Composable
+private fun Gauge(emoji: String, value: String, level: Int?, color: Color, low: Boolean) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.material3.Text(
+            "$emoji $value", fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
+        Box(Modifier.width(40.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(color.copy(alpha = if (level == null) 0f else 0.25f))) {
+            if (level != null) Box(Modifier.fillMaxHeight().fillMaxWidth(level.coerceIn(0, 100) / 100f).background(if (low) MaterialTheme.colorScheme.error else color))
+        }
     }
 }

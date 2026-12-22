@@ -1,0 +1,104 @@
+1201 | Bread | Pâine
+1202 | Oatmeal | Fulgi de ovăz
+1203 | Rice | Orez
+1204 | Pasta | Paste
+1205 | Chocolate | Ciocolată
+1206 | Nuts | Nuci
+1207 | Dried fruit | Fructe uscate
+1208 | Banana | Banană
+1209 | Cheese | Brânză
+1210 | Sausage | Salam
+1211 | Canned meat | Conservă de carne
+1212 | Canned fish | Conservă de pește
+1213 | Eggs | Ouă
+1214 | Sugar | Zahăr
+1215 | Biscuits | Biscuiți
+1216 | Salo (cured fat) | Slănină
+1217 | Instant noodles | Tăiței instant
+1218 | Freeze-dried meal | Mâncare liofilizată
+1219 | Energy gel | Gel energizant
+1220 | Potatoes | Cartofi
+1221 | Onion | Ceapă
+1222 | Butter | Unt
+1223 | Raisins | Stafide
+1224 | Dates | Curmale
+1225 | Coffee | Cafea
+1226 | Isotonic drink | Izotonic
+1227 | Juice | Suc
+1228 | Cola | Cola
+1229 | Kefir | Chefir
+1230 | Milk | Lapte
+1231 | Beer | Bere
+1232 | Plaster | Plasture
+1233 | Bandage | Bandaj
+1234 | Antiseptic | Antiseptic
+1235 | Activated charcoal | Cărbune activ
+1236 | Allergy pills | Antialergic
+1237 | Tourniquet | Garou
+1238 | Bruise ointment | Unguent pentru lovituri
+1239 | Insect repellent | Repelent
+1240 | Gas canister | Butelie de gaz
+1241 | Toilet paper | Hârtie igienică
+1242 | Wet wipes | Șervețele umede
+1243 | Soap | Săpun
+1244 | Toothpaste | Pastă de dinți
+1245 | Patches | Petice
+1246 | Zip ties | Coliere de plastic
+1247 | Electrical tape | Bandă izolatoare
+1248 | Batteries | Baterii
+1249 | Helmet | Cască
+1250 | Cap | Șapcă
+1251 | Buff | Buff
+1252 | Beanie | Căciulă
+1253 | T-shirt | Tricou
+1254 | Thermal top | Bluză termică
+1255 | Jersey | Tricou de ciclism
+1256 | Fleece | Polar
+1257 | Windbreaker | Jachetă de vânt
+1258 | Rain jacket | Pelerină de ploaie
+1259 | Down jacket | Geacă de puf
+1260 | Cycling shorts | Pantaloni scurți de ciclism
+1261 | Shorts | Pantaloni scurți
+1262 | Trousers | Pantaloni
+1263 | Thermal bottoms | Colanți termici
+1264 | Underwear | Chiloți
+1265 | Warm socks | Șosete groase
+1266 | Trainers | Adidași
+1267 | Boots | Bocanci
+1268 | Sandals | Sandale
+1269 | Cycling shoes | Pantofi de ciclism
+1270 | Sleeping mat | Saltea izopren
+1271 | Tarp | Prelată
+1272 | Stove | Arzător
+1273 | Pot | Ceaun
+1274 | Mug | Cană
+1275 | Spoon | Lingură
+1276 | Knife | Cuțit
+1277 | Headlamp | Lanternă frontală
+1278 | Rope | Frânghie
+1279 | Lighter | Brichetă
+1280 | Water filter | Filtru de apă
+1281 | Bottle | Sticlă
+1282 | Towel | Prosop
+1283 | Dry bag | Sac impermeabil
+1284 | Documents | Documente
+1285 | Money | Bani
+1286 | Bike lock | Lacăt de bicicletă
+1287 | Tyre | Anvelopă
+1288 | Pump | Pompă
+1289 | Multitool | Multitool
+1290 | Tyre levers | Leviere
+1291 | Chain quick link | Za rapidă de lanț
+1292 | Cable | Cablu de schimbător
+1293 | Spare spokes | Spițe de rezervă
+1294 | Pannier | Geantă de bicicletă
+1295 | Headlight | Far
+1296 | Rear light | Stop spate
+1297 | Rack | Portbagaj
+1298 | Mudguards | Apărători de noroi
+1299 | Phone | Telefon
+1300 | Charger | Încărcător
+1301 | Charging cable | Cablu
+1302 | Headphones | Căști
+1303 | Camera | Aparat foto
+1304 | Bike computer | Ciclocomputer

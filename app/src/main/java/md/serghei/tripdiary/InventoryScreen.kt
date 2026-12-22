@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -612,7 +613,31 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
         title = { Text(if (isNew) "Новая вещь" else "Вещь") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Название") }, singleLine = true)
+                OutlinedTextField(value = name, onValueChange = { v ->
+                    name = v
+                    // A known name brings its icon and category while they are still untouched
+                    if (isNew) Catalog.find(v)?.let { p ->
+                        if (emoji == cat.emoji) { emoji = p.emoji; if (unit == cat.defaultUnit) unit = p.unit; cat = p.cat }
+                    }
+                }, label = { Text("Название") }, singleLine = true)
+                if (isNew) {
+                    val have = remember(state.version) { state.items.map { it.name.lowercase() }.toSet() }
+                    val tips = Catalog.suggest(name, cat, have)
+                    if (tips.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        tips.forEach { p ->
+                            AssistChip(onClick = {
+                                name = p.name; emoji = p.emoji; cat = p.cat; unit = p.unit
+                                kcal = p.kcal?.takeIf { it > 0 }?.let { Money.fmt(it) } ?: ""
+                                weight = p.weightG?.let { Money.fmt(it) } ?: ""
+                                slot = p.slot
+                                if (p.slot != null) defaultWear(Item(name = p.name), p.slot)?.let { (m, l) -> wearMode = m; life = Money.fmt(l) }
+                                else if (p.cat == ItemCat.BIKE || p.cat == ItemCat.SUPPLY) guessSlot(Item(name = p.name, cat = p.cat))?.let { sl ->
+                                    defaultWear(Item(name = p.name), sl)?.let { (m, l) -> wearMode = m; life = Money.fmt(l) }
+                                }
+                            }, label = { Text("${p.emoji} ${p.name}", fontSize = 12.sp) })
+                        }
+                    }
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ItemCat.entries.forEach { c ->
                         FilterChip(selected = cat == c, onClick = {
