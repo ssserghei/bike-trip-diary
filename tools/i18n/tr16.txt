@@ -1,0 +1,2 @@
+1353 | Charge or durability by hand | Încărcare sau resursă manual
+1354 | Durability by hand (repaired, torn) | Resursă manual (reparat, rupt)

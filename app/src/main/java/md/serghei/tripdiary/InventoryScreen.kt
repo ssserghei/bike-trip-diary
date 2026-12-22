@@ -87,11 +87,10 @@ private fun StateBar(cond: Int, cap: Int, modifier: Modifier) {
 
 /** Grams of one stock line, if the weight is known. Water in ml/l weighs by volume. */
 private fun weightOf(i: Item, q: Double): Double? = when {
+    // Counted in grams or millilitres: the amount is the weight, whatever is typed as "weight of one"
+    i.unit == "мл" || i.unit == "г" -> q
+    i.unit == "л" || i.unit == "кг" -> q * 1000
     i.weightG != null -> i.weightG * q
-    i.unit == "мл" -> q
-    i.unit == "л" -> q * 1000
-    i.unit == "г" -> q
-    i.unit == "кг" -> q * 1000
     else -> null
 }
 
@@ -130,6 +129,16 @@ fun InventoryScreen(state: AppState) {
     var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
     var book by remember { mutableStateOf(false) }
     var kits by remember { mutableStateOf(false) }
+    // "Full" for a consumable is what was in the bag right after its last refill
+    val full = remember(state.version) {
+        val run = HashMap<Long, Double>(); val top = HashMap<Long, Double>()
+        state.moves.sortedBy { it.time }.forEach { m ->
+            val v = (run[m.itemId] ?: 0.0) + m.delta
+            run[m.itemId] = v
+            if (m.delta > 0 && v > 0.0001) top[m.itemId] = v
+        }
+        top
+    }
     val drag = remember { DragCtl() }
     var today by remember { mutableStateOf<Period?>(null) }
     var bars by remember { mutableStateOf<Bars?>(null) }
@@ -198,7 +207,7 @@ fun InventoryScreen(state: AppState) {
                     )
                     DropZone(
                         "🗑", "Выбросить", hover == BagMode.LOSE, drag.item != null, Color(0xFFC62828),
-                        Modifier.weight(1f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
+                        Modifier.weight(1.25f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
                     )
                     if (Party.mates.isNotEmpty()) {
                         DropZone(
@@ -284,7 +293,7 @@ fun InventoryScreen(state: AppState) {
                             Text("▸", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         list.forEach { item ->
-                            Slot(item, stock[item.id] ?: 0.0, state.condition(item), state.ceiling(item), state.expiryNote(item), dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
+                            Slot(item, stock[item.id] ?: 0.0, state.condition(item), state.ceiling(item), full[item.id]?.let { f -> ((stock[item.id] ?: 0.0) / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item), dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) { open = item }
                         }
                     }
                 }
@@ -299,11 +308,11 @@ fun InventoryScreen(state: AppState) {
         ) {
             Button(
                 onClick = { picking = BagMode.ADD }, modifier = Modifier.weight(1f).height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
             ) { Text("🛒 Пополнить", fontSize = 16.sp) }
             Button(
                 onClick = { picking = BagMode.TAKE }, modifier = Modifier.weight(1f).height(56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0), contentColor = Color.White),
             ) { Text("😋 Потратить", fontSize = 16.sp) }
             OutlinedButton(onClick = { editing = Item() }, modifier = Modifier.height(56.dp)) { Text("＋") }
         }
@@ -435,14 +444,17 @@ private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boole
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
     ) {
-        Text(emoji, fontSize = if (hover) 34.sp else 28.sp)
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, modifier = Modifier.padding(start = 6.dp))
+        Text(emoji, fontSize = if (hover) 30.sp else 24.sp)
+        // One word never breaks in the middle: it shrinks to one line instead
+        val one = ' ' !in label
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = if (one) 1 else 2, softWrap = !one,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
 /** An inventory slot, like in a game. Long-press and drag to eat or throw away. */
 @Composable
-private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
+private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
     val empty = item.cat.consumable && qty <= 0.0001
     val where = remember { mutableStateOf(Offset.Zero) }
     val dropNow by rememberUpdatedState(onDrop)
@@ -486,9 +498,19 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, expiry: String?, 
             // Blue frame = on the hero, red frame = expiring
             Text(if (empty) "нет" else qtyText(qty, item.unit), fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold,
                 color = if (empty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-            if (item.freshLife != null && !empty) StateBar(cond, cond, Modifier.padding(top = 1.dp).fillMaxWidth(0.8f))
+            // Food that spoils shows freshness; the rest shows how much is left since the last refill
+            if (!empty) {
+                if (item.freshLife != null) StateBar(cond, cond, Modifier.padding(top = 1.dp).fillMaxWidth(0.8f))
+                else if (left != null) StateBar(left, left, Modifier.padding(top = 1.dp).fillMaxWidth(0.8f))
+            }
         } else {
-            StateBar(cond, cap, Modifier.padding(top = 3.dp).fillMaxWidth(0.8f))
+            // How many there are, and the charge of electronics
+            val line = listOfNotNull(
+                if (qty > 1.0001) "×" + Money.fmt(Math.round(qty * 100) / 100.0) else null,
+                if (item.cat == ItemCat.ELECTRONICS) "$cond %" else null,
+            ).joinToString(" ")
+            if (line.isNotEmpty()) androidx.compose.material3.Text(line, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold)
+            StateBar(cond, cap, Modifier.padding(top = if (line.isEmpty()) 3.dp else 1.dp).fillMaxWidth(0.8f))
         }
     }
 }
@@ -522,12 +544,12 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { onAction(BagMode.ADD) }, modifier = Modifier.weight(1f).height(56.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
                 ) { Text("🛒 Пополнить") }
                 if (item.cat.consumable) {
                     Button(
                         onClick = { onAction(BagMode.TAKE) }, enabled = qty > 0.0001, modifier = Modifier.weight(1f).height(56.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0), contentColor = Color.White),
                     ) { Text("😋 ${takeVerb(item.cat)}") }
                 }
             }
@@ -585,8 +607,8 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
 
             if (!item.cat.consumable) {
                 HorizontalDivider()
-                Text("Ресурс вручную (починил, порвал): ${condition.toInt()} %" + if (state.autoWear(item) != null) " (минус автоматический износ)" else "", fontWeight = FontWeight.Medium)
-                Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = 19)
+                Text((if (item.cat == ItemCat.ELECTRONICS) "Заряд или ресурс вручную" else "Ресурс вручную (починил, порвал)") + ": ${condition.toInt()} %" + if (state.autoWear(item) != null) " (минус автоматический износ)" else "", fontWeight = FontWeight.Medium)
+                Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = if (item.cat == ItemCat.ELECTRONICS) 99 else 19)
                 OutlinedTextField(value = why, onValueChange = { why = it }, label = { Text("Что случилось (дырка, порвалось…)") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(onClick = { scope.launch { state.wear(item, condition.toInt(), why.trim()); onClose() } }) { Text("Сохранить состояние") }
