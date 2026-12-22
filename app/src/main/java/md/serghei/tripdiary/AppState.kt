@@ -123,10 +123,32 @@ class AppState(context: Context) {
     /** Washed: freshness is full again, the wear stays. */
     suspend fun wash(i: Item) {
         withContext(Dispatchers.IO) {
-            db.saveItem(i.copy(freshMark = hoursWorn(i)))
-            db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", note = "постирал"))
+            washNow(i)
         }
         reload()
+    }
+
+    private fun washNow(i: Item) {
+        db.saveItem(i.copy(freshMark = hoursWorn(i)))
+        db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", note = "постирал"))
+        // A clean, almost unworn piece goes back to its stack
+        if (i.equipped || ceiling(i) < 97 || kotlin.math.abs((stock()[i.id] ?: 0.0) - 1.0) > 0.0001) return
+        val stack = items.firstOrNull {
+            it.id != i.id && !it.equipped && it.name.equals(i.name, true) && it.unit == i.unit && ceiling(it) >= 97 && (freshness(it) ?: 1.0) > 0.98
+        } ?: return
+        db.addMove(Move(itemId = i.id, delta = -1.0, kind = "wear", note = "в стопку"))
+        db.addMove(Move(itemId = stack.id, delta = 1.0, kind = "wear", note = "вернулась чистая"))
+        db.archiveItem(i.id)
+    }
+
+    /** Clothes that are not clean. */
+    fun dirty(): List<Item> = items.filter { it.cat == ItemCat.CLOTHES && (freshness(it) ?: 1.0) < 0.9 }
+
+    suspend fun washAll(): Int {
+        val list = dirty()
+        withContext(Dispatchers.IO) { list.forEach { washNow(it) } }
+        reload()
+        return list.size
     }
 
     /** Writes down how much the food has spoiled so far, at the temperature of this moment. */
@@ -156,14 +178,47 @@ class AppState(context: Context) {
     suspend fun equip(i: Item, slot: EquipSlot) {
         val (lat, lon) = here()
         withContext(Dispatchers.IO) {
-            // Layers: several things can be worn on one place at once
-            if (!i.equipped || i.slot != slot) {
-                db.saveItem(i.copy(slot = slot, equippedSince = System.currentTimeMillis()))
-                db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", lat = lat, lon = lon,
+            val now = System.currentTimeMillis()
+            var target = i
+            var left = stock()[i.id] ?: 0.0
+            if (!i.cat.consumable && left > 1.0001) {
+                // A stack (socks ×6): one piece goes on, the rest stays in the bag with its own state
+                var stack = i
+                if (i.equipped) { stack = parkWorn(i, now); left -= 1 }
+                if (left > 1.0001) {
+                    val one = stack.copy(id = 0, slot = slot, equippedSince = null)
+                    val id = db.saveItem(one)
+                    db.addMove(Move(itemId = stack.id, delta = -1.0, kind = "wear", note = "взял одну из стопки"))
+                    db.addMove(Move(itemId = id, delta = 1.0, kind = "wear", note = "из стопки"))
+                    target = one.copy(id = id)
+                } else target = stack
+            }
+            // The same thing is already worn here: they swap, the old one goes back to the bag as it is
+            items.filter { it.id != target.id && it.id != i.id && it.equipped && it.slot == slot && it.name.equals(i.name, true) }
+                .forEach { unequipNow(it) }
+            // Layers: different things can be worn on one place at once
+            if (!target.equipped || target.slot != slot) {
+                db.saveItem(target.copy(slot = slot, equippedSince = now))
+                db.addMove(Move(itemId = target.id, delta = 0.0, kind = "wear", lat = lat, lon = lon,
                     note = if (slot == EquipSlot.BIKE) "поставил на велосипед" else "надел"))
             }
         }
         reload()
+    }
+
+    /**
+     * A worn stack: the piece that was on the hero becomes a thing of its own in the bag, with its wear and dirt;
+     * the stack is clean again. Returns the stack.
+     */
+    private fun parkWorn(i: Item, now: Long): Item {
+        val since = i.equippedSince ?: return i
+        val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
+        val id = db.saveItem(i.copy(id = 0, equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
+        db.addMove(Move(itemId = i.id, delta = -1.0, kind = "wear", note = "снял, ношеная лежит отдельно"))
+        db.addMove(Move(itemId = id, delta = 1.0, kind = "wear", note = "снял"))
+        val stack = i.copy(equippedSince = null, condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0)
+        db.saveItem(stack)
+        return stack
     }
 
     /** The hero's class: hiker, cyclist or motorcyclist. Each has its own bag and equipment. */
@@ -203,6 +258,7 @@ class AppState(context: Context) {
     private fun unequipNow(i: Item) {
         val since = i.equippedSince ?: return
         val now = System.currentTimeMillis()
+        if (!i.cat.consumable && (stock()[i.id] ?: 0.0) > 1.0001) { parkWorn(i, now); return }
         val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
         db.saveItem(i.copy(equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
         db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", note = if (i.slot == EquipSlot.BIKE) "снял с велосипеда" else "снял"))
@@ -305,6 +361,8 @@ class AppState(context: Context) {
             val left = (stock()[i.id] ?: 0.0) - qty
             if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0,
                 equippedSince = if (i.equipped && left > 0.0001) System.currentTimeMillis() else null))
+            // The last worn piece is gone and the same thing still lies in the bag as a stack: no empty cell is left
+            if (!i.cat.consumable && left <= 0.0001 && items.any { it.id != i.id && it.name.equals(i.name, true) }) db.archiveItem(i.id)
         }
         reload()
     }

@@ -1,0 +1,7 @@
+1356 | to the stack | în teanc
+1357 | came back clean | s-a întors curată
+1358 | took one from the stack | am luat una din teanc
+1359 | from the stack | din teanc
+1360 | took off, the worn one lies separately | scos, cea purtată stă separat
+1361 | 🧼 Washed everything dirty: {} | 🧼 Am spălat tot ce era murdar: {}
+1362 | 🧼 Washed everything dirty ({}) | 🧼 Am spălat tot ce era murdar ({})

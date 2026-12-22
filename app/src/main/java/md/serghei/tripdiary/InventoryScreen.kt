@@ -287,6 +287,10 @@ fun InventoryScreen(state: AppState) {
                         if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.joinToString { "${it.name} (${state.ceiling(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }
                         if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.joinToString { it.name }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        val wash = state.dirty()
+                        if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал всё грязное: $n" } }) {
+                            Text("🧼 Постирал всё грязное (${wash.size})")
+                        }
                         val bad = state.items.filter { it.cat != ItemCat.CLOTHES && (stock[it.id] ?: 0.0) > 0.0001 && (state.freshness(it) ?: 1.0) < 0.3 }
                         if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                         val old = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 && state.expiryNote(it) != null }
@@ -531,6 +535,8 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
             val line = listOfNotNull(
                 if (qty > 1.0001) "×" + Money.fmt(Math.round(qty * 100) / 100.0) else null,
                 if (item.cat == ItemCat.ELECTRONICS) "$cond %" else null,
+                // A piece worn to the end, like a broken part; or one that waits for a wash
+                if (cap < 20) "💔" else if (item.cat == ItemCat.CLOTHES && cond < cap * 0.5) "🧼" else null,
             ).joinToString(" ")
             if (line.isNotEmpty()) androidx.compose.material3.Text(line, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold)
             StateBar(cond, cap, Modifier.padding(top = if (line.isEmpty()) 3.dp else 1.dp).fillMaxWidth(0.8f))
