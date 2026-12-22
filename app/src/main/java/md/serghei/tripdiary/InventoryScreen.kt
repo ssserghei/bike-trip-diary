@@ -658,6 +658,15 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
         java.time.LocalDate.parse(expires.trim(), dateF).atTime(23, 59).atZone(Fmt.zone).toInstant().toEpochMilli()
     }.getOrNull()
 
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    fun fill(t: Item) {
+        name = t.name; emoji = t.emoji; cat = t.cat; unit = t.unit
+        kcal = t.kcalPer?.let { Money.fmt(it) } ?: ""
+        weight = t.weightG?.let { Money.fmt(it) } ?: ""
+        slot = t.slot; wearMode = t.wearMode; life = t.life?.let { Money.fmt(it) } ?: ""
+        fresh = t.freshLife?.let { Money.fmt(if (t.cat == ItemCat.CLOTHES) it else it / 24) } ?: ""
+    }
+
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text(if (isNew) "Новая вещь" else "Вещь") },
@@ -666,8 +675,13 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                 OutlinedTextField(value = name, onValueChange = { v ->
                     name = v
                     // A known name brings its icon and category while they are still untouched
-                    if (isNew) Catalog.find(v)?.let { p ->
-                        if (emoji == cat.emoji) { emoji = p.emoji; if (unit == cat.defaultUnit) unit = p.unit; cat = p.cat }
+                    if (isNew) {
+                        // A thing the user described before comes back with everything they set, the weight too
+                        val mine = Catalog.learned[v.trim().lowercase()]
+                        if (mine != null) fill(mine.copy(name = v))
+                        else Catalog.find(v)?.let { p ->
+                            if (emoji == cat.emoji) { emoji = p.emoji; if (unit == cat.defaultUnit) unit = p.unit; cat = p.cat }
+                        }
                     }
                 }, label = { Text("Название") }, singleLine = true)
                 if (isNew) {
@@ -676,12 +690,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                     if (tips.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         tips.forEach { p ->
                             AssistChip(onClick = {
-                                name = p.name; emoji = p.emoji; cat = p.cat; unit = p.unit
-                                kcal = p.kcal?.takeIf { it > 0 }?.let { Money.fmt(it) } ?: ""
-                                weight = p.weightG?.let { Money.fmt(it) } ?: ""
-                                val it = Catalog.item(p)
-                                slot = it.slot; wearMode = it.wearMode; life = it.life?.let { l -> Money.fmt(l) } ?: ""
-                                fresh = it.freshLife?.let { f -> Money.fmt(if (p.cat == ItemCat.CLOTHES) f else f / 24) } ?: ""
+                                fill(Catalog.item(p))
                             }, label = { Text("${p.emoji} ${p.name}", fontSize = 12.sp) })
                         }
                     }
@@ -787,6 +796,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                         freshAt = initial.freshAt ?: System.currentTimeMillis(),
                     )
                     val id = state.saveItem(item)
+                    Catalog.learn(ctx, item)
                     val q = startQty.replace(',', '.').toDoubleOrNull()
                     if (isNew && q != null && q > 0) state.putIn(item.copy(id = id), q, null, state.lastCurrency, "")
                     onClose()

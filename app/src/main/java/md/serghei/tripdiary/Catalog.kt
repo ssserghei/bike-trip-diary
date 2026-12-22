@@ -89,8 +89,42 @@ object Catalog {
 
     fun byName(name: String): Preset? = all.firstOrNull { it.name == name }
 
+    /**
+     * What the user set for a thing with this name (lower case): weight, calories, icon, wear.
+     * The next thing with the same name starts from these numbers instead of the built-in ones.
+     */
+    var learned: Map<String, Item> = emptyMap()
+        private set
+
+    private fun prefs(ctx: android.content.Context) = ctx.getSharedPreferences("learned", android.content.Context.MODE_PRIVATE)
+
+    fun load(ctx: android.content.Context) {
+        learned = prefs(ctx).all.mapNotNull { (k, v) ->
+            runCatching {
+                val o = org.json.JSONObject(v as String)
+                val cat = ItemCat.of(o.optString("cat"))
+                k to Item(
+                    name = o.getString("name"), cat = cat, emoji = o.optString("emoji", cat.emoji), unit = o.optString("unit", cat.defaultUnit),
+                    kcalPer = if (o.has("kcal")) o.getDouble("kcal") else null, weightG = if (o.has("weight")) o.getDouble("weight") else null,
+                    slot = EquipSlot.of(o.optString("slot")), wearMode = WearMode.of(o.optString("wear")),
+                    life = if (o.has("life")) o.getDouble("life") else null, freshLife = if (o.has("fresh")) o.getDouble("fresh") else null,
+                )
+            }.getOrNull()
+        }.toMap()
+    }
+
+    fun learn(ctx: android.content.Context, i: Item) {
+        val o = org.json.JSONObject().put("name", i.name).put("cat", i.cat.name).put("emoji", i.emoji).put("unit", i.unit).put("wear", i.wearMode.name)
+        i.kcalPer?.let { o.put("kcal", it) }; i.weightG?.let { o.put("weight", it) }; i.slot?.let { o.put("slot", it.name) }
+        i.life?.let { o.put("life", it) }; i.freshLife?.let { o.put("fresh", it) }
+        prefs(ctx).edit().putString(i.name.trim().lowercase(), o.toString()).apply()
+        learned = learned + (i.name.trim().lowercase() to i.copy(id = 0, condition = 100, note = "", expires = null, equippedSince = null,
+            usedH = 0.0, usedKm = 0.0, freshMark = 0.0, freshAt = null))
+    }
+
     /** A ready thing for the bag: place on the hero, wear by km, freshness. */
     fun item(p: Preset): Item {
+        learned[p.name.lowercase()]?.let { return it }
         val slot = p.slot ?: if (p.name in mounted) EquipSlot.BIKE else null
         val wear = slot?.let { defaultWear(Item(name = p.name), it) }
         return Item(
@@ -137,7 +171,10 @@ object Catalog {
     /** Presets for what is typed so far; with an empty name, the typical things of the category. */
     fun suggest(typed: String, cat: ItemCat, have: Set<String>, limit: Int = 10): List<Preset> {
         val t = typed.trim().lowercase()
-        val fresh = all.filter { it.name.lowercase() !in have }
+        // The user's own things first, with their icons; then the built-in list
+        val mine = learned.values.filter { m -> all.none { it.name.equals(m.name, true) } }
+            .map { Preset(it.name, it.emoji, it.cat, it.unit, it.kcalPer, it.weightG, it.slot) }
+        val fresh = (mine + all).filter { it.name.lowercase() !in have }
         return if (t.isEmpty()) fresh.filter { it.cat == cat }.take(limit)
         else (fresh.filter { it.name.lowercase().startsWith(t) } + fresh.filter { t in it.name.lowercase() && !it.name.lowercase().startsWith(t) })
             .filter { !it.name.equals(typed.trim(), true) }.take(limit)

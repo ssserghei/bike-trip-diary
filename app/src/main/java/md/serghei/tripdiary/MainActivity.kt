@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
         org.osmdroid.mapsforge.MapsForgeTileSource.createInstance(application)
         Night.load(this)
         Knowledge.load(this)
+        Catalog.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }

@@ -81,38 +81,28 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
         }
     }
 
+    fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("status_open", open).apply() }
+    Column(modifier) {
+    HealthStrip(bars, open, onToggle = { toggle() }, onLimits = { limits = true })
     Card(
-        modifier,
+        Modifier.padding(start = 8.dp, top = 6.dp, end = 64.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)),
     ) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(
-                Modifier.clickable { open = !open; Recorder.prefs(ctx).edit().putBoolean("status_open", open).apply() },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val hr = HeartRate.bpm
-                Box(Modifier.clickable { limits = true }) {
-                    Gauge(
-                        if (HeartRate.alarm < 0) "💙" else "❤️", hr?.toString() ?: "–", null, Color(0xFFE53935),
-                        low = HeartRate.alarm != 0, blink = HeartRate.alarm != 0,
-                    )
-                }
-                Gauge("💧", bars?.water?.toString() ?: "–", bars?.water, Color(0xFF1E88E5), low = (bars?.water ?: 100) < 30)
-                Gauge("🍗", bars?.food?.toString() ?: "–", bars?.food, Color(0xFFEF6C00), low = (bars?.food ?: 100) < 30)
-                Gauge("⚡", bars?.stamina?.toString() ?: "–", bars?.stamina, Color(0xFF43A047), low = (bars?.stamina ?: 100) < 25)
-                if (!open) androidx.compose.material3.Text(
+        Column(Modifier.padding(if (open) 8.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!open) {
+                // Collapsed: one short line, a tap on the bars above opens the block again
+                androidx.compose.material3.Text(
                     when {
                         !Recorder.active -> "⏺"
                         Recorder.paused -> "⏸ " + Fmt.km(Recorder.distM)
                         else -> "🔴 " + Fmt.km(Recorder.distM)
                     },
                     fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = if (Recorder.active) Modifier else Modifier.clickable {
+                    modifier = if (Recorder.active) Modifier.clickable { toggle() } else Modifier.clickable {
                         if (!Locator.hasPermission(ctx)) state.message = "Нужно разрешение на геолокацию (настройки телефона)"
                         else { Recorder.start(ctx); onFollow(true) }
                     }.padding(horizontal = 6.dp),
                 )
-                androidx.compose.material3.Text(if (open) "▲" else "▼", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!open) return@Column
             if (!Recorder.active) {
@@ -169,6 +159,7 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
             }
         }
     }
+    }
 
     if (limits) HrLimitsDialog { limits = false }
 
@@ -185,21 +176,56 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
     }
 }
 
-/** One number of the hero's state: icon, value and a thin level bar (none for the pulse). */
+/** Hero's state across the whole screen: a thick pulse bar and three thinner ones, icons on the left. */
 @Composable
-private fun Gauge(emoji: String, value: String, level: Int?, color: Color, low: Boolean, blink: Boolean = false) {
-    val alpha = if (!blink) 1f else {
+private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimits: () -> Unit) {
+    val alarm = HeartRate.alarm
+    val blink = if (alarm == 0) 1f else {
         val t = rememberInfiniteTransition(label = "blink")
         t.animateFloat(1f, 0.15f, infiniteRepeatable(tween(350), RepeatMode.Reverse), label = "blink").value
     }
-    Column(Modifier.alpha(alpha), horizontalAlignment = Alignment.CenterHorizontally) {
-        androidx.compose.material3.Text(
-            "$emoji $value", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-            color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-        )
-        Box(Modifier.width(40.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(color.copy(alpha = if (level == null) 0f else 0.25f))) {
+    Column(
+        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)).clickable { onToggle() }
+            .padding(horizontal = 6.dp, vertical = 3.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        val hr = HeartRate.bpm
+        // Pulse on a scale of 40–200 beats; the white marks are the limits
+        fun pos(v: Int) = ((v - 40) / 160f).coerceIn(0f, 1f)
+        Row(Modifier.clickable { onLimits() }.alpha(blink), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Text(if (alarm < 0) "💙" else "❤️", fontSize = 12.sp, lineHeight = 14.sp, modifier = Modifier.width(20.dp))
+            Box(Modifier.weight(1f).height(14.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x33E53935))) {
+                if (hr != null) Box(Modifier.fillMaxHeight().fillMaxWidth(pos(hr)).background(if (alarm < 0) Color(0xFF1E88E5) else Color(0xFFE53935)))
+                listOf(HeartRate.low, HeartRate.high).filter { it > 0 }.forEach { lim ->
+                    Row(Modifier.fillMaxWidth().fillMaxHeight()) {
+                        if (pos(lim) > 0f) Box(Modifier.weight(pos(lim)))
+                        Box(Modifier.width(2.dp).fillMaxHeight().background(Color.White))
+                        if (pos(lim) < 1f) Box(Modifier.weight(1f - pos(lim)))
+                    }
+                }
+            }
+            androidx.compose.material3.Text(hr?.toString() ?: "–", fontSize = 13.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp),
+                color = if (alarm != 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        }
+        Thin("💧", bars?.water, Color(0xFF1E88E5), 30)
+        Thin("🍗", bars?.food, Color(0xFFEF6C00), 30)
+        Thin("⚡", bars?.stamina, Color(0xFF43A047), 25)
+    }
+}
+
+/** A thin level bar with its icon on the left and the percent on the right. */
+@Composable
+private fun Thin(emoji: String, level: Int?, color: Color, lowAt: Int) {
+    val low = level != null && level < lowAt
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Text(emoji, fontSize = 9.sp, lineHeight = 10.sp, modifier = Modifier.width(20.dp))
+        Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(color.copy(alpha = 0.22f))) {
             if (level != null) Box(Modifier.fillMaxHeight().fillMaxWidth(level.coerceIn(0, 100) / 100f).background(if (low) MaterialTheme.colorScheme.error else color))
         }
+        androidx.compose.material3.Text(level?.toString() ?: "–", fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp),
+            color = if (low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     }
 }
 

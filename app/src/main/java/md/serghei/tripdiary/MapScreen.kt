@@ -422,11 +422,12 @@ fun MapScreen(state: AppState) {
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
-        RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 64.dp))
+        RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart))
 
         // Right side: map buttons
         Column(
-            Modifier.align(Alignment.TopEnd).padding(10.dp),
+            // Below the health bars that run across the whole top
+            Modifier.align(Alignment.TopEnd).padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = 66.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SmallFloatingActionButton(onClick = {
