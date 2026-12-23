@@ -104,6 +104,7 @@ private class DragCtl {
     var eatZone by mutableStateOf(Rect.Zero)
     var loseZone by mutableStateOf(Rect.Zero)
     var giveZone by mutableStateOf(Rect.Zero)
+    var dropZone by mutableStateOf(Rect.Zero)
     /** The whole hero card: a thing dropped anywhere on it goes to its own slot. */
     var doll by mutableStateOf(Rect.Zero)
     /** A thing dragged out of the kit panel, and the panel itself. */
@@ -119,6 +120,7 @@ private class DragCtl {
         eatZone.contains(pos) -> BagMode.TAKE
         loseZone.contains(pos) -> BagMode.LOSE
         Party.mates.isNotEmpty() && giveZone.contains(pos) -> BagMode.GIVE
+        dropZone.contains(pos) -> BagMode.DROP
         else -> null
     }
 }
@@ -231,6 +233,13 @@ fun InventoryScreen(state: AppState) {
                         DropZone(
                             "🤝", "Передать", hover == BagMode.GIVE, drag.item != null, Color(0xFF6A1B9A),
                             Modifier.weight(1f).onGloballyPositioned { drag.giveZone = it.boundsInRoot() },
+                        )
+                    }
+                    // Leave on the ground: the zone shows up only while a thing is dragged
+                    if (drag.item != null) {
+                        DropZone(
+                            "📍", "На землю", hover == BagMode.DROP, true, Color(0xFF795548),
+                            Modifier.weight(1f).onGloballyPositioned { drag.dropZone = it.boundsInRoot() },
                         )
                     }
                 }
@@ -813,6 +822,9 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     }
                 }
             }
+            OutlinedButton(onClick = { onAction(BagMode.DROP) }, enabled = qty > 0.0001, modifier = Modifier.fillMaxWidth()) {
+                Text("📍 Оставить на земле")
+            }
 
             if (!item.cat.consumable) {
                 HorizontalDivider()
@@ -830,7 +842,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 Text("История", fontWeight = FontWeight.Medium)
                 history.forEach { m ->
                     val what = when (m.kind) {
-                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; "craft" -> if (m.delta >= 0) "⚒ скрафтил +" else "⚒ в крафт −"; else -> "🔧 "
+                        "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; "drop" -> "📍 оставил −"; "craft" -> if (m.delta >= 0) "⚒ скрафтил +" else "⚒ в крафт −"; else -> "🔧 "
                     }
                     val amountText = if (m.kind == "wear") "" else qtyText(kotlin.math.abs(m.delta), item.unit)
                     Text("${Fmt.dateTime(m.time)}  $what$amountText" + (if (m.note.isNotBlank()) " · ${m.note}" else ""), fontSize = 13.sp)

@@ -1513,3 +1513,31 @@ SOS! Нужна помощь.	SOS! I need help.	SOS! Am nevoie de ajutor.
 Зимний	Winter	De iarnă
 Удалить эту раскладку?	Delete this layout?	Ștergi acest set?
 Раскладка и все её вещи исчезнут. Остальные раскладки не меняются.	The layout and all its things will disappear. Other layouts do not change.	Setul și toate lucrurile lui dispar. Celelalte seturi nu se schimbă.
+оставил на земле	left on the ground	lăsat pe jos
+подобрал своё с земли	picked my own thing up again	mi-am ridicat lucrul înapoi
+спутник	companion	însoțitor
+подобрал с земли, оставил {}	picked up from the ground, left by {}	ridicat de jos, lăsat de {}
+вещь досталась другому	someone else got the thing	lucrul a ajuns la altcineva
+Оставить	Leave	Lasă
+📍 Оставить на земле: {}	📍 Leave on the ground: {}	📍 Lasă pe jos: {}
+Вещь останется лежать здесь, на этих координатах. Её увидят на карте спутники из отряда; кто подойдёт ближе {} м, сможет подобрать. Ты тоже можешь вернуться и забрать.	The thing will stay here, at these coordinates. Your party companions will see it on the map; whoever comes closer than {} m can pick it up. You can also come back and take it.	Lucrul rămâne aici, la aceste coordonate. Însoțitorii din grup îl văd pe hartă; cine se apropie la mai puțin de {} m îl poate ridica. Poți și tu să te întorci și să-l iei.
+🤝 Из рук в руки: {} {} → {} {}	🤝 Hand to hand: {} {} → {} {}	🤝 Din mână în mână: {} {} → {} {}
+📍 {} {} лежит на земле. Отметка на карте.	📍 {} {} lies on the ground. Marked on the map.	📍 {} {} e pe jos. Marcat pe hartă.
+📍 Не знаю, где ты: включи геолокацию и попробуй ещё раз	📍 I don't know where you are: turn location on and try again	📍 Nu știu unde ești: pornește locația și încearcă din nou
+📍 Что оставить на земле?	📍 What to leave on the ground?	📍 Ce lași pe jos?
+другой спутник	another companion	alt însoțitor
+↩️ {} {}: раньше тебя подобрал {}. Убрал из рюкзака.	↩️ {} {}: {} picked it up before you. Removed from your bag.	↩️ {} {}: {} l-a ridicat înaintea ta. Scos din rucsac.
+📍 {} {} оставил на земле: {} {}. Смотри на карте.	📍 {} {} left on the ground: {} {}. See the map.	📍 {} {} a lăsat pe jos: {} {}. Vezi pe hartă.
+🤲 {} {} подобрал: {} {}	🤲 {} {} picked up: {} {}	🤲 {} {} a ridicat: {} {}
+Лежит на земле: {} {}	Lies on the ground: {} {}	E pe jos: {} {}
+Оставил ты, {}	Left by you, {}	Lăsat de tine, {}
+Оставил {}, {}	Left by {}, {}	Lăsat de {}, {}
+Не знаю, где ты: включи геолокацию.	I don't know where you are: turn location on.	Nu știu unde ești: pornește locația.
+Ты рядом — можно подобрать.	You are close — you can pick it up.	Ești aproape — îl poți ridica.
+До вещи {} м. Подойди ближе {} м.	{} m to the thing. Come closer than {} m.	{} m până la lucru. Apropie-te la mai puțin de {} m.
+До вещи {} км. Подойди ближе {} м.	{} km to the thing. Come closer than {} m.	{} km până la lucru. Apropie-te la mai puțin de {} m.
+🤲 Подобрал: {} {} ×{} {}	🤲 Picked up: {} {} ×{} {}	🤲 Ridicat: {} {} ×{} {}
+🤲 Подобрать	🤲 Pick up	🤲 Ridică
+На землю	Drop	Pe jos
+📍 Оставить на земле	📍 Leave on the ground	📍 Lasă pe jos
+📍 оставил −	📍 left −	📍 lăsat −

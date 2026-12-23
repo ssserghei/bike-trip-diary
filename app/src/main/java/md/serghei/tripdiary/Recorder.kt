@@ -107,6 +107,7 @@ class RecordService : Service() {
     /** With companions in the party, publish more often so they see where we are. */
     private fun publishEvery(): Long {
         Party.load(this)
+        Drops.load(this)
         return if (Party.mates.isNotEmpty()) 10 * 60_000L else 30 * 60_000L
     }
 

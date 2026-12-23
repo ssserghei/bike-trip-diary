@@ -48,6 +48,7 @@ enum class BagMode(val title: String, val emoji: String) {
     TAKE("Потратить", "😋"),
     LOSE("Выбросить", "🗑"),
     GIVE("Передать", "🤝"),
+    DROP("Оставить", "📍"),
 }
 
 fun takeVerb(cat: ItemCat) = when (cat) {
@@ -84,6 +85,7 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
         BagMode.TAKE -> "😋 ${takeVerb(item.cat)}: ${item.name}"
         BagMode.LOSE -> "🗑 Выбросить: ${item.name}"
         BagMode.GIVE -> "🤝 Передать: ${item.name}"
+        BagMode.DROP -> "📍 Оставить на земле: ${item.name}"
     }
 
     AlertDialog(
@@ -132,6 +134,9 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                             Text("😋 ${takeVerb(item.cat)} сразу — в рюкзак не кладу", fontSize = 14.sp)
                         }
                     }
+                }
+                if (mode == BagMode.DROP) {
+                    Text("Вещь останется лежать здесь, на этих координатах. Её увидят на карте спутники из отряда; кто подойдёт ближе ${Drops.REACH.toInt()} м, сможет подобрать. Ты тоже можешь вернуться и забрать.", fontSize = 13.sp)
                 }
                 if (mode == BagMode.GIVE) {
                     if (Party.mates.isEmpty()) Text("В отряде пока никого. Добавь спутника: Ещё → Отряд.", fontSize = 13.sp)
@@ -185,10 +190,24 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                             state.give(item, n, m)
                             state.message = "🤝 ${item.name} $nice → ${m.avatar} ${m.name}"
                             Sfx.play(Sfx.Kind.GIVE)
+                            val direct = Near.inReach(m)
+                            Near.flush()
+                            if (direct) state.message = "🤝 Из рук в руки: ${item.name} $nice → ${m.avatar} ${m.label}"
                             if (Publisher.settings(context).enabled) {
                                 withContext(Dispatchers.IO) { Publisher.publish(context.applicationContext) }
-                            } else {
+                            } else if (!direct) {
                                 state.message = "🤝 Передано. Дойдёт до ${m.label} при встрече рядом (офлайн-связь)"
+                            }
+                        }
+                        BagMode.DROP -> {
+                            if (state.dropHere(item, n)) {
+                                state.message = "📍 ${item.name} $nice лежит на земле. Отметка на карте."
+                                Sfx.play(Sfx.Kind.LOSE)
+                                Near.flush()
+                                if (Publisher.settings(context).enabled) withContext(Dispatchers.IO) { Publisher.publish(context.applicationContext) }
+                            } else {
+                                state.message = "📍 Не знаю, где ты: включи геолокацию и попробуй ещё раз"
+                                Sfx.play(Sfx.Kind.FAIL)
                             }
                         }
                     }
@@ -225,6 +244,7 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
                     BagMode.TAKE -> "😋 Что съел, выпил или использовал?"
                     BagMode.LOSE -> "🗑 Что выбросить?"
                     BagMode.GIVE -> "🤝 Что передать спутнику?"
+                    BagMode.DROP -> "📍 Что оставить на земле?"
                 },
                 fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.padding(bottom = 10.dp),
             )

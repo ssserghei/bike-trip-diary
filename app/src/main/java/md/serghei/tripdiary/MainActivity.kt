@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         state = AppState(this)
         Hero.load(this)
         Party.load(this)
+        Drops.load(this)
         Lang.load(this)
         org.osmdroid.mapsforge.MapsForgeTileSource.createInstance(application)
         Night.load(this)
@@ -156,6 +157,15 @@ fun App(state: AppState) {
                 }
             }
             kotlinx.coroutines.delay(120_000L)
+        }
+    }
+    // News about things on the ground: a companion left or took one, or was first to take what we took
+    LaunchedEffect(Drops.events) {
+        for (e in Drops.events) {
+            e.undo?.let { state.unpick(it) }
+            Drops.done(e)
+            state.message = e.text
+            Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else Sfx.Kind.GET)
         }
     }
     // Items handed over directly by a companion nearby (offline channel)

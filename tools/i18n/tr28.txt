@@ -1,0 +1,28 @@
+1610 | left on the ground | lăsat pe jos
+1611 | picked my own thing up again | mi-am ridicat lucrul înapoi
+1612 | companion | însoțitor
+1613 | picked up from the ground, left by {} | ridicat de jos, lăsat de {}
+1614 | someone else got the thing | lucrul a ajuns la altcineva
+1615 | Leave | Lasă
+1616 | 📍 Leave on the ground: {} | 📍 Lasă pe jos: {}
+1617 | The thing will stay here, at these coordinates. Your party companions will see it on the map; whoever comes closer than {} m can pick it up. You can also come back and take it. | Lucrul rămâne aici, la aceste coordonate. Însoțitorii din grup îl văd pe hartă; cine se apropie la mai puțin de {} m îl poate ridica. Poți și tu să te întorci și să-l iei.
+1618 | 🤝 Hand to hand: {} {} → {} {} | 🤝 Din mână în mână: {} {} → {} {}
+1619 | 📍 {} {} lies on the ground. Marked on the map. | 📍 {} {} e pe jos. Marcat pe hartă.
+1620 | 📍 I don't know where you are: turn location on and try again | 📍 Nu știu unde ești: pornește locația și încearcă din nou
+1621 | 📍 What to leave on the ground? | 📍 Ce lași pe jos?
+1622 | another companion | alt însoțitor
+1623 | ↩️ {} {}: {} picked it up before you. Removed from your bag. | ↩️ {} {}: {} l-a ridicat înaintea ta. Scos din rucsac.
+1624 | 📍 {} {} left on the ground: {} {}. See the map. | 📍 {} {} a lăsat pe jos: {} {}. Vezi pe hartă.
+1625 | 🤲 {} {} picked up: {} {} | 🤲 {} {} a ridicat: {} {}
+1626 | Lies on the ground: {} {} | E pe jos: {} {}
+1627 | Left by you, {} | Lăsat de tine, {}
+1628 | Left by {}, {} | Lăsat de {}, {}
+1629 | I don't know where you are: turn location on. | Nu știu unde ești: pornește locația.
+1630 | You are close — you can pick it up. | Ești aproape — îl poți ridica.
+1631 | {} m to the thing. Come closer than {} m. | {} m până la lucru. Apropie-te la mai puțin de {} m.
+1632 | {} km to the thing. Come closer than {} m. | {} km până la lucru. Apropie-te la mai puțin de {} m.
+1633 | 🤲 Picked up: {} {} ×{} {} | 🤲 Ridicat: {} {} ×{} {}
+1634 | 🤲 Pick up | 🤲 Ridică
+1635 | Drop | Pe jos
+1636 | 📍 Leave on the ground | 📍 Lasă pe jos
+1637 | 📍 left − | 📍 lăsat −

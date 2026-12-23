@@ -121,6 +121,8 @@ object Publisher {
             if (Hero.isSet) json.put("profile", JSONObject().put("name", Hero.name).put("avatar", Hero.avatar))
             val gifts = Party.outbox(ctx)
             if (gifts.isNotEmpty()) json.put("gifts", JSONArray(gifts.map { it.toJson() }))
+            // Things on the ground: readable by companions only, the public page must not show where they lie
+            Drops.sealed(ctx)?.let { json.put("sealed", it) }
             var lastPos: JSONObject? = null
             val tj = JSONArray()
             for (t in tracks) {

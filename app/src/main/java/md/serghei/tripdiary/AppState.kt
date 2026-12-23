@@ -472,6 +472,54 @@ class AppState(context: Context) {
         reload()
     }
 
+    /** Left on the ground here. False when we do not know where we are. */
+    suspend fun dropHere(i: Item, qty: Double): Boolean {
+        val (lat, lon) = here()
+        if (lat == null || lon == null) return false
+        withContext(Dispatchers.IO) {
+            db.addMove(Move(itemId = i.id, delta = -qty, kind = "drop", lat = lat, lon = lon, note = "оставил на земле"))
+            val left = (stock()[i.id] ?: 0.0) - qty
+            if (!i.cat.consumable && left <= 0.0001) {
+                if (i.equipped) db.saveItem(i.copy(equippedSince = null))
+                if (items.any { it.id != i.id && it.name.equals(i.name, true) }) db.archiveItem(i.id)
+            }
+            Drops.add(appContext, Drop(
+                id = "${System.currentTimeMillis()}-${(Math.random() * 1e6).toInt()}",
+                owner = Party.myPid(appContext), ownerName = Hero.name,
+                name = i.name, cat = i.cat, emoji = i.emoji, unit = i.unit,
+                kcalPer = i.kcalPer, weightG = i.weightG, qty = qty, lat = lat, lon = lon, time = System.currentTimeMillis(),
+            ))
+        }
+        reload()
+        return true
+    }
+
+    /** Taken from the ground: into the same item if we have it, otherwise a new one. */
+    suspend fun pickUp(d: Drop) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            Drops.take(appContext, d)
+            val existing = db.items().firstOrNull { it.name.equals(d.name, ignoreCase = true) && it.cat == d.cat && it.unit == d.unit }
+            val id = existing?.id ?: db.saveItem(Item(name = d.name, cat = d.cat, emoji = d.emoji, unit = d.unit,
+                kcalPer = d.kcalPer, weightG = d.weightG))
+            db.addMove(Move(itemId = id, delta = d.qty, kind = "add", lat = lat, lon = lon,
+                note = if (d.owner == Party.myPid(appContext)) "подобрал своё с земли" else "подобрал с земли, оставил ${d.ownerName.ifBlank { "спутник" }}"))
+        }
+        reload()
+    }
+
+    /** Somebody took the thing before us: it leaves the bag again. */
+    suspend fun unpick(d: Drop) {
+        withContext(Dispatchers.IO) {
+            val st = stock()
+            val got = db.items(all = true).filter { it.name.equals(d.name, ignoreCase = true) && it.cat == d.cat && it.unit == d.unit }
+                .maxByOrNull { st[it.id] ?: 0.0 } ?: return@withContext
+            val n = minOf(d.qty, st[got.id] ?: 0.0)
+            if (n > 0.0001) db.addMove(Move(itemId = got.id, delta = -n, kind = "drop", note = "вещь досталась другому"))
+        }
+        reload()
+    }
+
     /** Handed to a companion: leaves our bag now, appears in theirs after our next publish. */
     suspend fun give(i: Item, qty: Double, to: Mate) {
         val (lat, lon) = here()

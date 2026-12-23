@@ -78,6 +78,7 @@ object Near {
         if (client != null) return
         val c = ctx.applicationContext
         Party.load(c)
+        Drops.load(c)
         val mates = Party.mates.filter { it.secret.isNotBlank() }
         when {
             !enabled(c) -> { status = "выключено"; return }
@@ -149,6 +150,10 @@ object Near {
         }
     }
 
+    /** Send our state to everyone in reach right now: a thing handed over arrives without waiting for the next tick. */
+    fun flush() { handler.post { for ((id, mate) in linked) send(id, mate) } }
+    fun inReach(mate: Mate) = mate.pid.isNotBlank() && linked.values.any { it.pid == mate.pid }
+
     /** Our state for one companion: who we are, where we are, and what we hand over to them. */
     private fun send(endpoint: String, mate: Mate) {
         val c = app ?: return
@@ -158,6 +163,7 @@ object Near {
         if (loc != null) o.put("lat", loc.latitude).put("lon", loc.longitude).put("lt", loc.time)
         val mine = Party.outbox(c).filter { it.to == fresh.key || it.to == "p:" + fresh.pid }
         if (mine.isNotEmpty()) o.put("g", JSONArray(mine.map { it.toJson() }))
+        o.put("dr", Drops.packet())
         val bytes = Party.encrypt(Party.pairKey(c, fresh), o.toString().toByteArray(Charsets.UTF_8))
         client?.sendPayload(endpoint, Payload.fromBytes(bytes))
     }
@@ -175,6 +181,7 @@ object Near {
                 if (o.has("lat")) o.getDouble("lat") else null, if (o.has("lon")) o.getDouble("lon") else null,
                 o.optLong("lt", o.optLong("t")),
             )
+            o.optJSONObject("dr")?.let { Drops.absorb(c, mate, it) }
             o.optJSONArray("g")?.let { a ->
                 val known = inbox.map { it.id }.toSet()
                 val fresh = (0 until a.length()).map { Gift.from(a.getJSONObject(it)) }

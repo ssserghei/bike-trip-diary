@@ -73,6 +73,7 @@ import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 fun MapScreen(state: AppState) {
     val ctx = LocalContext.current
     var selected by remember { mutableStateOf<Entry?>(null) }
+    var dropSel by remember { mutableStateOf<Drop?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
     var layerMenu by remember { mutableStateOf(false) }
@@ -226,7 +227,7 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates) {
+    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
@@ -320,6 +321,16 @@ fun MapScreen(state: AppState) {
             m.setOnMarkerClickListener { _, _ -> selected = e; true }
             overlays += m
             if (!e.imported) allPoints += m.position
+        }
+        // Things left on the ground, ours and the companions'
+        Drops.all.forEach { d ->
+            val m = Marker(mapView)
+            m.position = GeoPoint(d.lat, d.lon)
+            m.icon = avatarIcon(ctx, d.emoji, d.name.take(14), 0xFF795548.toInt())
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            m.infoWindow = null
+            m.setOnMarkerClickListener { _, _ -> dropSel = d; true }
+            overlays += m
         }
         // Companions: their recent track and an avatar where they were last seen
         val mateColors = intArrayOf(0xFF8E24AA.toInt(), 0xFF00897B.toInt(), 0xFFD81B60.toInt(), 0xFF3949AB.toInt())
@@ -423,6 +434,7 @@ fun MapScreen(state: AppState) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
         RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart))
+        dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
 
         // Right side: map buttons
         Column(
