@@ -83,10 +83,11 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
         }
     }
 
+    var strip by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("strip_open", true)) }
     fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("rec_open", open).apply() }
     Column(modifier) {
     Row(Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { HealthStrip(bars, open, onToggle = { toggle() }, onLimits = { limits = true }) }
+        Box(Modifier.weight(1f)) { HealthStrip(bars, strip, onToggle = { strip = !strip; Recorder.prefs(ctx).edit().putBoolean("strip_open", strip).apply() }, onLimits = { limits = true }) }
         // Opens a ready SMS with coordinates; nothing is sent by the tap itself
         androidx.compose.material3.Text("🆘", fontSize = 22.sp, modifier = Modifier.clickable { sos = true }.padding(horizontal = 8.dp, vertical = 6.dp))
     }
@@ -210,8 +211,9 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
         val hr = HeartRate.bpm
         // Pulse on a scale of 40–200 beats; the white marks are the limits
         fun pos(v: Int) = ((v - 40) / 160f).coerceIn(0f, 1f)
-        Row(Modifier.clickable { onLimits() }.alpha(blink), verticalAlignment = Alignment.CenterVertically) {
-            androidx.compose.material3.Text(if (alarm < 0) "💙" else "❤️", fontSize = 12.sp, lineHeight = 14.sp, modifier = Modifier.width(20.dp))
+        // The heart and the number open the limits; the bars themselves fold and unfold the strip
+        Row(Modifier.alpha(blink), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Text(if (alarm < 0) "💙" else "❤️", fontSize = 12.sp, lineHeight = 14.sp, modifier = Modifier.width(20.dp).clickable { onLimits() })
             Box(Modifier.weight(1f).height(14.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x33E53935))) {
                 if (hr != null) Box(Modifier.fillMaxHeight().fillMaxWidth(pos(hr)).background(if (alarm < 0) Color(0xFF1E88E5) else Color(0xFFE53935)))
                 listOf(HeartRate.low, HeartRate.high).filter { it > 0 }.forEach { lim ->
@@ -223,12 +225,14 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
                 }
             }
             androidx.compose.material3.Text(hr?.toString() ?: "–", fontSize = 13.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp).clickable { onLimits() },
                 color = if (alarm != 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
-        Thin("💧", bars?.water, Color(0xFF1E88E5), 30)
-        Thin("🍗", bars?.food, Color(0xFFEF6C00), 30)
-        Thin("⚡", bars?.stamina, Color(0xFF43A047), 25)
+        if (open) {
+            Thin("💧", bars?.water, Color(0xFF1E88E5), 30)
+            Thin("🍗", bars?.food, Color(0xFFEF6C00), 30)
+            Thin("⚡", bars?.stamina, Color(0xFF43A047), 25)
+        }
     }
 }
 
