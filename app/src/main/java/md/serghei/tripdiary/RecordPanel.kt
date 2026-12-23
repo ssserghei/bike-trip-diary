@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -64,7 +65,7 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
     LaunchedEffect(Recorder.active) {
         while (Recorder.active) { now = System.currentTimeMillis(); delay(1000) }
     }
-    var open by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("status_open", true)) }
+    var open by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("rec_open", false)) }
     var bars by remember { mutableStateOf<Bars?>(null) }
     var limits by remember { mutableStateOf(false) }
     var sos by remember { mutableStateOf(false) }
@@ -82,34 +83,45 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
         }
     }
 
-    fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("status_open", open).apply() }
+    fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("rec_open", open).apply() }
     Column(modifier) {
     Row(Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { HealthStrip(bars, open, onToggle = { toggle() }, onLimits = { limits = true }) }
         // Opens a ready SMS with coordinates; nothing is sent by the tap itself
         androidx.compose.material3.Text("🆘", fontSize = 22.sp, modifier = Modifier.clickable { sos = true }.padding(horizontal = 8.dp, vertical = 6.dp))
     }
-    Card(
+    if (!open) {
+        // Collapsed: one red button; a tap opens the block, nothing starts or stops by itself
+        Row(Modifier.padding(start = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(
+                Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(if (Recorder.active && !Recorder.paused) Color(0xFFD32F2F) else Color(0xFF757575))
+                    .clickable { toggle() },
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.material3.Text(if (Recorder.paused) "⏸" else "⏺", fontSize = 20.sp, color = Color.White)
+            }
+            if (Recorder.active) {
+                androidx.compose.material3.Text(
+                    Fmt.km(Recorder.distM), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                        .clickable { toggle() }.padding(horizontal = 6.dp, vertical = 3.dp),
+                )
+                Box(
+                    Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
+                        .clickable { if (Recorder.paused) Recorder.resume(ctx) else Recorder.pause(ctx) },
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Text(if (Recorder.paused) "▶" else "⏸", fontSize = 16.sp) }
+            }
+        }
+    } else Card(
         Modifier.padding(start = 8.dp, top = 6.dp, end = 64.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.93f)),
     ) {
-        Column(Modifier.padding(if (open) 8.dp else 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (!open) {
-                // Collapsed: one short line, a tap on the bars above opens the block again
-                androidx.compose.material3.Text(
-                    when {
-                        !Recorder.active -> "⏺"
-                        Recorder.paused -> "⏸ " + Fmt.km(Recorder.distM)
-                        else -> "🔴 " + Fmt.km(Recorder.distM)
-                    },
-                    fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = if (Recorder.active) Modifier.clickable { toggle() } else Modifier.clickable {
-                        if (!Locator.hasPermission(ctx)) state.message = "Нужно разрешение на геолокацию (настройки телефона)"
-                        else { Recorder.start(ctx); onFollow(true) }
-                    }.padding(horizontal = 6.dp),
-                )
-            }
-            if (!open) return@Column
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.material3.Text("▲", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().clickable { toggle() }, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             if (!Recorder.active) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(onClick = {
