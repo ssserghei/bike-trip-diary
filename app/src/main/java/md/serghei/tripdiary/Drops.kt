@@ -120,11 +120,11 @@ object Drops {
         .put("x", JSONArray(gone.map { it.toJson(false) }))
 
     /** News from a companion, from either channel. Older packets than the last one heard are ignored. */
-    @Synchronized fun absorb(ctx: Context, mate: Mate, p: JSONObject) {
+    @Synchronized fun absorb(ctx: Context, mate: Mate, p: JSONObject): Boolean {
         val pid = mate.pid
-        if (pid.isBlank()) return
+        if (pid.isBlank()) return false
         val t = p.optLong("t")
-        if (t <= (heard[pid] ?: 0L)) return
+        if (t <= (heard[pid] ?: 0L)) return false
         heard[pid] = t
         val me = Party.myPid(ctx)
         val out = ArrayList<Event>()
@@ -155,27 +155,11 @@ object Drops {
         }
         save(ctx)
         if (out.isNotEmpty()) events = events + out
+        return true
     }
 
-    /** For data.json: the packet sealed separately for every companion, so the public page shows nothing. */
-    fun sealed(ctx: Context): JSONObject? {
-        val mates = Party.mates.filter { it.secret.isNotBlank() }
-        if (mates.isEmpty()) return null
-        val plain = packet().toString().toByteArray(Charsets.UTF_8)
-        val o = JSONObject()
-        mates.forEach { m ->
-            o.put(m.pid, android.util.Base64.encodeToString(Party.encrypt(Party.pairKey(ctx, m), plain), android.util.Base64.NO_WRAP))
-        }
-        return o
-    }
-
-    fun unseal(ctx: Context, mate: Mate, sealed: JSONObject?) {
-        if (mate.secret.isBlank()) return
-        val text = sealed?.optString(Party.myPid(ctx))?.takeIf { it.isNotBlank() } ?: return
-        val data = runCatching { android.util.Base64.decode(text, android.util.Base64.NO_WRAP) }.getOrNull() ?: return
-        val plain = Party.decrypt(Party.pairKey(ctx, mate), data) ?: return
-        runCatching { absorb(ctx, mate, JSONObject(String(plain, Charsets.UTF_8))) }
-    }
+    /** A line for the player from another part of the party code. */
+    @Synchronized fun tell(text: String) { events = events + Event(text) }
 }
 
 /** Tapped a thing on the map: who left it, how far it is, and the button to take it. */

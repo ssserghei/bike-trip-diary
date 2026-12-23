@@ -108,6 +108,7 @@ class RecordService : Service() {
     private fun publishEvery(): Long {
         Party.load(this)
         Drops.load(this)
+        Squad.load(this)
         return if (Party.mates.isNotEmpty()) 10 * 60_000L else 30 * 60_000L
     }
 

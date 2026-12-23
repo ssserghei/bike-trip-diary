@@ -144,7 +144,45 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
         }) { Text("📨 Позвать в отряд") }
         OutlinedButton(onClick = { adding = true }) { Text("＋ Добавить спутника") }
     }
+    var chat by remember { mutableStateOf(false) }
+    var seeBag by remember { mutableStateOf<Mate?>(null) }
+    if (Party.mates.isNotEmpty()) {
+        OutlinedButton(onClick = { chat = true }) {
+            Text("💬 Чат отряда")
+            if (Squad.unread > 0) androidx.compose.material3.Text("  ●" + Squad.unread, color = MaterialTheme.colorScheme.error)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🎒 Показывать мою раскладку всему отряду", modifier = Modifier.weight(1f))
+            Switch(checked = Squad.shareAll, onCheckedChange = { Squad.setShareAll(ctx, it); Near.flush() })
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🙈 Не показывать документы, деньги и аптечку", modifier = Modifier.weight(1f))
+            Switch(checked = Squad.hide, onCheckedChange = { Squad.setHide(ctx, it); Near.flush() })
+        }
+        Text("Спутник видит только открытую раскладку и только список вещей. На публичную страницу она не попадает.", fontSize = 12.sp)
+    }
+    if (chat) ChatDialog { chat = false }
+    seeBag?.let { m -> Squad.bags[m.pid]?.let { MateBagDialog(m, it) { seeBag = null } } }
     Party.mates.forEach { m ->
+        if (m.pid in Squad.requests) {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(8.dp)) {
+                    Text("🎒 ${m.avatar} ${m.label} просит показать твою раскладку", fontWeight = FontWeight.Medium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { Squad.allow(ctx, m.pid, true); Near.flush() }) { Text("Разрешить") }
+                        OutlinedButton(onClick = { Squad.allow(ctx, m.pid, false) }) { Text("Отказать") }
+                    }
+                }
+            }
+        }
+        if (m.secret.isNotBlank()) Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            when {
+                m.pid in Squad.bags -> TextButton(onClick = { seeBag = m }) { Text("🎒 Раскладка: ${m.label}") }
+                m.pid in Squad.asked -> Text("🎒 Запрос отправлен: ${m.label}", fontSize = 12.sp)
+                else -> TextButton(onClick = { Squad.ask(ctx, m.pid); Near.flush(); state.message = "🎒 Запрос уйдёт при ближайшей связи" }) { Text("🎒 Запросить раскладку: ${m.label}") }
+            }
+            if (!Squad.shareAll && m.pid in Squad.allowed) TextButton(onClick = { Squad.allow(ctx, m.pid, false); Near.flush() }) { Text("Закрыть мою") }
+        }
         Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(m.avatar, fontSize = 26.sp)
             Column(Modifier.padding(start = 8.dp).weight(1f)) {

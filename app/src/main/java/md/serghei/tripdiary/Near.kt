@@ -79,6 +79,7 @@ object Near {
         val c = ctx.applicationContext
         Party.load(c)
         Drops.load(c)
+        Squad.load(c)
         val mates = Party.mates.filter { it.secret.isNotBlank() }
         when {
             !enabled(c) -> { status = "выключено"; return }
@@ -163,7 +164,7 @@ object Near {
         if (loc != null) o.put("lat", loc.latitude).put("lon", loc.longitude).put("lt", loc.time)
         val mine = Party.outbox(c).filter { it.to == fresh.key || it.to == "p:" + fresh.pid }
         if (mine.isNotEmpty()) o.put("g", JSONArray(mine.map { it.toJson() }))
-        o.put("dr", Drops.packet())
+        o.put("dr", Squad.packetFor(c, fresh))
         val bytes = Party.encrypt(Party.pairKey(c, fresh), o.toString().toByteArray(Charsets.UTF_8))
         client?.sendPayload(endpoint, Payload.fromBytes(bytes))
     }
@@ -181,7 +182,7 @@ object Near {
                 if (o.has("lat")) o.getDouble("lat") else null, if (o.has("lon")) o.getDouble("lon") else null,
                 o.optLong("lt", o.optLong("t")),
             )
-            o.optJSONObject("dr")?.let { Drops.absorb(c, mate, it) }
+            o.optJSONObject("dr")?.let { Squad.absorb(c, mate, it) }
             o.optJSONArray("g")?.let { a ->
                 val known = inbox.map { it.id }.toSet()
                 val fresh = (0 until a.length()).map { Gift.from(a.getJSONObject(it)) }

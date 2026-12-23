@@ -26,6 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -74,6 +77,8 @@ fun MapScreen(state: AppState) {
     val ctx = LocalContext.current
     var selected by remember { mutableStateOf<Entry?>(null) }
     var dropSel by remember { mutableStateOf<Drop?>(null) }
+    var chatOpen by remember { mutableStateOf(false) }
+    var pin by remember { mutableStateOf<GeoPoint?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
     var layerMenu by remember { mutableStateOf(false) }
@@ -227,7 +232,7 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs) {
+    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, Squad.meet, Squad.meets) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
@@ -237,7 +242,8 @@ fun MapScreen(state: AppState) {
                 selected = null; return false
             }
             override fun longPressHelper(p: GeoPoint?): Boolean {
-                if (p != null) state.editing = Entry(type = EntryType.POI, lat = p.latitude, lon = p.longitude)
+                // A pin and a short menu; things are added with the big buttons, not here
+                if (p != null) pin = p
                 return true
             }
         })
@@ -321,6 +327,25 @@ fun MapScreen(state: AppState) {
             m.setOnMarkerClickListener { _, _ -> selected = e; true }
             overlays += m
             if (!e.imported) allPoints += m.position
+        }
+        pin?.let { p ->
+            val m = Marker(mapView)
+            m.position = p
+            m.icon = avatarIcon(ctx, "📍", "", 0xFFC62828.toInt())
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            m.infoWindow = null
+            overlays += m
+        }
+        // "We meet here" flags, ours and the companions'
+        (listOfNotNull(Squad.meet?.let { Hero.name to it }) +
+            Squad.meets.mapNotNull { (pid, o) -> Party.mates.firstOrNull { it.pid == pid }?.let { it.label to o } }).forEach { (who, o) ->
+            val m = Marker(mapView)
+            m.position = GeoPoint(o.optDouble("lat"), o.optDouble("lon"))
+            m.icon = avatarIcon(ctx, "🚩", who.take(14), 0xFFAD1457.toInt())
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            m.infoWindow = null
+            m.setOnMarkerClickListener { _, _ -> state.message = "🚩 Встречаемся здесь: $who, ${Fmt.dateTime(o.optLong("t"))}"; true }
+            overlays += m
         }
         // Things left on the ground, ours and the companions'
         Drops.all.forEach { d ->
@@ -435,6 +460,8 @@ fun MapScreen(state: AppState) {
 
         RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart))
         dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
+        if (chatOpen) ChatDialog { chatOpen = false }
+        pin?.let { p -> PinDialog(state, p) { pin = null } }
 
         // Right side: map buttons
         Column(
@@ -591,6 +618,10 @@ fun MapScreen(state: AppState) {
                 onClick = { takePhoto() },
                 modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
             ) { Text("📷", fontSize = 20.sp) }
+            if (Party.mates.isNotEmpty()) SmallFloatingActionButton(
+                onClick = { chatOpen = true },
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 68.dp, bottom = 16.dp),
+            ) { androidx.compose.material3.Text(if (Squad.unread > 0) "💬" + Squad.unread else "💬", fontSize = if (Squad.unread > 0) 14.sp else 20.sp) }
             // Backpack in / out and the report button, big enough for a gloved thumb.
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(16.dp),
@@ -706,4 +737,51 @@ private fun avatarIcon(ctx: Context, avatar: String, name: String, color: Int): 
         c.drawText(name, cx, circle + 13 * d, label)
     }
     return BitmapDrawable(ctx.resources, bmp)
+}
+
+/** Long press on the map: what to do with this point. Closed without a choice, the pin is gone. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun PinDialog(state: AppState, p: GeoPoint, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val loc = Recorder.lastLocation ?: Locator.lastKnown(ctx)
+    val dist = loc?.let { Geo.dist(it.latitude, it.longitude, p.latitude, p.longitude) }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("📍 Точка на карте") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (dist != null) Text(
+                    if (dist < 1000) "До точки по прямой: ${dist.toInt()} м" else "До точки по прямой: ${Money.fmt(Math.round(dist / 100.0) / 10.0)} км",
+                    fontWeight = FontWeight.Medium,
+                )
+                Text("Отметить место:", fontSize = 13.sp)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(EntryType.SPRING, EntryType.SHOP, EntryType.CAMP, EntryType.DANGER, EntryType.POI).forEach { t ->
+                        androidx.compose.material3.AssistChip(
+                            onClick = { state.editing = Entry(type = t, lat = p.latitude, lon = p.longitude); onClose() },
+                            label = { Text("${t.emoji} ${t.label}") },
+                        )
+                    }
+                }
+                if (Party.mates.isNotEmpty()) {
+                    Button(onClick = {
+                        Squad.setMeet(ctx, p.latitude, p.longitude); Near.flush()
+                        state.message = "🚩 Встречаемся здесь: флажок увидит весь отряд при ближайшей связи"
+                        onClose()
+                    }) { Text("🚩 Встречаемся здесь") }
+                    if (Squad.meet != null) TextButton(onClick = { Squad.setMeet(ctx, null, null); Near.flush(); onClose() }) { Text("Убрать мой флажок встречи") }
+                }
+                OutlinedButton(onClick = {
+                    val text = "📍 %.5f, %.5f\nhttps://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=16/%.5f/%.5f".format(
+                        java.util.Locale.US, p.latitude, p.longitude, p.latitude, p.longitude, p.latitude, p.longitude)
+                    ctx.startActivity(android.content.Intent.createChooser(
+                        android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))
+                    onClose()
+                }) { Text("📨 Отправить точку друзьям") }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onClose) { Text("Закрыть") } },
+    )
 }

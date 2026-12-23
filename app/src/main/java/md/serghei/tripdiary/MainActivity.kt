@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
         Hero.load(this)
         Party.load(this)
         Drops.load(this)
+        Squad.load(this)
         Lang.load(this)
         org.osmdroid.mapsforge.MapsForgeTileSource.createInstance(application)
         Night.load(this)

@@ -1,0 +1,34 @@
+1649 | 🚩 We meet here: {}, {} | 🚩 Ne întâlnim aici: {}, {}
+1650 | 📍 Point on the map | 📍 Punct pe hartă
+1651 | Straight line to the point: {} m | Până la punct în linie dreaptă: {} m
+1652 | Straight line to the point: {} km | Până la punct în linie dreaptă: {} km
+1653 | Mark the place: | Marchează locul:
+1654 | 🚩 We meet here: the whole party will see the flag at the next contact | 🚩 Ne întâlnim aici: tot grupul va vedea steagul la următoarea conexiune
+1655 | 🚩 We meet here | 🚩 Ne întâlnim aici
+1656 | Remove my meeting flag | Șterge steagul meu de întâlnire
+1657 | 📨 Send the point to friends | 📨 Trimite punctul prietenilor
+1658 | 💬 Party chat | 💬 Chatul grupului
+1659 | 🎒 Show my layout to the whole party | 🎒 Arată setul meu întregului grup
+1660 | 🙈 Do not show documents, money and first aid | 🙈 Nu arăta documentele, banii și trusa medicală
+1661 | A companion sees only the open layout and only the list of things. It never gets to the public page. | Însoțitorul vede doar setul deschis și doar lista de lucruri. Nu ajunge pe pagina publică.
+1662 | 🎒 {} {} asks to see your layout | 🎒 {} {} cere să-ți vadă setul
+1663 | Allow | Permite
+1664 | Refuse | Refuză
+1665 | 🎒 Layout: {} | 🎒 Set: {}
+1666 | 🎒 Request sent: {} | 🎒 Cerere trimisă: {}
+1667 | 🎒 The request will go at the next contact | 🎒 Cererea pleacă la următoarea conexiune
+1668 | 🎒 Ask for the layout: {} | 🎒 Cere setul: {}
+1669 | Close mine | Închide-l pe al meu
+1682 | 🎒 {} {} opened their layout to you. More → Party. | 🎒 {} {} ți-a deschis setul său. Mai mult → Grup.
+1683 | 🚩 {} {} calls to meet: flag on the map | 🚩 {} {} cheamă la întâlnire: steag pe hartă
+1684 | 🎒 {} {} asks to see your layout. Answer in More → Party. | 🎒 {} {} cere să-ți vadă setul. Răspunde în Mai mult → Grup.
+1685 | There are no companions with a key in the party yet. Exchange invitations in More → Party. | În grup nu sunt încă însoțitori cu cheie. Schimbați invitații în Mai mult → Grup.
+1686 | No messages yet. | Încă nu sunt mesaje.
+1687 | Me | Eu
+1688 | me | mie
+1689 | a companion | unui însoțitor
+1690 | Everyone | Tuturor
+1691 | Message | Mesaj
+1692 | Goes at once if the companion is near on a direct link; otherwise at the next meeting or through the “Page for friends” (encrypted). | Pleacă imediat dacă însoțitorul e aproape, pe legătură directă; altfel la întâlnire sau prin „Pagina pentru prieteni” (criptat).
+1693 | Send | Trimite
+1694 | The layout is empty. | Setul este gol.

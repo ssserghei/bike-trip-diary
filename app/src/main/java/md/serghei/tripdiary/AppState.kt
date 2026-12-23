@@ -62,6 +62,9 @@ class AppState(context: Context) {
     suspend fun reload() {
         val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves(), db.limits()) }
         entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves; limits = l.limits
+        // What companions may be shown: the open layout, one line per thing
+        Squad.setBag(appContext, layouts().firstOrNull { it.key == bag }?.name ?: "", kind,
+            stacks().map { it to carried(pieces(it)) }.filter { it.second > 0.0001 || !it.first.cat.consumable })
         kmWorn = withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             l.items.filter { it.wearMode == WearMode.KM && it.equippedSince != null }

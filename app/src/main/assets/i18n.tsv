@@ -1552,3 +1552,37 @@ SOS! Нужна помощь.	SOS! I need help.	SOS! Am nevoie de ajutor.
 Здесь пока пусто. Перетащи сюда вещи из рюкзака.	Here it is empty so far. Drag things from the bag here.	Aici e gol deocamdată. Trage aici lucruri din rucsac.
 В эту раскладку беру, {}	For this layout I take, {}	În acest set iau, {}
 из 	of 	din 
+🚩 Встречаемся здесь: {}, {}	🚩 We meet here: {}, {}	🚩 Ne întâlnim aici: {}, {}
+📍 Точка на карте	📍 Point on the map	📍 Punct pe hartă
+До точки по прямой: {} м	Straight line to the point: {} m	Până la punct în linie dreaptă: {} m
+До точки по прямой: {} км	Straight line to the point: {} km	Până la punct în linie dreaptă: {} km
+Отметить место:	Mark the place:	Marchează locul:
+🚩 Встречаемся здесь: флажок увидит весь отряд при ближайшей связи	🚩 We meet here: the whole party will see the flag at the next contact	🚩 Ne întâlnim aici: tot grupul va vedea steagul la următoarea conexiune
+🚩 Встречаемся здесь	🚩 We meet here	🚩 Ne întâlnim aici
+Убрать мой флажок встречи	Remove my meeting flag	Șterge steagul meu de întâlnire
+📨 Отправить точку друзьям	📨 Send the point to friends	📨 Trimite punctul prietenilor
+💬 Чат отряда	💬 Party chat	💬 Chatul grupului
+🎒 Показывать мою раскладку всему отряду	🎒 Show my layout to the whole party	🎒 Arată setul meu întregului grup
+🙈 Не показывать документы, деньги и аптечку	🙈 Do not show documents, money and first aid	🙈 Nu arăta documentele, banii și trusa medicală
+Спутник видит только открытую раскладку и только список вещей. На публичную страницу она не попадает.	A companion sees only the open layout and only the list of things. It never gets to the public page.	Însoțitorul vede doar setul deschis și doar lista de lucruri. Nu ajunge pe pagina publică.
+🎒 {} {} просит показать твою раскладку	🎒 {} {} asks to see your layout	🎒 {} {} cere să-ți vadă setul
+Разрешить	Allow	Permite
+Отказать	Refuse	Refuză
+🎒 Раскладка: {}	🎒 Layout: {}	🎒 Set: {}
+🎒 Запрос отправлен: {}	🎒 Request sent: {}	🎒 Cerere trimisă: {}
+🎒 Запрос уйдёт при ближайшей связи	🎒 The request will go at the next contact	🎒 Cererea pleacă la următoarea conexiune
+🎒 Запросить раскладку: {}	🎒 Ask for the layout: {}	🎒 Cere setul: {}
+Закрыть мою	Close mine	Închide-l pe al meu
+🎒 {} {} открыл тебе свою раскладку. Ещё → Отряд.	🎒 {} {} opened their layout to you. More → Party.	🎒 {} {} ți-a deschis setul său. Mai mult → Grup.
+🚩 {} {} зовёт встретиться: флажок на карте	🚩 {} {} calls to meet: flag on the map	🚩 {} {} cheamă la întâlnire: steag pe hartă
+🎒 {} {} просит показать твою раскладку. Ответь в Ещё → Отряд.	🎒 {} {} asks to see your layout. Answer in More → Party.	🎒 {} {} cere să-ți vadă setul. Răspunde în Mai mult → Grup.
+В отряде пока нет спутников с ключом. Обменяйтесь приглашениями в Ещё → Отряд.	There are no companions with a key in the party yet. Exchange invitations in More → Party.	În grup nu sunt încă însoțitori cu cheie. Schimbați invitații în Mai mult → Grup.
+Сообщений пока нет.	No messages yet.	Încă nu sunt mesaje.
+Я	Me	Eu
+мне	me	mie
+спутнику	a companion	unui însoțitor
+Всем	Everyone	Tuturor
+Сообщение	Message	Mesaj
+Уходит сразу, если спутник рядом на прямой связи; иначе при встрече или через «Страницу для друзей» (зашифровано).	Goes at once if the companion is near on a direct link; otherwise at the next meeting or through the “Page for friends” (encrypted).	Pleacă imediat dacă însoțitorul e aproape, pe legătură directă; altfel la întâlnire sau prin „Pagina pentru prieteni” (criptat).
+Отправить	Send	Trimite
+Раскладка пустая.	The layout is empty.	Setul este gol.
