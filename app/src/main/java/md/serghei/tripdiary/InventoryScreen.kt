@@ -24,6 +24,8 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +68,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -110,6 +113,10 @@ private class DragCtl {
     /** A thing dragged out of the kit panel, and the panel itself. */
     var kit by mutableStateOf<Preset?>(null)
     var kitRect by mutableStateOf(Rect.Zero)
+    /** The second layout shown above the bag: a thing dragged out of it, the panel itself and its bag key. */
+    var other by mutableStateOf<Item?>(null)
+    var otherRect by mutableStateOf(Rect.Zero)
+    var otherBag by mutableStateOf<String?>(null)
     fun overDoll() = item != null && doll.contains(pos)
     val cells = HashMap<Long, Rect>()
     fun overItem(): Long? = item?.let { d -> cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
@@ -135,6 +142,7 @@ fun InventoryScreen(state: AppState) {
     var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
     var book by remember { mutableStateOf(false) }
     var kits by remember { mutableStateOf(false) }
+    var twin by remember { mutableStateOf(false) }
     // Layout dialogs: "new", "rename", "delete"
     var layoutEdit by remember { mutableStateOf<String?>(null) }
     var layoutName by remember { mutableStateOf("") }
@@ -179,6 +187,18 @@ fun InventoryScreen(state: AppState) {
 
     fun drop() {
         val item = drag.item ?: return
+        // Let go over the second layout: the thing now lies in both
+        val there = drag.otherBag
+        if (there != null && drag.otherRect.contains(drag.pos)) {
+            drag.item = null
+            scope.launch {
+                state.share(state.pieces(item), there)
+                Sfx.play(Sfx.Kind.ADD)
+                val where = state.allLayouts().firstOrNull { it.second.key == there }?.second?.name.orEmpty()
+                state.message = "⇄ ${item.emoji} ${item.name}: теперь и в раскладке «$where»"
+            }
+            return
+        }
         val mode = drag.over()
         val onDoll = drag.overDoll()
         val slot = drag.overSlot()
@@ -247,6 +267,7 @@ fun InventoryScreen(state: AppState) {
                     TextButton(onClick = { packing = !packing; cleaning = false }) { Text(if (packing) "📋 Сборы ✓" else "📋 Сборы") }
                     TextButton(onClick = { cleaning = !cleaning; packing = false; marked = emptySet() }) { Text(if (cleaning) "🧹 Очистка ✓" else "🧹 Очистка") }
                     TextButton(onClick = { kits = !kits }) { Text(if (kits) "🎒 Наборы ✓" else "🎒 Наборы") }
+                    TextButton(onClick = { twin = !twin }) { Text(if (twin) "⇄ Раскладки ✓" else "⇄ Раскладки") }
                     if (Care.tasks(state.kind).isNotEmpty()) TextButton(onClick = { care = true }) { Text("🔧 Уход") }
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
                 }
@@ -364,9 +385,11 @@ fun InventoryScreen(state: AppState) {
                         Modifier.padding(vertical = 12.dp),
                     )
                     OutlinedButton(onClick = { kits = true }) { Text("🎒 Готовые наборы: пешком, велосипед, мотоцикл") }
+                    if (state.allLayouts().size > 1) OutlinedButton(onClick = { twin = true }) { Text("⇄ Взять вещи из другой раскладки") }
                 }
 
                 if (kits) KitPanel(state, drag) { kits = false }
+                if (twin) TwinPanel(state, drag) { twin = false }
 
                 if (cleaning) {
                     Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
@@ -465,6 +488,14 @@ fun InventoryScreen(state: AppState) {
             OutlinedButton(onClick = { editing = Item() }, modifier = Modifier.height(56.dp)) { Text("＋") }
         }
 
+        drag.other?.let { d ->
+            val half = with(LocalDensity.current) { 32.dp.toPx() }
+            Box(
+                Modifier.offset { IntOffset((drag.pos.x - drag.origin.x - half).toInt(), (drag.pos.y - drag.origin.y - half * 1.6f).toInt()) }
+                    .size(64.dp).clip(CircleShape).background(Color(0xFF1565C0).copy(alpha = 0.85f)),
+                contentAlignment = Alignment.Center,
+            ) { Text(d.emoji, fontSize = 36.sp) }
+        }
         drag.kit?.let { d ->
             val half = with(LocalDensity.current) { 32.dp.toPx() }
             Box(
@@ -1046,6 +1077,92 @@ private suspend fun takeFromKit(state: AppState, p: Preset, qty: Double, kit: Li
  * A ready kit inside the bag screen: the user's own packing lists by groups. A thing is dragged out of the panel
  * (long press) or tapped to move it into the bag; a whole group goes in with one button. Nothing is added by itself.
  */
+/**
+ * The second layout above the open bag, for moving things between layouts. A thing dragged (or tapped) here
+ * comes into the open bag; a bag cell dragged onto this panel goes into the layout shown here.
+ * It is the same thing in both: one state, one stock.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TwinPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val choices = state.allLayouts().filter { it.second.key != state.bag }
+    var key by remember(state.bag) { mutableStateOf(choices.firstOrNull { it.first == state.kind }?.second?.key ?: choices.firstOrNull()?.second?.key) }
+    var menu by remember { mutableStateOf(false) }
+    var things by remember { mutableStateOf<List<List<Item>>>(emptyList()) }
+    LaunchedEffect(key, state.version) { things = key?.let { state.itemsOf(it) } ?: emptyList() }
+    DisposableEffect(key) {
+        drag.otherBag = key
+        onDispose { drag.otherBag = null; drag.otherRect = Rect.Zero; drag.other = null }
+    }
+    val here = remember(state.version) { state.items.map { it.id }.toSet() }
+    val stock = state.stock()
+    fun take(g: List<Item>) {
+        scope.launch {
+            state.share(g, state.bag)
+            Sfx.play(Sfx.Kind.ADD)
+        }
+    }
+    val cur = choices.firstOrNull { it.second.key == key }
+    Card(Modifier.fillMaxWidth().padding(top = 6.dp).onGloballyPositioned { drag.otherRect = it.boundsInRoot() }) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box {
+                    TextButton(onClick = { menu = true }, enabled = choices.isNotEmpty()) {
+                        Text(if (cur == null) "Нет другой раскладки" else cur.first.emoji + " " + cur.second.name + " ▾", fontWeight = FontWeight.Bold)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        choices.forEach { (k, l) ->
+                            DropdownMenuItem(text = { Text(k.emoji + " " + l.name) }, onClick = { key = l.key; menu = false })
+                        }
+                    }
+                }
+                Box(Modifier.weight(1f))
+                TextButton(onClick = onClose) { Text("Готово") }
+            }
+            if (cur == null) {
+                Text("Сначала создай вторую раскладку: «📦 … ▾» в шапке рюкзака, «＋ Новая раскладка».", fontSize = 12.sp)
+            } else {
+                Text("Сверху другая раскладка, снизу открытая. Перетащи вещь (долгий тап) отсюда вниз или из рюкзака сюда: она будет в обеих. " +
+                    "Это одна и та же вещь с общим износом и количеством.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (things.isEmpty()) Text("Здесь пока пусто. Перетащи сюда вещи из рюкзака.", fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                Column(Modifier.heightIn(max = 250.dp).verticalScroll(rememberScrollState())) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        things.forEach { g ->
+                            val head = g.first()
+                            val got = g.all { it.id in here }
+                            val qty = g.sumOf { stock[it.id] ?: 0.0 }
+                            val where = remember { mutableStateOf(Offset.Zero) }
+                            val group by rememberUpdatedState(g)
+                            Row(
+                                Modifier.onGloballyPositioned { where.value = it.positionInRoot() }
+                                    .pointerInput(head.id, got) {
+                                        if (!got) detectDragGesturesAfterLongPress(
+                                            onDragStart = { p -> drag.other = group.first(); drag.pos = where.value + p },
+                                            onDrag = { change, _ -> change.consume(); drag.pos = where.value + change.position },
+                                            onDragEnd = { if (!drag.otherRect.contains(drag.pos)) take(group); drag.other = null },
+                                            onDragCancel = { drag.other = null },
+                                        )
+                                    }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (got) Color(0x332E7D32) else MaterialTheme.colorScheme.surfaceVariant)
+                                    .clickable(enabled = !got) { take(g) }
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    .alpha(if (drag.other?.id == head.id) 0.3f else 1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text((if (got) "✓ " else "") + head.emoji + " " + head.name, fontSize = 12.sp, maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                if (qty > 1.0001 || head.cat.consumable) androidx.compose.material3.Text(" ×" + Money.fmt(Math.round(qty * 10) / 10.0), fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun KitPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {

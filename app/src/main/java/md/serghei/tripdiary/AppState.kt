@@ -235,6 +235,7 @@ class AppState(context: Context) {
                 if (left > 1.0001) {
                     val one = stack.copy(id = 0, slot = slot, equippedSince = null)
                     val id = db.saveItem(one)
+                    db.linkLike(stack.id, id)
                     db.addMove(Move(itemId = stack.id, delta = -1.0, kind = "wear", note = "взял одну из стопки"))
                     db.addMove(Move(itemId = id, delta = 1.0, kind = "wear", note = "из стопки"))
                     target = one.copy(id = id)
@@ -261,6 +262,7 @@ class AppState(context: Context) {
         val since = i.equippedSince ?: return i
         val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
         val id = db.saveItem(i.copy(id = 0, equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
+        db.linkLike(i.id, id)
         db.addMove(Move(itemId = i.id, delta = -1.0, kind = "wear", note = "снял, ношеная лежит отдельно"))
         db.addMove(Move(itemId = id, delta = 1.0, kind = "wear", note = "снял"))
         val stack = i.copy(equippedSince = null, condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0)
@@ -348,10 +350,27 @@ class AppState(context: Context) {
         return true
     }
 
-    /** Takes things out of the open bag for good, with all their pieces. Their history in past totals stays. */
+    /**
+     * Takes things out of the open bag, with all their pieces. A thing that also lies in another layout stays there;
+     * out of its last layout it is gone for good. Its history in past totals stays.
+     */
     suspend fun removeItems(list: List<Item>) {
         val ids = list.flatMap { pieces(it) }.map { it.id }.toSet()
-        withContext(Dispatchers.IO) { ids.forEach { db.archiveItem(it) } }
+        withContext(Dispatchers.IO) { ids.forEach { db.unlink(bag, it) } }
+        reload()
+    }
+
+    /** Every layout of every class, for moving things between them. */
+    fun allLayouts(): List<Pair<Catalog.Kind, Layout>> = Catalog.Kind.entries.flatMap { k -> layouts(k).map { k to it } }
+
+    /** What lies in another bag, one entry per thing. */
+    suspend fun itemsOf(key: String): List<List<Item>> = withContext(Dispatchers.IO) {
+        db.items(bag = key).groupBy { if (it.cat.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }.values.toList()
+    }
+
+    /** The same thing (all its pieces) is shown in one more layout: one record, one state, one stock. */
+    suspend fun share(pieces: List<Item>, toBag: String) {
+        withContext(Dispatchers.IO) { pieces.forEach { db.link(toBag, it.id) } }
         reload()
     }
 
@@ -381,7 +400,7 @@ class AppState(context: Context) {
 
     suspend fun saveItem(i: Item): Long { val id = withContext(Dispatchers.IO) { db.saveItem(i) }; reload(); return id }
 
-    suspend fun archiveItem(i: Item) { withContext(Dispatchers.IO) { db.archiveItem(i.id) }; reload() }
+    suspend fun archiveItem(i: Item) { withContext(Dispatchers.IO) { db.unlink(bag, i.id) }; reload() }
 
     /** Packed from home (no price) or bought on the way (price → also a spending entry). */
     suspend fun putIn(i: Item, qty: Double, price: Double?, currency: String, place: String) {

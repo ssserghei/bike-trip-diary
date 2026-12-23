@@ -1,0 +1,9 @@
+1638 | ⇄ {} {}: now also in the layout “{}” | ⇄ {} {}: acum și în setul „{}”
+1639 | ⇄ Layouts ✓ | ⇄ Seturi ✓
+1640 | ⇄ Layouts | ⇄ Seturi
+1641 | ⇄ Take things from another layout | ⇄ Ia lucruri din alt set
+1642 | No other layout | Nu există alt set
+1643 | First create a second layout: “📦 … ▾” in the bag header, “＋ New layout”. | Mai întâi creează al doilea set: „📦 … ▾” în antetul rucsacului, „＋ Set nou”.
+1644 | The other layout is above, the open one below. Drag a thing (long press) from here down, or from the bag up here: it will be in both.  | Sus e celălalt set, jos cel deschis. Trage un lucru (apăsare lungă) de aici în jos sau din rucsac aici: va fi în ambele. 
+1645 | It is one and the same thing with shared wear and quantity. | Este unul și același lucru, cu uzură și cantitate comune.
+1646 | Here it is empty so far. Drag things from the bag here. | Aici e gol deocamdată. Trage aici lucruri din rucsac.

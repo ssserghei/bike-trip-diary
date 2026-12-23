@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 8) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 9) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -71,6 +71,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         addEquipment(db)
         addFreshness(db)
         addKind(db)
+        addBags(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -84,6 +85,16 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 6) addEquipment(db)
         if (oldVersion < 7) addFreshness(db)
         if (oldVersion < 8) addKind(db)
+        if (oldVersion < 9) addBags(db)
+    }
+
+    /**
+     * v9: one thing can lie in several bags (layouts) at once. It stays one record with one state;
+     * bag_items says which bags show it. items.kind keeps the bag where the thing first appeared.
+     */
+    private fun addBags(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE bag_items(bag TEXT NOT NULL, item_id INTEGER NOT NULL, PRIMARY KEY(bag, item_id))")
+        db.execSQL("INSERT INTO bag_items(bag, item_id) SELECT kind, id FROM items")
     }
 
     /** v8: a bag per class of the hero; everything packed so far stays with the cyclist. */
@@ -137,10 +148,10 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
     // ---------- inventory ----------
 
     /** Things of the current class; [all] — of every class (totals of past trips). */
-    fun items(all: Boolean = false): List<Item> =
+    fun items(all: Boolean = false, bag: String = kind): List<Item> =
         readableDatabase.rawQuery(
-            "SELECT * FROM items WHERE archived=0" + (if (all) "" else " AND kind=?") + " ORDER BY cat, name",
-            if (all) null else arrayOf(kind),
+            "SELECT * FROM items WHERE archived=0" + (if (all) "" else " AND id IN (SELECT item_id FROM bag_items WHERE bag=?)") + " ORDER BY cat, name",
+            if (all) null else arrayOf(bag),
         ).use { c ->
             val out = ArrayList<Item>()
             fun col(n: String) = c.getColumnIndexOrThrow(n)
@@ -182,13 +193,34 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             put("fresh_mark", i.freshMark)
             if (i.freshAt != null) put("fresh_at", i.freshAt) else putNull("fresh_at")
         }
-        return if (i.id == 0L) writableDatabase.insert("items", null, v.apply { put("kind", kind) })
+        return if (i.id == 0L) writableDatabase.insert("items", null, v.apply { put("kind", kind) }).also { link(kind, it) }
         else { writableDatabase.update("items", v, "id=?", arrayOf(i.id.toString())); i.id }
     }
 
     /** Hides every thing of one bag (a deleted layout). */
     fun archiveBag(key: String) {
-        writableDatabase.update("items", ContentValues().apply { put("archived", 1) }, "kind=?", arrayOf(key))
+        val db = writableDatabase
+        db.execSQL("UPDATE items SET archived=1 WHERE id IN (SELECT item_id FROM bag_items WHERE bag=?) " +
+            "AND id NOT IN (SELECT item_id FROM bag_items WHERE bag<>?)", arrayOf(key, key))
+        db.delete("bag_items", "bag=?", arrayOf(key))
+    }
+
+    /** Shows a thing in one more bag. */
+    fun link(bag: String, id: Long) {
+        writableDatabase.execSQL("INSERT OR IGNORE INTO bag_items(bag, item_id) VALUES(?, ?)", arrayOf<Any>(bag, id))
+    }
+
+    /** A piece split off a thing lies in every bag where the thing lies. */
+    fun linkLike(from: Long, id: Long) {
+        writableDatabase.execSQL("INSERT OR IGNORE INTO bag_items(bag, item_id) SELECT bag, ? FROM bag_items WHERE item_id=?", arrayOf<Any>(id, from))
+    }
+
+    /** Takes a thing out of one bag. Out of its last bag: the thing is hidden for good. */
+    fun unlink(bag: String, id: Long) {
+        val db = writableDatabase
+        db.delete("bag_items", "bag=? AND item_id=?", arrayOf(bag, id.toString()))
+        val left = db.rawQuery("SELECT COUNT(*) FROM bag_items WHERE item_id=?", arrayOf(id.toString())).use { it.moveToFirst(); it.getInt(0) }
+        if (left == 0) archiveItem(id)
     }
 
     fun archiveItem(id: Long) {
