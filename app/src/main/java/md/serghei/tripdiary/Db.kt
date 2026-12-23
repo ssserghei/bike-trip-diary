@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 9) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 10) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -72,6 +72,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         addFreshness(db)
         addKind(db)
         addBags(db)
+        addBagQty(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -86,6 +87,12 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 7) addFreshness(db)
         if (oldVersion < 8) addKind(db)
         if (oldVersion < 9) addBags(db)
+        if (oldVersion < 10) addBagQty(db)
+    }
+
+    /** v10: how many of a shared thing go into this bag (socks ×6 at home, one pair for a day hike). NULL = all there is. */
+    private fun addBagQty(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE bag_items ADD COLUMN qty REAL")
     }
 
     /**
@@ -212,7 +219,35 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
 
     /** A piece split off a thing lies in every bag where the thing lies. */
     fun linkLike(from: Long, id: Long) {
-        writableDatabase.execSQL("INSERT OR IGNORE INTO bag_items(bag, item_id) SELECT bag, ? FROM bag_items WHERE item_id=?", arrayOf<Any>(id, from))
+        writableDatabase.execSQL("INSERT OR IGNORE INTO bag_items(bag, item_id, qty) SELECT bag, ?, qty FROM bag_items WHERE item_id=?", arrayOf<Any>(id, from))
+    }
+
+    /** Own amounts of things in a bag: item id → how many are taken. Things without a line are taken whole. */
+    fun limits(bag: String = kind): Map<Long, Double> =
+        readableDatabase.rawQuery("SELECT item_id, qty FROM bag_items WHERE bag=? AND qty IS NOT NULL", arrayOf(bag)).use { c ->
+            val out = HashMap<Long, Double>()
+            while (c.moveToNext()) out[c.getLong(0)] = c.getDouble(1)
+            out
+        }
+
+    fun setLimit(bag: String, ids: Collection<Long>, qty: Double?) {
+        val v = ContentValues().apply { if (qty == null) putNull("qty") else put("qty", qty) }
+        ids.forEach { writableDatabase.update("bag_items", v, "bag=? AND item_id=?", arrayOf(bag, it.toString())) }
+    }
+
+    /** Something came into the open bag or left it: its own amount there follows. */
+    private fun adjustLimit(itemId: Long, delta: Double) {
+        val db = writableDatabase
+        val row = db.rawQuery("SELECT name, unit, cat FROM items WHERE id=?", arrayOf(itemId.toString())).use { c ->
+            if (c.moveToFirst()) Triple(c.getString(0), c.getString(1), c.getString(2)) else null
+        } ?: return
+        if (ItemCat.of(row.third).consumable) {
+            db.execSQL("UPDATE bag_items SET qty = MAX(0, qty + ?) WHERE bag=? AND qty IS NOT NULL AND item_id=?", arrayOf<Any>(delta, kind, itemId))
+        } else {
+            // All pieces of one thing carry the same amount
+            db.execSQL("UPDATE bag_items SET qty = MAX(0, qty + ?) WHERE bag=? AND qty IS NOT NULL AND item_id IN " +
+                "(SELECT id FROM items WHERE name=? AND unit=? AND cat=?)", arrayOf<Any>(delta, kind, row.first, row.second, row.third))
+        }
     }
 
     /** Takes a thing out of one bag. Out of its last bag: the thing is hidden for good. */
@@ -234,6 +269,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             put("note", m.note)
             if (m.entryId != null) put("entry_id", m.entryId)
         }
+        if (m.delta != 0.0 && m.kind != "wear") adjustLimit(m.itemId, m.delta)
         return writableDatabase.insert("moves", null, v)
     }
 

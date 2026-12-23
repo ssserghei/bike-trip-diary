@@ -296,11 +296,12 @@ fun InventoryScreen(state: AppState) {
                     .verticalScroll(listScroll).padding(horizontal = 10.dp),
             ) {
                 // Character sheet
-                val grams = inBag.sumOf { weightOf(it, stock[it.id] ?: if (it.cat.consumable) 0.0 else 1.0) ?: 0.0 }
+                // Amounts are those of the open layout: a shared thing may be taken only in part
+                val grams = state.stacks().sumOf { weightOf(it, state.carried(state.pieces(it))) ?: 0.0 }
                 val kcal = state.items.filter { it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER }
-                    .sumOf { (it.kcalPer ?: 0.0) * (stock[it.id] ?: 0.0) }
+                    .sumOf { (it.kcalPer ?: 0.0) * state.carried(listOf(it)) }
                 val water = state.items.filter { it.cat == ItemCat.WATER }
-                    .sumOf { weightOf(it.copy(weightG = null), stock[it.id] ?: 0.0) ?: 0.0 }
+                    .sumOf { weightOf(it.copy(weightG = null), state.carried(listOf(it))) ?: 0.0 }
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     Column(Modifier.padding(12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -411,7 +412,7 @@ fun InventoryScreen(state: AppState) {
                 if (packing) {
                     val things = state.stacks()
                     val done = things.filter { Packing.key(it) in packed }
-                    fun grams(l: List<Item>) = l.sumOf { r -> state.pieces(r).sumOf { weightOf(it, stock[it.id] ?: 0.0) ?: 0.0 } }
+                    fun grams(l: List<Item>) = l.sumOf { r -> weightOf(r, state.carried(state.pieces(r))) ?: 0.0 }
                     Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                         Column(Modifier.padding(10.dp)) {
                             Text("📋 Сборы: уложено ${done.size} из ${things.size} · ${String.format("%.1f", grams(done) / 1000)} из ${String.format("%.1f", grams(things) / 1000)} кг",
@@ -424,8 +425,8 @@ fun InventoryScreen(state: AppState) {
                                 TextButton(onClick = {
                                     val rows = things.sortedBy { it.cat.ordinal }.map { r ->
                                         val ps = state.pieces(r)
-                                        val q = ps.sumOf { stock[it.id] ?: 0.0 }
-                                        Packing.Row(r.cat.label, r.name, q, r.unit, r.weightG, ps.sumOf { weightOf(it, stock[it.id] ?: 0.0) ?: 0.0 }.takeIf { it > 0 },
+                                        val q = state.carried(ps)
+                                        Packing.Row(r.cat.label, r.name, q, r.unit, r.weightG, weightOf(r, q)?.takeIf { it > 0 },
                                             if (r.cat.consumable && r.freshLife == null) null else state.condition(r), Packing.key(r) in packed)
                                     }
                                     val name = Packing.export(ctxPack, rows)
@@ -449,7 +450,11 @@ fun InventoryScreen(state: AppState) {
                         // One cell per thing: pieces of a stack (worn, washed, fresh) are seen in its card
                         list.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.unit}|${it.name.lowercase()}" }.values.forEach { g ->
                             val item = state.best(g)
-                            val qty = g.sumOf { stock[it.id] ?: 0.0 }
+                            // What is worn is on the hero, not in the bag: socks ×6 with one pair on are ×5 here.
+                            // The packing list and the clean-up still show everything.
+                            val listing = packing || cleaning
+                            if (!listing && g.any { it.equipped } && state.loose(g) < 0.0001) return@forEach
+                            val qty = if (listing) state.carried(g) else state.loose(g)
                             val ok = Packing.key(item) in packed
                             Box(Modifier.alpha(if (packing && !ok) 0.45f else 1f)) {
                                 Slot(item, qty, state.condition(item), state.ceiling(item),
@@ -774,6 +779,26 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 }
                 TextButton(onClick = onEdit) { Text("Изменить") }
             }
+            // A thing shared by several layouts: how many of it this layout takes
+            val group = state.pieces(item)
+            val total = state.stock().let { st -> group.sumOf { st[it.id] ?: 0.0 } }
+            val lim = state.limitOf(group)
+            if (total > 1.0001 || lim != null) {
+                var take by remember(item.id) { mutableStateOf(lim?.let { Money.fmt(it) } ?: "") }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = take, singleLine = true, modifier = Modifier.weight(1f),
+                        onValueChange = { v ->
+                            take = v.filter { it.isDigit() || it == '.' || it == ',' }
+                            scope.launch { state.setLimit(group, take.replace(',', '.').toDoubleOrNull()) }
+                        },
+                        label = { Text("В эту раскладку беру, ${item.unit}") },
+                        placeholder = { Text("всё") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    )
+                    Text("из " + qtyText(total, item.unit), fontSize = 13.sp)
+                }
+            }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -960,7 +985,28 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                     singleLine = true, modifier = Modifier.width(140.dp))
                 Text("Единица:", fontSize = 13.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    units.forEach { u -> FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u) }) }
+                    units.forEach { u ->
+                        FilterChip(selected = unit == u, onClick = {
+                            // Calories are per one unit: 4.5 kcal per gram is not 4.5 kcal per pack
+                            val k = kcal.replace(',', '.').toDoubleOrNull()
+                            val w = weight.replace(',', '.').toDoubleOrNull()
+                            val small = setOf("г", "мл"); val big = setOf("кг", "л")
+                            if (k != null && u != unit) {
+                                val piece = unit !in small && unit !in big
+                                val next = when {
+                                    unit in small && u in small || unit in big && u in big || piece && u !in small && u !in big -> k
+                                    unit in small && u in big -> k * 1000
+                                    unit in big && u in small -> k / 1000
+                                    unit in small -> w?.let { k * it }
+                                    unit in big -> w?.let { k * it / 1000 }
+                                    u in small -> w?.takeIf { it > 0 }?.let { k / it }
+                                    else -> w?.takeIf { it > 0 }?.let { k / it * 1000 }
+                                }
+                                kcal = next?.let { Money.fmt(Math.round(it * 100) / 100.0) } ?: ""
+                            }
+                            unit = u
+                        }, label = { Text(u) })
+                    }
                 }
                 if (cat == ItemCat.FOOD || cat == ItemCat.WATER) {
                     OutlinedTextField(value = kcal, onValueChange = { v -> kcal = v.filter { it.isDigit() || it == '.' || it == ',' } },

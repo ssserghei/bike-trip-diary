@@ -229,7 +229,7 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
     val stock = state.stock()
     var snack by remember { mutableStateOf(false) }
     if (snack) SnackDialog(state, onDone = { snack = false; onClose() }, onCancel = { snack = false })
-    val list = state.stacks().filter {
+    val list = state.looseStacks().filter {
         when (mode) {
             BagMode.ADD -> true
             BagMode.TAKE -> it.cat.consumable && (stock[it.id] ?: 0.0) > 0.0001

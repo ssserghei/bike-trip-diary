@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private class Loaded(val entries: List<Entry>, val tracks: List<Track>, val items: List<Item>, val moves: List<Move>)
+private class Loaded(val entries: List<Entry>, val tracks: List<Track>, val items: List<Item>, val moves: List<Move>, val limits: Map<Long, Double>)
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
@@ -60,8 +60,8 @@ class AppState(context: Context) {
         private set
 
     suspend fun reload() {
-        val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves()) }
-        entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves
+        val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves(), db.limits()) }
+        entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves; limits = l.limits
         kmWorn = withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             l.items.filter { it.wearMode == WearMode.KM && it.equippedSince != null }
@@ -183,6 +183,30 @@ class AppState(context: Context) {
         return list.filter { !it.equipped && (st[it.id] ?: 0.0) > 0.0001 }.maxWithOrNull(compareBy({ condition(it) }, { st[it.id] ?: 0.0 }))
             ?: list.first()
     }
+
+    /** Own amounts of shared things in the open layout: item id → how many are taken. */
+    var limits by mutableStateOf<Map<Long, Double>>(emptyMap())
+        private set
+
+    fun limitOf(g: List<Item>): Double? = g.firstNotNullOfOrNull { limits[it.id] }
+
+    /** How many of a thing (all its pieces) the open layout carries: its own amount, or all there is. */
+    fun carried(g: List<Item>): Double {
+        val st = stock()
+        val total = g.sumOf { st[it.id] ?: 0.0 }
+        return limitOf(g)?.let { minOf(it, total) } ?: total
+    }
+
+    /** What of it lies in the bag itself: without the pieces worn now. */
+    fun loose(g: List<Item>): Double = (carried(g) - g.count { it.equipped }).coerceAtLeast(0.0)
+
+    suspend fun setLimit(g: List<Item>, qty: Double?) {
+        withContext(Dispatchers.IO) { db.setLimit(bag, g.map { it.id }, qty) }
+        reload()
+    }
+
+    /** Things that can be eaten, thrown away or handed over: what is worn now is not in the bag. */
+    fun looseStacks(): List<Item> = stacks().filter { !it.equipped }
 
     /** The bag as the player sees it: one cell per thing, however many pieces it has. */
     fun stacks(): List<Item> = items.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }
