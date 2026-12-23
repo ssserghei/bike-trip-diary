@@ -268,18 +268,35 @@ class AppState(context: Context) {
         return stack
     }
 
-    /** The hero's class: hiker, cyclist or motorcyclist. Each has its own bag and equipment. */
-    var kind by mutableStateOf(
-        (Catalog.Kind.entries.firstOrNull { it.name == prefs.getString("class", null) } ?: Catalog.Kind.CYCLIST).also { Db.kind = it.name }
-    )
+    /** A named set of things of one class: «Лёгкий», «ПВД», «Автономный». [key] is the bag key in the database. */
+    class Layout(val key: String, val name: String)
+
+    /** The hero's class: hiker, cyclist or motorcyclist. Each has its own bags and equipment. */
+    var kind by mutableStateOf(Catalog.Kind.entries.firstOrNull { it.name == prefs.getString("class", null) } ?: Catalog.Kind.CYCLIST)
         private set
 
+    /** The layout that is open now. */
+    var bag by mutableStateOf((prefs.getString("bag_${kind.name}", null) ?: kind.name).also { Db.kind = it })
+        private set
+
+    /** Layouts of a class; the first one always exists and holds what the class had before layouts appeared. */
+    fun layouts(k: Catalog.Kind = kind): List<Layout> {
+        val saved = prefs.getString("layouts_${k.name}", null)?.lines()?.mapNotNull { l ->
+            l.split('\t', limit = 2).takeIf { it.size == 2 && it[0].isNotBlank() }?.let { Layout(it[0], it[1]) }
+        }.orEmpty()
+        return saved.ifEmpty { listOf(Layout(k.name, "Основная")) }
+    }
+
+    private fun saveLayouts(k: Catalog.Kind, list: List<Layout>) {
+        prefs.edit().putString("layouts_${k.name}", list.joinToString("\n") { "${it.key}\t${it.name.replace('\t', ' ').replace('\n', ' ')}" }).apply()
+    }
+
     /**
-     * Another class: the bag and what is worn stay as they are and wait for the way back.
-     * Worn things stop wearing out while their class is away.
+     * Opens another bag: another class or another layout of the same class. The bag that is left stays as it is
+     * and waits; things worn there stop wearing out and are put on again on the way back.
      */
-    suspend fun switchKind(k: Catalog.Kind) {
-        if (k == kind) return
+    suspend fun openBag(k: Catalog.Kind, key: String) {
+        if (k == kind && key == bag) return
         withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             val worn = items.filter { it.equipped }
@@ -288,12 +305,53 @@ class AppState(context: Context) {
                 val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
                 db.saveItem(i.copy(equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
             }
-            prefs.edit().putString("worn_${kind.name}", worn.joinToString(",") { it.id.toString() }).putString("class", k.name).apply()
-            Db.kind = k.name
-            val back = prefs.getString("worn_${k.name}", "").orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet()
+            prefs.edit().putString("worn_$bag", worn.joinToString(",") { it.id.toString() })
+                .putString("class", k.name).putString("bag_${k.name}", key).apply()
+            Db.kind = key
+            val back = prefs.getString("worn_$key", "").orEmpty().split(",").mapNotNull { it.toLongOrNull() }.toSet()
             db.items().filter { it.id in back && it.slot != null }.forEach { db.saveItem(it.copy(equippedSince = now)) }
         }
-        kind = k
+        kind = k; bag = key
+        reload()
+    }
+
+    /** Another class, with the layout that was open there last. */
+    suspend fun switchKind(k: Catalog.Kind) {
+        val key = prefs.getString("bag_${k.name}", null)?.takeIf { want -> layouts(k).any { it.key == want } } ?: layouts(k).first().key
+        openBag(k, key)
+    }
+
+    /** A new empty layout of the current class; it is opened at once. */
+    suspend fun addLayout(name: String) {
+        val l = Layout("${kind.name}#${System.currentTimeMillis()}", name.trim().ifBlank { "Раскладка" })
+        saveLayouts(kind, layouts() + l)
+        openBag(kind, l.key)
+    }
+
+    fun renameLayout(key: String, name: String) {
+        if (name.isBlank()) return
+        saveLayouts(kind, layouts().map { if (it.key == key) Layout(key, name.trim()) else it })
+        version++
+    }
+
+    /** Deletes the open layout with its things. The last layout of a class cannot be deleted, only emptied. */
+    suspend fun deleteLayout(): Boolean {
+        val all = layouts()
+        if (all.size < 2) return false
+        val gone = bag
+        val next = all.first { it.key != gone }
+        openBag(kind, next.key)
+        withContext(Dispatchers.IO) { db.archiveBag(gone) }
+        saveLayouts(kind, all.filter { it.key != gone })
+        prefs.edit().remove("worn_$gone").apply()
+        reload()
+        return true
+    }
+
+    /** Takes things out of the open bag for good, with all their pieces. Their history in past totals stays. */
+    suspend fun removeItems(list: List<Item>) {
+        val ids = list.flatMap { pieces(it) }.map { it.id }.toSet()
+        withContext(Dispatchers.IO) { ids.forEach { db.archiveItem(it) } }
         reload()
     }
 

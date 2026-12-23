@@ -133,6 +133,13 @@ fun InventoryScreen(state: AppState) {
     var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
     var book by remember { mutableStateOf(false) }
     var kits by remember { mutableStateOf(false) }
+    // Layout dialogs: "new", "rename", "delete"
+    var layoutEdit by remember { mutableStateOf<String?>(null) }
+    var layoutName by remember { mutableStateOf("") }
+    // Clean-up mode: a tap marks a thing to be taken out of the bag
+    var cleaning by remember { mutableStateOf(false) }
+    var marked by remember(state.bag) { mutableStateOf(setOf<Long>()) }
+    var confirmAll by remember { mutableStateOf(false) }
     var care by remember { mutableStateOf(false) }
     var careDue by remember { mutableStateOf<List<Care.Due>>(emptyList()) }
     // Packing mode: a tap ticks a thing as already in the bags
@@ -228,7 +235,8 @@ fun InventoryScreen(state: AppState) {
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { packing = !packing }) { Text(if (packing) "📋 Сборы ✓" else "📋 Сборы") }
+                    TextButton(onClick = { packing = !packing; cleaning = false }) { Text(if (packing) "📋 Сборы ✓" else "📋 Сборы") }
+                    TextButton(onClick = { cleaning = !cleaning; packing = false; marked = emptySet() }) { Text(if (cleaning) "🧹 Очистка ✓" else "🧹 Очистка") }
                     TextButton(onClick = { kits = !kits }) { Text(if (kits) "🎒 Наборы ✓" else "🎒 Наборы") }
                     if (Care.tasks(state.kind).isNotEmpty()) TextButton(onClick = { care = true }) { Text("🔧 Уход") }
                     TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
@@ -288,6 +296,31 @@ fun InventoryScreen(state: AppState) {
                                     }
                                 }
                             }
+                            // Layouts of this class: several bags for different trips
+                            Box {
+                                var menu by remember { mutableStateOf(false) }
+                                val all = remember(state.version, state.kind) { state.layouts() }
+                                val cur = all.firstOrNull { it.key == state.bag } ?: all.first()
+                                TextButton(onClick = { menu = true }) { Text("📦 ${cur.name} ▾", fontSize = 13.sp, maxLines = 1) }
+                                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                    all.forEach { l ->
+                                        androidx.compose.material3.DropdownMenuItem(
+                                            text = { Text((if (l.key == state.bag) "✓ " else "") + "📦 ${l.name}") },
+                                            onClick = {
+                                                menu = false
+                                                if (l.key != state.bag) scope.launch {
+                                                    state.openBag(state.kind, l.key); Sfx.play(Sfx.Kind.EQUIP)
+                                                    state.message = "📦 ${l.name}" + ": открыл раскладку. Прежняя сохранена"
+                                                }
+                                            },
+                                        )
+                                    }
+                                    HorizontalDivider()
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("＋ Новая раскладка") }, onClick = { menu = false; layoutName = ""; layoutEdit = "new" })
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("✏️ Переименовать эту") }, onClick = { menu = false; layoutName = cur.name; layoutEdit = "rename" })
+                                    if (all.size > 1) androidx.compose.material3.DropdownMenuItem(text = { Text("🗑 Удалить эту раскладку") }, onClick = { menu = false; layoutEdit = "delete" })
+                                }
+                            }
                         }
                         bars?.let { HeroBars(it) }
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
@@ -325,6 +358,23 @@ fun InventoryScreen(state: AppState) {
                 }
 
                 if (kits) KitPanel(state, drag) { kits = false }
+
+                if (cleaning) {
+                    Card(Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                        Column(Modifier.padding(10.dp)) {
+                            Text("🧹 Очистка: отмечено ${marked.size}", fontWeight = FontWeight.Medium)
+                            Text("Нажимай на вещи, которые убрать из этой раскладки. Другие раскладки и история поездок не меняются.", fontSize = 12.sp)
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                TextButton(enabled = marked.isNotEmpty(), onClick = {
+                                    val list = state.items.filter { it.id in marked }
+                                    scope.launch { state.removeItems(list); Sfx.play(Sfx.Kind.LOSE); state.message = "🧹 Убрал вещей: ${list.size}"; marked = emptySet() }
+                                }) { Text("Убрать отмеченные") }
+                                TextButton(enabled = state.items.isNotEmpty(), onClick = { confirmAll = true }) { Text("Убрать всё", color = MaterialTheme.colorScheme.error) }
+                                TextButton(onClick = { cleaning = false; marked = emptySet() }) { Text("Готово") }
+                            }
+                        }
+                    }
+                }
 
                 if (packing) {
                     val things = state.stacks()
@@ -373,13 +423,15 @@ fun InventoryScreen(state: AppState) {
                                 Slot(item, qty, state.condition(item), state.ceiling(item),
                                     full[item.id]?.let { f -> (qty / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item),
                                     dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) {
-                                    if (!packing) open = item
+                                    if (cleaning) marked = if (item.id in marked) marked - item.id else marked + item.id
+                                    else if (!packing) open = item
                                     else {
                                         packed = if (ok) packed - Packing.key(item) else packed + Packing.key(item)
                                         Packing.save(ctxPack, state.kind, packed)
                                     }
                                 }
                                 if (packing && ok) androidx.compose.material3.Text("✅", fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd))
+                                if (cleaning && item.id in marked) androidx.compose.material3.Text("❌", fontSize = 13.sp, modifier = Modifier.align(Alignment.TopEnd))
                             }
                         }
                     }
@@ -444,6 +496,49 @@ fun InventoryScreen(state: AppState) {
     action?.let { (item, mode) -> AmountDialog(state, item, mode) { action = null } }
     crafting?.let { (r, main, add) -> CraftDialog(state, r, main, add) { crafting = null } }
     if (book) RecipeBook { book = false }
+    if (confirmAll) AlertDialog(
+        onDismissRequest = { confirmAll = false },
+        title = { Text("Убрать всё из раскладки?") },
+        text = { Text("Все вещи этой раскладки исчезнут из рюкзака, вместе с надетыми. Вернуть их можно будет только заново из набора или вручную.") },
+        confirmButton = { TextButton(onClick = {
+            confirmAll = false
+            val list = state.items
+            scope.launch { state.removeItems(list); Sfx.play(Sfx.Kind.LOSE); state.message = "🧹 Рюкзак пуст"; marked = emptySet(); cleaning = false }
+        }) { Text("Убрать всё", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = { confirmAll = false }) { Text("Отмена") } },
+    )
+    when (layoutEdit) {
+        "new", "rename" -> AlertDialog(
+            onDismissRequest = { layoutEdit = null },
+            title = { Text(if (layoutEdit == "new") "Новая раскладка" else "Название раскладки") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(value = layoutName, onValueChange = { layoutName = it.take(24) }, label = { Text("Название") }, singleLine = true)
+                    if (layoutEdit == "new") {
+                        Text("Новая раскладка пустая: наполни её из «🎒 Наборы» или вручную. Нынешняя останется как есть.", fontSize = 12.sp)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            listOf("Лёгкий", "ПВД", "Автономный", "Зимний").forEach { n ->
+                                AssistChip(onClick = { layoutName = n }, label = { Text(n, fontSize = 12.sp) })
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(enabled = layoutName.isNotBlank(), onClick = {
+                val mode = layoutEdit; layoutEdit = null
+                if (mode == "new") scope.launch { state.addLayout(layoutName); kits = true } else state.renameLayout(state.bag, layoutName)
+            }) { Text("Сохранить") } },
+            dismissButton = { TextButton(onClick = { layoutEdit = null }) { Text("Отмена") } },
+        )
+        "delete" -> AlertDialog(
+            onDismissRequest = { layoutEdit = null },
+            title = { Text("Удалить эту раскладку?") },
+            text = { Text("Раскладка и все её вещи исчезнут. Остальные раскладки не меняются.") },
+            confirmButton = { TextButton(onClick = { layoutEdit = null; scope.launch { state.deleteLayout(); Sfx.play(Sfx.Kind.LOSE) } }) {
+                Text("Удалить", color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { layoutEdit = null }) { Text("Отмена") } },
+        )
+    }
     if (care) CareDialog(state) { care = false; scope.launch { careDue = Care.state(ctxPack, state).filter { it.over } } }
     editing?.let { i -> ItemEditor(state, i) { editing = null } }
 }

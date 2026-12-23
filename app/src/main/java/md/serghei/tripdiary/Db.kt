@@ -10,7 +10,10 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
 
     companion object {
         @Volatile private var instance: Db? = null
-        /** The hero's class now (Catalog.Kind name): each class has its own bag. */
+        /**
+         * The bag that is open now. A class has one or more layouts (light hike, long autonomous trip…), each a bag
+         * of its own: the first is named after the class ("HIKER"), the others "HIKER#<id>".
+         */
         @Volatile var kind: String = "CYCLIST"
         /** One shared helper for the app and the recording service. */
         fun get(context: Context): Db = instance ?: synchronized(this) {
@@ -181,6 +184,11 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         }
         return if (i.id == 0L) writableDatabase.insert("items", null, v.apply { put("kind", kind) })
         else { writableDatabase.update("items", v, "id=?", arrayOf(i.id.toString())); i.id }
+    }
+
+    /** Hides every thing of one bag (a deleted layout). */
+    fun archiveBag(key: String) {
+        writableDatabase.update("items", ContentValues().apply { put("archived", 1) }, "kind=?", arrayOf(key))
     }
 
     fun archiveItem(id: Long) {

@@ -1,0 +1,25 @@
+1585 | Main | De bază
+1586 | Layout | Set
+1587 | 🧹 Clean-up ✓ | 🧹 Curățare ✓
+1588 | 🧹 Clean-up | 🧹 Curățare
+1589 | : layout opened. The previous one is kept | : set deschis. Cel anterior e păstrat
+1590 | ＋ New layout | ＋ Set nou
+1591 | ✏️ Rename this one | ✏️ Redenumește-l
+1592 | 🗑 Delete this layout | 🗑 Șterge acest set
+1593 | 🧹 Clean-up: {} marked | 🧹 Curățare: {} marcate
+1594 | Tap the things to take out of this layout. Other layouts and the trip history do not change. | Atinge lucrurile de scos din acest set. Celelalte seturi și istoricul călătoriilor nu se schimbă.
+1595 | 🧹 Things removed: {} | 🧹 Lucruri scoase: {}
+1596 | Remove marked | Scoate cele marcate
+1597 | Remove all | Scoate tot
+1598 | Remove everything from the layout? | Scoți tot din set?
+1599 | All things of this layout will leave the backpack, the worn ones too. They can only be added again from a kit or by hand. | Toate lucrurile din acest set dispar din rucsac, inclusiv cele purtate. Le poți adăuga din nou doar dintr-un set gata sau manual.
+1600 | 🧹 The backpack is empty | 🧹 Rucsacul e gol
+1601 | New layout | Set nou
+1602 | Layout name | Numele setului
+1603 | A new layout is empty: fill it from “🎒 Kits” or by hand. The current one stays as it is. | Setul nou e gol: umple-l din „🎒 Seturi” sau manual. Cel actual rămâne cum e.
+1604 | Light | Ușor
+1605 | Day hike | Drumeție de o zi
+1606 | Autonomous | Autonom
+1607 | Winter | De iarnă
+1608 | Delete this layout? | Ștergi acest set?
+1609 | The layout and all its things will disappear. Other layouts do not change. | Setul și toate lucrurile lui dispar. Celelalte seturi nu se schimbă.
