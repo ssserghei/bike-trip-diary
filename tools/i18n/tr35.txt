@@ -1,0 +1,4 @@
+1756 | 📍 Send them my coordinates | 📍 Trimite-i coordonatele mele
+1757 | 📍 Place hidden | 📍 Loc ascuns
+1758 | 📍 Place visible | 📍 Loc vizibil
+1759 | Without the tick the chat and handing things over work, but the companion does not get your place directly. They will still see a thing you left on the ground, the meeting flag and your “Page for friends” if it is on: it is open to everyone. | Fără bifă chatul și predarea lucrurilor funcționează, dar însoțitorul nu primește direct locul tău. Va vedea totuși un lucru lăsat de tine pe jos, steagul de întâlnire și „Pagina pentru prieteni”, dacă e pornită: ea e deschisă tuturor.

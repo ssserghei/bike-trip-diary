@@ -83,6 +83,15 @@ object Squad {
     var unread by mutableStateOf(0)
         private set
     private var myBag: JSONObject? = null
+    /** Companions who do not get my position over the direct link. */
+    var noLoc by mutableStateOf<Set<String>>(emptySet())
+        private set
+    @Synchronized fun setLoc(ctx: Context, pid: String, share: Boolean) {
+        if (pid.isBlank()) return
+        noLoc = if (share) noLoc - pid else noLoc + pid
+        prefs(ctx).edit().putStringSet("no_loc", noLoc).apply()
+    }
+
     /** Things I sent through the chat: message id → "" (waits), "x" (I cancelled) or the id of who took it. */
     var offers by mutableStateOf<Map<String, String>>(emptyMap())
         private set
@@ -145,6 +154,7 @@ object Squad {
             (0 until a.length()).map { Msg.from(a.getJSONObject(it)) }
         }.getOrDefault(emptyList())
         unread = p.getInt("unread", 0)
+        noLoc = strs(ctx, "no_loc")
         offers = strMap(p, "offers"); ended = strMap(p, "ended"); claims = strs(ctx, "claims")
         meet = p.getString("meet", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         meets = runCatching {
