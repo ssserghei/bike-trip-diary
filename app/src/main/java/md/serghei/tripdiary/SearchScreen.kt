@@ -178,7 +178,7 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
             items(shown) { f -> FoundRow(f, SearchText.near(lat, lon, f.lat, f.lon)) { open(f) } }
             if (asking && shown.isEmpty() && busy == null && (ready || online != null)) item {
                 Text(
-                    if (online != null) "В интернете ничего не нашлось" else if (packs) "В скачанных картах ничего не нашлось" else "Без файла поиска ищу только в интернете",
+                    if (online != null && mem.kind != null) "В интернете ничего не нашлось ближе 30 км" else if (online != null) "В интернете ничего не нашлось" else if (packs) "В скачанных картах ничего не нашлось" else "Без файла поиска ищу только в интернете",
                     fontSize = 15.sp, modifier = Modifier.padding(16.dp),
                 )
             }
