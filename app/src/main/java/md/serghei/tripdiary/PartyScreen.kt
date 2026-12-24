@@ -107,21 +107,16 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
     ) { Near.restart(ctx) }
 
     Text("Отряд", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-    var title by remember { mutableStateOf(Party.title) }
-    OutlinedTextField(value = title, onValueChange = { title = it.take(40); Party.setTitle(ctx, title) }, label = { Text("Название отряда") },
-        singleLine = true, modifier = Modifier.fillMaxWidth())
+    SquadSettings()
+    var privacy by remember { mutableStateOf(false) }
+    if (privacy) PrivacyStep { privacy = false }
     Party.joiners.forEach { j ->
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(8.dp)) {
                 Text("👥 ${j.avatar} ${j.label} принял твоё приглашение и просится в отряд", fontWeight = FontWeight.Medium)
-                var loc by remember { mutableStateOf(true) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    androidx.compose.material3.Checkbox(checked = loc, onCheckedChange = { loc = it })
-                    Text("📍 Передавать ему мои координаты", fontSize = 13.sp)
-                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        Squad.setLoc(ctx, j.pid, loc)
+                        if (!Squad.shareLoc) privacy = true
                         Party.answer(ctx, j, true)?.let { state.message = it }
                         Sfx.play(Sfx.Kind.JOIN)
                         Party.mates.firstOrNull { it.secret == j.secret }?.let { Near.welcome(it) }
@@ -176,14 +171,6 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
             Text("💬 Чат отряда")
             if (Squad.unread > 0) androidx.compose.material3.Text("  ●" + Squad.unread, color = MaterialTheme.colorScheme.error)
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🎒 Показывать мою раскладку всему отряду", modifier = Modifier.weight(1f))
-            Switch(checked = Squad.shareAll, onCheckedChange = { Squad.setShareAll(ctx, it); Near.flush() })
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🙈 Не показывать документы, деньги и аптечку", modifier = Modifier.weight(1f))
-            Switch(checked = Squad.hide, onCheckedChange = { Squad.setHide(ctx, it); Near.flush() })
-        }
         Text("Спутник видит только открытую раскладку и только список вещей. На публичную страницу она не попадает.", fontSize = 12.sp)
     }
     if (chat) ChatDialog(state) { chat = false }
@@ -222,8 +209,9 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
                     m.error != null -> m.error
                     else -> "ещё не видно"
                 }
+                val badge = locBadge(m.pid)
                 val key = if (m.secret.isBlank()) "🔓 нет ключа: попроси новое приглашение" else "🔐 ключ есть"
-                Text(listOf(m.repo, where, key).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp)
+                Text(listOf(badge, m.repo, where, key).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp)
             }
             TextButton(onClick = { Party.remove(ctx, m) }) { Text("Убрать") }
         }
@@ -233,7 +221,7 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
         Switch(checked = Hero.sound, onCheckedChange = { Hero.setSound(ctx, it); if (it) Sfx.play(Sfx.Kind.ADD) })
     }
 
-    if (after) {
+    if (after && !privacy) {
         AlertDialog(
             onDismissRequest = { after = false },
             title = { Text("Остался один шаг") },
@@ -250,7 +238,6 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
     }
     if (adding) {
         var text by remember { mutableStateOf("") }
-        var shareLoc by remember { mutableStateOf(true) }
         val parsed = Party.parse(text)
         AlertDialog(
             onDismissRequest = { adding = false },
@@ -260,19 +247,15 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
                     Text("Вставь приглашение, которое прислал спутник, целиком. Чтобы заработала офлайн-связь и шифрование, " +
                         "обменяться приглашениями должны оба: ты ему и он тебе.", fontSize = 13.sp)
                     OutlinedTextField(value = text, onValueChange = { text = it }, label = { Text("Приглашение") }, minLines = 3)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        androidx.compose.material3.Checkbox(checked = shareLoc, onCheckedChange = { shareLoc = it })
-                        Text("📍 Передавать ему мои координаты", fontSize = 13.sp)
-                    }
-                    Text("Без галочки чат и передача вещей работают, а твоё место спутник напрямую не получает. Он всё равно увидит вещь, которую ты оставил на земле, флажок встречи и твою «Страницу для друзей», если она включена: она открыта всем.", fontSize = 12.sp)
                     if (text.isNotBlank()) Text(if (parsed != null) "${parsed.avatar} ${parsed.label}" + (if (parsed.secret.isNotBlank()) " · 🔐 с ключом" else " · без ключа") else "Не понимаю этот текст", fontSize = 13.sp)
                 }
             },
             confirmButton = {
                 TextButton(enabled = parsed != null, onClick = {
-                    parsed?.let { Squad.setLoc(ctx, it.pid, shareLoc); state.message = Party.add(ctx, it); Sfx.play(Sfx.Kind.JOIN); Near.restart(ctx) }
+                    parsed?.let { state.message = Party.add(ctx, it); Sfx.play(Sfx.Kind.JOIN); Near.restart(ctx) }
                     adding = false
                     after = true
+                    privacy = true
                 }) { Text("Принять в отряд") }
             },
             dismissButton = { TextButton(onClick = { adding = false }) { Text("Отмена") } },

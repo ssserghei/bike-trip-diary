@@ -184,7 +184,9 @@ object Near {
         val fresh = mateByPid(mate.pid) ?: return
         val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 600_000 } ?: Locator.lastKnown(c)
         val o = JSONObject().put("v", 1).put("t", System.currentTimeMillis()).put("n", Hero.name).put("a", Hero.avatar)
-        if (loc != null && fresh.pid !in Squad.noLoc) o.put("lat", loc.latitude).put("lon", loc.longitude).put("lt", loc.time)
+        val st = Squad.locState(c, fresh.pid, loc?.latitude, loc?.longitude)
+        if (loc != null && st == "on") o.put("lat", loc.latitude).put("lon", loc.longitude).put("lt", loc.time)
+        o.put("loc", st)
         val mine = Party.outbox(c).filter { it.to == fresh.key || it.to == "p:" + fresh.pid }
         if (mine.isNotEmpty()) o.put("g", JSONArray(mine.map { it.toJson() }))
         o.put("dr", Squad.packetFor(c, fresh))
@@ -217,6 +219,7 @@ object Near {
                 if (o.has("lat")) o.getDouble("lat") else null, if (o.has("lon")) o.getDouble("lon") else null,
                 o.optLong("lt", o.optLong("t")),
             )
+            Squad.heardLoc(mate.pid, o.optString("loc"))
             o.optJSONObject("dr")?.let { Squad.absorb(c, mate, it) }
             o.optJSONArray("g")?.let { a ->
                 val known = inbox.map { it.id }.toSet()

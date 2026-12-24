@@ -1,0 +1,20 @@
+1760 | ⚙ Party settings ▲ | ⚙ Setările grupului ▲
+1761 | ⚙ Party settings ▼ | ⚙ Setările grupului ▼
+1762 | 🔒 Privacy first | 🔒 Mai întâi confidențialitatea
+1763 | Share with the party where you are? Without your “yes” the coordinates go to nobody. The chat and handing things over work in any case. | Transmiți grupului unde te afli? Fără „da”-ul tău coordonatele nu pleacă la nimeni. Chatul și predarea lucrurilor funcționează oricum.
+1764 | A home zone is already set: inside it your place is never shared. | Zona de acasă este deja setată: în interiorul ei locul nu se transmite niciodată.
+1765 | I am at home now: move the home zone here | Sunt acasă acum: mută zona de acasă aici
+1766 | I am at home now: hide this place | Sunt acasă acum: ascunde acest loc
+1767 | I don't know where you are: the home zone can be set later in the party settings. | Nu știu unde ești: zona de acasă se poate seta mai târziu în setările grupului.
+1768 | For how many kilometres around home not to share coordinates: | Pe câți kilometri în jurul casei să nu transmit coordonatele:
+1769 | You can change it at any time: party chat → “⚙ Party settings”. | Poți schimba oricând: chatul grupului → „⚙ Setările grupului”.
+1770 | Yes, share | Da, transmite
+1771 | No, do not share | Nu, nu transmite
+1772 | 📍 Share my coordinates with the party | 📍 Transmite grupului coordonatele mele
+1773 | 🚩 Show my things on the ground and my meeting flag | 🚩 Arată lucrurile mele de pe jos și steagul de întâlnire
+1774 | 🏠 No home zone set | 🏠 Zona de acasă nu este setată
+1775 | 🏠 Home zone: {} km around home. Inside it your place, things on the ground and the flag are not shared. | 🏠 Zona de acasă: {} km în jurul casei. În interiorul ei locul, lucrurile de pe jos și steagul nu se transmit.
+1776 | Home is here | Casa e aici
+1777 | SOS always sends exact coordinates, even from the home zone: you write that message yourself and only to your own contacts. | SOS trimite întotdeauna coordonatele exacte, chiar și din zona de acasă: mesajul îl scrii tu și doar contactelor tale.
+1778 | 🫣 Secretive | 🫣 Ascuns
+1779 | 📍 place hidden | 📍 loc ascuns

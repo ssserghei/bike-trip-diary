@@ -1649,3 +1649,23 @@ SOS! Нужна помощь.	SOS! I need help.	SOS! Am nevoie de ajutor.
 📍 Место скрыто	📍 Place hidden	📍 Loc ascuns
 📍 Место видно	📍 Place visible	📍 Loc vizibil
 Без галочки чат и передача вещей работают, а твоё место спутник напрямую не получает. Он всё равно увидит вещь, которую ты оставил на земле, флажок встречи и твою «Страницу для друзей», если она включена: она открыта всем.	Without the tick the chat and handing things over work, but the companion does not get your place directly. They will still see a thing you left on the ground, the meeting flag and your “Page for friends” if it is on: it is open to everyone.	Fără bifă chatul și predarea lucrurilor funcționează, dar însoțitorul nu primește direct locul tău. Va vedea totuși un lucru lăsat de tine pe jos, steagul de întâlnire și „Pagina pentru prieteni”, dacă e pornită: ea e deschisă tuturor.
+⚙ Настройки отряда ▲	⚙ Party settings ▲	⚙ Setările grupului ▲
+⚙ Настройки отряда ▼	⚙ Party settings ▼	⚙ Setările grupului ▼
+🔒 Сначала приватность	🔒 Privacy first	🔒 Mai întâi confidențialitatea
+Передавать отряду, где ты находишься? Без твоего «да» координаты никому не уходят. Чат и передача вещей работают в любом случае.	Share with the party where you are? Without your “yes” the coordinates go to nobody. The chat and handing things over work in any case.	Transmiți grupului unde te afli? Fără „da”-ul tău coordonatele nu pleacă la nimeni. Chatul și predarea lucrurilor funcționează oricum.
+Домашняя зона уже задана: внутри неё место не передаётся никогда.	A home zone is already set: inside it your place is never shared.	Zona de acasă este deja setată: în interiorul ei locul nu se transmite niciodată.
+Я сейчас дома: перенести домашнюю зону сюда	I am at home now: move the home zone here	Sunt acasă acum: mută zona de acasă aici
+Я сейчас дома: скрывать это место	I am at home now: hide this place	Sunt acasă acum: ascunde acest loc
+Не знаю, где ты: домашнюю зону можно задать позже в настройках отряда.	I don't know where you are: the home zone can be set later in the party settings.	Nu știu unde ești: zona de acasă se poate seta mai târziu în setările grupului.
+На сколько километров вокруг дома не передавать координаты:	For how many kilometres around home not to share coordinates:	Pe câți kilometri în jurul casei să nu transmit coordonatele:
+Изменить можно в любой момент: чат отряда → «⚙ Настройки отряда».	You can change it at any time: party chat → “⚙ Party settings”.	Poți schimba oricând: chatul grupului → „⚙ Setările grupului”.
+Да, передавать	Yes, share	Da, transmite
+Нет, не передавать	No, do not share	Nu, nu transmite
+📍 Передавать отряду мои координаты	📍 Share my coordinates with the party	📍 Transmite grupului coordonatele mele
+🚩 Показывать мои вещи на земле и флажок встречи	🚩 Show my things on the ground and my meeting flag	🚩 Arată lucrurile mele de pe jos și steagul de întâlnire
+🏠 Домашняя зона не задана	🏠 No home zone set	🏠 Zona de acasă nu este setată
+🏠 Домашняя зона: {} км вокруг дома. Внутри неё место, вещи на земле и флажок не передаются.	🏠 Home zone: {} km around home. Inside it your place, things on the ground and the flag are not shared.	🏠 Zona de acasă: {} km în jurul casei. În interiorul ei locul, lucrurile de pe jos și steagul nu se transmit.
+Дом здесь	Home is here	Casa e aici
+SOS всегда отправляет точные координаты, даже из домашней зоны: это сообщение ты пишешь сам и только своим контактам.	SOS always sends exact coordinates, even from the home zone: you write that message yourself and only to your own contacts.	SOS trimite întotdeauna coordonatele exacte, chiar și din zona de acasă: mesajul îl scrii tu și doar contactelor tale.
+🫣 Скрытный	🫣 Secretive	🫣 Ascuns
+📍 место скрыто	📍 place hidden	📍 loc ascuns

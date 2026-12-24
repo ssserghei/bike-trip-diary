@@ -83,6 +83,26 @@ object Squad {
     var unread by mutableStateOf(0)
         private set
     private var myBag: JSONObject? = null
+    /** My position goes to the party only after an explicit yes. */
+    var shareLoc by mutableStateOf(false)
+        private set
+    /** Things I left on the ground and my meeting flag are shown to the party. */
+    var shareMarks by mutableStateOf(true)
+        private set
+    @Synchronized fun setShareLoc(ctx: Context, on: Boolean) { shareLoc = on; prefs(ctx).edit().putBoolean("share_loc", on).apply() }
+    @Synchronized fun setShareMarks(ctx: Context, on: Boolean) { shareMarks = on; prefs(ctx).edit().putBoolean("share_marks", on).apply() }
+    /** What companions say about their own position: id → "on", "off" (does not share) or "zone" (hidden just now). */
+    var locOf by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /** May this companion get my position now? "on", "off" (I do not share with them) or "zone" (I am in my home zone). */
+    fun locState(ctx: Context, pid: String, lat: Double?, lon: Double?): String = when {
+        !shareLoc || pid in noLoc -> "off"
+        lat != null && lon != null && Publisher.inHome(ctx, lat, lon) -> "zone"
+        else -> "on"
+    }
+    @Synchronized fun heardLoc(pid: String, st: String) { if (st.isNotEmpty() && locOf[pid] != st) locOf = locOf + (pid to st) }
+
     /** Companions who do not get my position over the direct link. */
     var noLoc by mutableStateOf<Set<String>>(emptySet())
         private set
@@ -155,6 +175,9 @@ object Squad {
         }.getOrDefault(emptyList())
         unread = p.getInt("unread", 0)
         noLoc = strs(ctx, "no_loc")
+        // Those who were in a party before this choice appeared keep sharing; a new member is asked first
+        shareLoc = if (p.contains("share_loc")) p.getBoolean("share_loc", false) else Party.mates.isNotEmpty()
+        shareMarks = p.getBoolean("share_marks", true)
         offers = strMap(p, "offers"); ended = strMap(p, "ended"); claims = strs(ctx, "claims")
         meet = p.getString("meet", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         meets = runCatching {
@@ -225,18 +248,29 @@ object Squad {
     @Synchronized fun packetFor(ctx: Context, mate: Mate): JSONObject {
         val p = Drops.packet()
         val pid = mate.pid
+        // Places I marked: not for the party when switched off, and never from inside the home zone
+        val src = p.optJSONArray("d") ?: JSONArray()
+        val shown = JSONArray()
+        if (shareMarks) for (k in 0 until src.length()) {
+            val d = src.getJSONObject(k)
+            if (!Publisher.inHome(ctx, d.optDouble("lat"), d.optDouble("lon"))) shown.put(d)
+        }
+        p.put("d", shown)
         if (shareAll || pid in allowed) shownBag()?.let { p.put("bag", it) }
         if (pid in asked && pid !in bags) p.put("ask", true)
         val me = Party.myPid(ctx)
         val old = System.currentTimeMillis() - WEEK
         val mine = chat.filter { it.from == me && it.time > old && (it.to.isEmpty() || it.to == pid) }.takeLast(60)
         p.put("m", JSONArray(mine.map { it.toJson() })).put("v", 2)
+        val at = Recorder.lastLocation
+        p.put("loc", locState(ctx, pid, at?.latitude, at?.longitude))
         // My word about the things I sent, and what I ask from this companion
         val live = chat.filter { it.from == me && it.gift != null && it.time > old }.map { it.id }.toSet()
         p.put("o", JSONObject(offers.filterKeys { it in live } as Map<*, *>))
         val theirs = chat.filter { it.from == pid && it.gift != null }.map { it.id }.toSet()
         p.put("oc", JSONArray(claims.filter { it in theirs }))
-        meet?.takeIf { System.currentTimeMillis() - it.optLong("t") < 3L * 24 * 3600 * 1000 }?.let { p.put("meet", it) }
+        meet?.takeIf { shareMarks && System.currentTimeMillis() - it.optLong("t") < 3L * 24 * 3600 * 1000 &&
+            !Publisher.inHome(ctx, it.optDouble("lat"), it.optDouble("lon")) }?.let { p.put("meet", it) }
         return p
     }
 
@@ -280,6 +314,7 @@ object Squad {
             }
         }
         if (answer) Near.flush()
+        heardLoc(pid, p.optString("loc"))
         if (Drops.absorb(ctx, mate, p) && p.optInt("v") >= 2) {
             val bag = p.optJSONObject("bag")
             if (bag != null) {
@@ -335,6 +370,7 @@ fun ChatDialog(state: AppState, onClose: () -> Unit) {
     var picking by remember { mutableStateOf(false) }
     val stock = state.stock()
     fun push() { Near.flush(); scope.launch { if (Publisher.settings(ctx).enabled) withContext(Dispatchers.IO) { runCatching { Publisher.publish(ctx.applicationContext) } } } }
+    var settings by remember { mutableStateOf(false) }
     val scroll = rememberScrollState()
     LaunchedEffect(Squad.chat.size) { Squad.read(ctx); scroll.scrollTo(Int.MAX_VALUE) }
     AlertDialog(
@@ -342,16 +378,18 @@ fun ChatDialog(state: AppState, onClose: () -> Unit) {
         title = { if (Party.title.isBlank()) Text("💬 Чат отряда") else androidx.compose.material3.Text("💬 " + Party.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = { settings = !settings }) { Text(if (settings) "⚙ Настройки отряда ▲" else "⚙ Настройки отряда ▼") }
+                if (settings) Column(Modifier.height(330.dp).verticalScroll(rememberScrollState())) { SquadSettings() }
                 if (mates.isEmpty()) Text("В отряде пока нет спутников с ключом. Обменяйтесь приглашениями в Ещё → Отряд.", fontSize = 13.sp)
                 mates.filter { it.pid !in Party.confirmed }.forEach { m ->
                     Text("⚠️ ${m.label} ещё не принял тебя в отряд: сообщения до него не дойдут. Окажитесь рядом с открытым приложением или отправь ему своё приглашение.",
                         fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
                 }
-                Column(Modifier.fillMaxWidth().height(300.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!settings) Column(Modifier.fillMaxWidth().height(300.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (Squad.chat.isEmpty()) Text("Сообщений пока нет.", fontSize = 13.sp)
                     Squad.chat.forEach { m ->
                         val own = m.from == me
-                        val who = if (own) "Я" else Party.mates.firstOrNull { it.pid == m.from }?.let { it.avatar + " " + it.label } ?: m.fromName
+                        val who = if (own) "Я" else Party.mates.firstOrNull { it.pid == m.from }?.let { (if (Squad.locOf[it.pid] == "off") "🫣 " else "") + it.avatar + " " + it.label } ?: m.fromName
                         val whom = if (m.to.isEmpty()) "" else " 🔒 → " + (if (m.to == me) "мне" else Party.mates.firstOrNull { it.pid == m.to }?.label ?: "спутнику")
                         Column(
                             Modifier.fillMaxWidth().padding(start = if (own) 28.dp else 0.dp, end = if (own) 0.dp else 28.dp)
@@ -475,4 +513,89 @@ fun MateBagDialog(mate: Mate, bag: JSONObject, onClose: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Закрыть") } },
     )
+}
+
+/** Privacy comes first: asked when one joins a party or lets somebody in. Nothing is shared before an explicit yes. */
+@Composable
+fun PrivacyStep(onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val priv = remember { Publisher.privacy(ctx) }
+    val loc = Recorder.lastLocation ?: Locator.lastKnown(ctx)
+    var atHome by remember { mutableStateOf(false) }
+    var km by remember { mutableStateOf(1.0) }
+    fun done(share: Boolean) {
+        if (atHome && loc != null) Publisher.savePrivacy(ctx, Publisher.Privacy(loc.latitude, loc.longitude, (km * 1000).toInt(), priv.onlyNearTrack))
+        Squad.setShareLoc(ctx, share)
+        Near.flush()
+        onClose()
+    }
+    AlertDialog(
+        onDismissRequest = { done(false) },
+        title = { Text("🔒 Сначала приватность") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Передавать отряду, где ты находишься? Без твоего «да» координаты никому не уходят. Чат и передача вещей работают в любом случае.", fontSize = 14.sp)
+                if (priv.lat != null) Text("Домашняя зона уже задана: внутри неё место не передаётся никогда.", fontSize = 13.sp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Checkbox(checked = atHome, onCheckedChange = { atHome = it }, enabled = loc != null)
+                    Text(if (priv.lat != null) "Я сейчас дома: перенести домашнюю зону сюда" else "Я сейчас дома: скрывать это место", fontSize = 14.sp)
+                }
+                if (loc == null) Text("Не знаю, где ты: домашнюю зону можно задать позже в настройках отряда.", fontSize = 12.sp)
+                if (atHome) {
+                    Text("На сколько километров вокруг дома не передавать координаты:", fontSize = 13.sp)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        listOf(0.5, 1.0, 2.0, 5.0, 10.0).forEach { r ->
+                            FilterChip(selected = km == r, onClick = { km = r }, label = { androidx.compose.material3.Text(Money.fmt(r) + " " + Lang.tr("км")) })
+                        }
+                    }
+                }
+                Text("Изменить можно в любой момент: чат отряда → «⚙ Настройки отряда».", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = { Button(onClick = { done(true) }) { Text("Да, передавать") } },
+        dismissButton = { TextButton(onClick = { done(false) }) { Text("Нет, не передавать") } },
+    )
+}
+
+/** The party is its chat: name and what I share with it. */
+@Composable
+fun SquadSettings() {
+    val ctx = LocalContext.current
+    var title by remember { mutableStateOf(Party.title) }
+    var priv by remember { mutableStateOf(Publisher.privacy(ctx)) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedTextField(value = title, onValueChange = { title = it.take(40); Party.setTitle(ctx, title) }, label = { Text("Название отряда") },
+            singleLine = true, modifier = Modifier.fillMaxWidth())
+        @Composable fun line(label: String, on: Boolean, set: (Boolean) -> Unit) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                androidx.compose.material3.Switch(checked = on, onCheckedChange = { set(it); Near.flush() })
+            }
+        }
+        line("📍 Передавать отряду мои координаты", Squad.shareLoc) { Squad.setShareLoc(ctx, it) }
+        line("🚩 Показывать мои вещи на земле и флажок встречи", Squad.shareMarks) { Squad.setShareMarks(ctx, it) }
+        line("🎒 Показывать мою раскладку всему отряду", Squad.shareAll) { Squad.setShareAll(ctx, it) }
+        line("🙈 Не показывать документы, деньги и аптечку", Squad.hide) { Squad.setHide(ctx, it) }
+        Text(if (priv.lat == null) "🏠 Домашняя зона не задана" else "🏠 Домашняя зона: ${Money.fmt(priv.radiusM / 1000.0)} км вокруг дома. Внутри неё место, вещи на земле и флажок не передаются.", fontSize = 13.sp)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            listOf(500, 1000, 2000, 5000, 10000).forEach { r ->
+                FilterChip(selected = priv.radiusM == r, onClick = {
+                    priv = Publisher.Privacy(priv.lat, priv.lon, r, priv.onlyNearTrack); Publisher.savePrivacy(ctx, priv)
+                }, label = { androidx.compose.material3.Text(Money.fmt(r / 1000.0) + " " + Lang.tr("км")) })
+            }
+            TextButton(onClick = {
+                val l = Recorder.lastLocation ?: Locator.lastKnown(ctx)
+                if (l != null) { priv = Publisher.Privacy(l.latitude, l.longitude, priv.radiusM, priv.onlyNearTrack); Publisher.savePrivacy(ctx, priv) }
+            }) { Text("Дом здесь") }
+        }
+        Text("SOS всегда отправляет точные координаты, даже из домашней зоны: это сообщение ты пишешь сам и только своим контактам.", fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** How a companion's place is seen: hidden for good, hidden just now, or nothing to say. */
+fun locBadge(pid: String): String = when (Squad.locOf[pid]) {
+    "off" -> "🫣 Скрытный"
+    "zone" -> "📍 место скрыто"
+    else -> ""
 }

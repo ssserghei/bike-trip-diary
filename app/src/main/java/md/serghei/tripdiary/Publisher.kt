@@ -53,6 +53,9 @@ object Publisher {
         }.apply()
     }
 
+    /** Is this place inside the home zone? The zone is one for everything: the page, the party, things on the ground. */
+    fun inHome(ctx: Context, lat: Double, lon: Double) = privacy(ctx).hides(lat, lon)
+
     private fun Privacy.hides(lat: Double, lon: Double) =
         this.lat != null && this.lon != null && Geo.dist(this.lat, this.lon, lat, lon) < radiusM
 
