@@ -64,13 +64,28 @@ fun portions(unit: String) = when (unit) {
     else -> listOf(1.0, 2.0, 3.0, 5.0)
 }
 
-/** Asks "how much" (and for a purchase, the price), then does the action. */
+/** One line for the message at the top: what was eaten, drunk or used, and what is left. */
+fun tookText(i: Item, out: Double, left: Double): String {
+    val a = qtyText(out, i.unit)
+    val tail = if (left <= 0.0001) "больше нет" else "осталось ${qtyText(left, i.unit)}"
+    return when (i.cat) {
+        ItemCat.FOOD -> "${i.emoji} ${i.name}: съел $a, $tail"
+        ItemCat.WATER -> "${i.emoji} ${i.name}: выпил $a, $tail"
+        else -> "${i.emoji} ${i.name}: потратил $a, $tail"
+    }
+}
+
+/** Asks "how much" (and for a purchase, the price), then does the action. [preset] is an amount already chosen elsewhere. */
 @Composable
-fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit) {
+fun AmountDialog(state: AppState, item: Item, mode: BagMode, preset: Double? = null, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val inBag = state.stock()[item.id] ?: 0.0
-    var amount by remember { mutableStateOf(Money.fmt(portions(item.unit)[if (item.unit == "г" || item.unit == "мл") 1 else 0])) }
+    val inBag = state.inBag(item)
+    var amount by remember {
+        val usual = portions(item.unit)[if (item.unit == "г" || item.unit == "мл") 1 else 0]
+        // Nothing can leave the bag in a bigger amount than it holds
+        mutableStateOf(Money.fmt(Math.round((preset ?: if (mode == BagMode.ADD) usual else minOf(usual, inBag)) * 100) / 100.0))
+    }
     var price by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf(state.lastCurrency) }
     var place by remember { mutableStateOf("") }
@@ -79,7 +94,8 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
     // Where an added thing comes from: 0 bought, 1 from home, 2 found / picked / treated
     var source by remember { mutableStateOf(1) }
     var eatNow by remember { mutableStateOf(false) }
-    val q = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+    val typed = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
+    val q = typed?.let { if (mode == BagMode.ADD) it else minOf(it, inBag) }?.takeIf { it > 0.0001 }
     val title = when (mode) {
         BagMode.ADD -> "🛒 Пополнить: ${item.name}"
         BagMode.TAKE -> "😋 ${takeVerb(item.cat)}: ${item.name}"
@@ -94,8 +110,9 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("В рюкзаке сейчас: ${Money.fmt(Math.round(inBag * 100) / 100.0)} ${item.unit}", fontSize = 13.sp)
+                if (mode == BagMode.LOSE && item.cat.consumable) Text("Выбросишь всё до конца, и вещь уйдёт из раскладки.", fontSize = 12.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    portions(item.unit).forEach { p ->
+                    portions(item.unit).filter { mode == BagMode.ADD || it <= inBag + 0.0001 }.forEach { p ->
                         AssistChip(onClick = { amount = Money.fmt(p) }, label = { Text("${Money.fmt(p)} ${item.unit}") })
                     }
                     if (mode != BagMode.ADD && inBag > 0) {
@@ -107,6 +124,10 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                     label = { Text("Сколько, ${item.unit}") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
+                if (mode != BagMode.ADD && typed != null && typed > inBag + 0.0001) {
+                    Text("В рюкзаке только ${Money.fmt(Math.round(inBag * 100) / 100.0)} ${item.unit}: возьму всё, что есть.", fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.error)
+                }
                 if (mode == BagMode.TAKE && item.kcalPer != null && q != null) {
                     Text("≈ ${(item.kcalPer * q).toInt()} ккал — запишу в дневник", fontSize = 13.sp)
                 }
@@ -164,25 +185,25 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, onClose: () -> Unit
                         BagMode.ADD -> {
                             val p = if (source == 0) price.replace(',', '.').toDoubleOrNull() else null
                             val from = when (source) { 0 -> place.trim(); 2 -> Forage.PLACE; else -> "" }
-                            state.putIn(item, n, p, currency, from)
+                            val u = state.putIn(item, n, p, currency, from)
                             val how = when (source) { 0 -> "Купил"; 2 -> "Нашёл"; else -> "Положил" }
                             if (eatNow && item.cat.consumable) {
-                                state.take(item, n)
-                                state.message = "😋 $how и ${takeVerb(item.cat).lowercase()} сразу: ${item.name} $nice"
+                                u += state.take(item, n)
+                                state.say("😋 $how и ${takeVerb(item.cat).lowercase()} сразу: ${item.name} $nice", u)
                                 Sfx.play(Sfx.Kind.EAT)
                             } else {
-                                state.message = "🎒 $how: ${item.name} +$nice"
+                                state.say("🎒 $how: ${item.name} +$nice", u)
                                 Sfx.play(Sfx.Kind.ADD)
                             }
                         }
                         BagMode.TAKE -> {
-                            state.take(item, n)
-                            state.message = "😋 ${takeVerb(item.cat)}: ${item.name} −$nice"
+                            val u = state.take(item, n)
+                            state.say(tookText(item, n, inBag - n), u)
                             Sfx.play(Sfx.Kind.EAT)
                         }
                         BagMode.LOSE -> {
-                            state.lose(item, n, why.trim().ifBlank { "выбросил" })
-                            state.message = "🗑 ${item.name} −$nice"
+                            val u = state.lose(item, n, why.trim().ifBlank { "выбросил" })
+                            state.say("🗑 Выбросил: ${item.emoji} ${item.name} $nice", u)
                             Sfx.play(Sfx.Kind.LOSE)
                         }
                         BagMode.GIVE -> {

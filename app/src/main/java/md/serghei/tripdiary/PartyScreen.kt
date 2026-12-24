@@ -164,16 +164,14 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
         }) { Text("📨 Позвать в отряд") }
         OutlinedButton(onClick = { adding = true }) { Text("＋ Добавить спутника") }
     }
-    var chat by remember { mutableStateOf(false) }
     var seeBag by remember { mutableStateOf<Mate?>(null) }
     if (Party.mates.isNotEmpty()) {
-        OutlinedButton(onClick = { chat = true }) {
+        OutlinedButton(onClick = { state.chatOpen = true }) {
             Text("💬 Чат отряда")
             if (Squad.unread > 0) androidx.compose.material3.Text("  ●" + Squad.unread, color = MaterialTheme.colorScheme.error)
         }
         Text("Спутник видит только открытую раскладку и только список вещей. На публичную страницу она не попадает.", fontSize = 12.sp)
     }
-    if (chat) ChatDialog(state) { chat = false }
     seeBag?.let { m -> Squad.bags[m.pid]?.let { MateBagDialog(m, it) { seeBag = null } } }
     Party.mates.forEach { m ->
         if (m.pid in Squad.requests) {

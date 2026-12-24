@@ -42,9 +42,12 @@ import org.json.JSONObject
 class Msg(val id: String, val from: String, val fromName: String, val to: String, val text: String, val time: Long,
           /** A thing sent with the message, in the form of [Gift]; whoever taps «Забрать» first gets it. */
           val gift: JSONObject? = null) {
+    /** A line of the party's own story (somebody joined, the party was renamed): kept on this phone only. */
+    val system: Boolean get() = from == SYS
     fun toJson(): JSONObject = JSONObject().put("id", id).put("from", from).put("fromName", fromName).put("to", to).put("text", text).put("time", time)
         .also { if (gift != null) it.put("gift", gift) }
     companion object {
+        const val SYS = "sys"
         fun from(o: JSONObject) = Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), o.optString("text"), o.optLong("time"),
             o.optJSONObject("gift"))
     }
@@ -83,6 +86,37 @@ object Squad {
     var unread by mutableStateOf(0)
         private set
     private var myBag: JSONObject? = null
+    /** How far each companion has read me: their id → the time of my newest message their phone holds. */
+    var acks by mutableStateOf<Map<String, Long>>(emptyMap())
+        private set
+
+    /**
+     * Did my message arrive? 2: every companion it was for has it, 1: some of them, 0: nobody yet.
+     * Null when nobody it was for can tell (their app is older and does not report it).
+     */
+    fun delivery(m: Msg): Int? {
+        val to = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) }.map { it.pid }.filter { it in acks }
+        if (to.isEmpty()) return null
+        val got = to.count { (acks[it] ?: 0L) >= m.time }
+        return when (got) { to.size -> 2; 0 -> 0; else -> 1 }
+    }
+
+    /** A line of the party's own story, shown in the chat between the messages. It never leaves this phone. */
+    @Synchronized fun note(ctx: Context, text: String) {
+        val now = System.currentTimeMillis()
+        if (chat.lastOrNull()?.let { it.system && it.text == text && now - it.time < 60_000 } == true) return
+        chat = (chat + Msg("$now-${(Math.random() * 1e6).toInt()}", Msg.SYS, "", "", text.take(300), now)).takeLast(400)
+        save(ctx)
+    }
+
+    /** The party gets a new name: every companion's phone takes it at the next contact; the later change wins. */
+    fun rename(ctx: Context, title: String) {
+        val t = title.trim().take(40)
+        if (t == Party.title) return
+        Party.rename(ctx, t, System.currentTimeMillis(), Hero.name)
+        if (t.isNotEmpty()) note(ctx, "✏️ Отряд теперь называется «$t»")
+        Near.flush()
+    }
     /** My position goes to the party only after an explicit yes. */
     var shareLoc by mutableStateOf(false)
         private set
@@ -174,6 +208,10 @@ object Squad {
             (0 until a.length()).map { Msg.from(a.getJSONObject(it)) }
         }.getOrDefault(emptyList())
         unread = p.getInt("unread", 0)
+        acks = runCatching {
+            val o = JSONObject(p.getString("acks", "{}")!!)
+            o.keys().asSequence().associateWith { o.optLong(it) }
+        }.getOrDefault(emptyMap())
         noLoc = strs(ctx, "no_loc")
         // Those who were in a party before this choice appeared keep sharing; a new member is asked first
         shareLoc = if (p.contains("share_loc")) p.getBoolean("share_loc", false) else Party.mates.isNotEmpty()
@@ -191,6 +229,7 @@ object Squad {
             .putStringSet("allowed", allowed).putStringSet("asked", asked).putStringSet("requests", requests).putStringSet("declined", declined)
             .putString("bags", JSONObject(bags as Map<*, *>).toString())
             .putString("chat", JSONArray(chat.map { it.toJson() }).toString()).putInt("unread", unread)
+            .putString("acks", JSONObject(acks as Map<*, *>).toString())
             .putString("offers", JSONObject(offers as Map<*, *>).toString()).putString("ended", JSONObject(ended as Map<*, *>).toString()).putStringSet("claims", claims)
             .putString("meet", meet?.toString()).putString("meets", JSONObject(meets as Map<*, *>).toString()).apply()
     }
@@ -262,6 +301,10 @@ object Squad {
         val old = System.currentTimeMillis() - WEEK
         val mine = chat.filter { it.from == me && it.time > old && (it.to.isEmpty() || it.to == pid) }.takeLast(60)
         p.put("m", JSONArray(mine.map { it.toJson() })).put("v", 2)
+        // How far I have read this companion, so that their phone can mark what has arrived
+        p.put("a", chat.filter { it.from == pid }.maxOfOrNull { it.time } ?: 0L)
+        // The party's name is one for all: the later change wins
+        p.put("g", Party.title).put("gt", Party.titleAt).put("gb", Party.titleBy)
         val at = Recorder.lastLocation
         p.put("loc", locState(ctx, pid, at?.latitude, at?.longitude))
         // My word about the things I sent, and what I ask from this companion
@@ -282,13 +325,34 @@ object Squad {
         val known = chat.map { it.id }.toSet()
         val fresh = (p.optJSONArray("m")?.let { a -> (0 until a.length()).map { Msg.from(a.getJSONObject(it)) } } ?: emptyList())
             .filter { it.from == pid && it.id !in known && (it.to.isEmpty() || it.to == me) }
+        // Things sent through the chat. Their claims for mine: the first one I see gets the thing
+        var answer = false
         if (fresh.isNotEmpty()) {
             chat = (chat + fresh).sortedBy { it.time }.takeLast(400)
             unread += fresh.size
-            fresh.takeLast(2).forEach { Drops.tell("💬 ${mate.avatar} ${mate.label}: " + it.text.take(120)) }
+            fresh.takeLast(2).forEach { m ->
+                val what = m.text.take(120).ifBlank { m.gift?.let { "🎁 " + it.optString("emoji") + " " + it.optString("name") } ?: "" }
+                Drops.tell("💬 ${mate.avatar} ${mate.label}: $what")
+            }
+            // Tell at once that it has arrived
+            answer = true
         }
-        // Things sent through the chat. Their claims for mine: the first one I see gets the thing
-        var answer = false
+        if (p.has("a")) {
+            val a = p.optLong("a")
+            if (pid !in acks || a > (acks[pid] ?: 0L)) acks = acks + (pid to maxOf(a, acks[pid] ?: 0L))
+        }
+        if (p.has("gt")) {
+            val g = p.optString("g").trim().take(40)
+            val gt = p.optLong("gt")
+            val mine = Party.title
+            // Names given before they were shared carry no time: then the phone with the smaller id decides, so all agree
+            val newer = gt > Party.titleAt || (gt == Party.titleAt && (mine.isBlank() || pid < me))
+            if (g.isNotBlank() && g != mine && newer) {
+                val by = p.optString("gb").take(24)
+                Party.rename(ctx, g, gt, by)
+                note(ctx, if (by.isBlank() || gt == 0L) "✏️ Отряд теперь называется «$g»" else "✏️ $by: отряд теперь называется «$g»")
+            }
+        }
         p.optJSONArray("oc")?.let { a ->
             for (k in 0 until a.length()) {
                 val id = a.optString(k)
@@ -354,136 +418,6 @@ object Squad {
         Party.confirm(ctx, mate.pid)
         runCatching { absorb(ctx, mate, JSONObject(String(plain, Charsets.UTF_8))) }
     }
-}
-
-/** The party chat: messages for everybody and private ones, in one list. */
-@Composable
-fun ChatDialog(state: AppState, onClose: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val me = Party.myPid(ctx)
-    val mates = Party.mates.filter { it.secret.isNotBlank() }
-    var to by remember { mutableStateOf("") }
-    var text by remember { mutableStateOf("") }
-    var thing by remember { mutableStateOf<Item?>(null) }
-    var count by remember { mutableStateOf("1") }
-    var picking by remember { mutableStateOf(false) }
-    val stock = state.stock()
-    fun push() { Near.flush(); scope.launch { if (Publisher.settings(ctx).enabled) withContext(Dispatchers.IO) { runCatching { Publisher.publish(ctx.applicationContext) } } } }
-    var settings by remember { mutableStateOf(false) }
-    val scroll = rememberScrollState()
-    LaunchedEffect(Squad.chat.size) { Squad.read(ctx); scroll.scrollTo(Int.MAX_VALUE) }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { if (Party.title.isBlank()) Text("💬 Чат отряда") else androidx.compose.material3.Text("💬 " + Party.title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { settings = !settings }) { Text(if (settings) "⚙ Настройки отряда ▲" else "⚙ Настройки отряда ▼") }
-                if (settings) Column(Modifier.height(330.dp).verticalScroll(rememberScrollState())) { SquadSettings() }
-                if (mates.isEmpty()) Text("В отряде пока нет спутников с ключом. Обменяйтесь приглашениями в Ещё → Отряд.", fontSize = 13.sp)
-                mates.filter { it.pid !in Party.confirmed }.forEach { m ->
-                    Text("⚠️ ${m.label} ещё не принял тебя в отряд: сообщения до него не дойдут. Окажитесь рядом с открытым приложением или отправь ему своё приглашение.",
-                        fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
-                }
-                if (!settings) Column(Modifier.fillMaxWidth().height(300.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (Squad.chat.isEmpty()) Text("Сообщений пока нет.", fontSize = 13.sp)
-                    Squad.chat.forEach { m ->
-                        val own = m.from == me
-                        val who = if (own) "Я" else Party.mates.firstOrNull { it.pid == m.from }?.let { (if (Squad.locOf[it.pid] == "off") "🫣 " else "") + it.avatar + " " + it.label } ?: m.fromName
-                        val whom = if (m.to.isEmpty()) "" else " 🔒 → " + (if (m.to == me) "мне" else Party.mates.firstOrNull { it.pid == m.to }?.label ?: "спутнику")
-                        Column(
-                            Modifier.fillMaxWidth().padding(start = if (own) 28.dp else 0.dp, end = if (own) 0.dp else 28.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (own) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
-                        ) {
-                            androidx.compose.material3.Text(Lang.tr(who) + Lang.tr(whom) + " · " + Fmt.dateTime(m.time), fontSize = 10.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (m.text.isNotEmpty()) androidx.compose.material3.Text(m.text, fontSize = 14.sp)
-                            m.gift?.let { gj ->
-                                val g = Gift.from(gj)
-                                androidx.compose.material3.Text("🎁 " + g.emoji + " " + Lang.tr(g.name) + " ×" + Money.fmt(g.qty) + " " + Lang.tr(g.unit),
-                                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                if (own) {
-                                    val st = Squad.offers[m.id]
-                                    when {
-                                        st == null -> {}
-                                        st == "" -> Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("ждёт, пока заберут", fontSize = 12.sp)
-                                            TextButton(onClick = {
-                                                Squad.cancel(ctx, m.id)?.let { back -> scope.launch { state.receive(back.copy(fromName = "отмена передачи")); push() } }
-                                            }) { Text("Отменить") }
-                                        }
-                                        st == "x" -> Text("отменено, вещь вернулась к тебе", fontSize = 12.sp)
-                                        else -> Text("забрал: " + (Party.mates.firstOrNull { it.pid == st }?.label ?: "спутник"), fontSize = 12.sp)
-                                    }
-                                } else when {
-                                    Squad.ended[m.id] == "me" -> Text("✅ у тебя в рюкзаке", fontSize = 12.sp)
-                                    Squad.ended[m.id] == "x" -> Text("отправитель отменил", fontSize = 12.sp)
-                                    Squad.ended[m.id] != null -> Text("уже забрал другой", fontSize = 12.sp)
-                                    m.id in Squad.claims -> Text("⏳ жду подтверждения отправителя", fontSize = 12.sp)
-                                    else -> Button(onClick = { Squad.claim(ctx, m.id); push() }) { Text("🤲 Забрать") }
-                                }
-                            }
-                        }
-                    }
-                }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Кому:", fontSize = 12.sp)
-                    FilterChip(selected = to.isEmpty(), onClick = { to = "" }, label = { Text("Всем") })
-                    mates.forEach { m -> FilterChip(selected = to == m.pid, onClick = { to = m.pid }, label = { androidx.compose.material3.Text("🔒 " + m.label) }) }
-                }
-                OutlinedTextField(value = text, onValueChange = { text = it.take(1000) }, label = { Text("Сообщение") }, maxLines = 4,
-                    modifier = Modifier.fillMaxWidth())
-                // A thing from the bag goes with the message; of several alike, as many as chosen
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    androidx.compose.foundation.layout.Box {
-                        TextButton(onClick = { picking = true }) {
-                            val t = thing
-                            if (t == null) Text("🎒 Приложить вещь") else androidx.compose.material3.Text("🎁 " + t.emoji + " " + Lang.tr(t.name))
-                        }
-                        androidx.compose.material3.DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                            if (thing != null) androidx.compose.material3.DropdownMenuItem(text = { Text("✖ Без вещи") }, onClick = { thing = null; picking = false })
-                            state.looseStacks().filter { (stock[it.id] ?: 0.0) > 0.0001 }.forEach { i ->
-                                androidx.compose.material3.DropdownMenuItem(
-                                    text = { androidx.compose.material3.Text(i.emoji + " " + Lang.tr(i.name) + "  ×" + Money.fmt(Math.round((stock[i.id] ?: 0.0) * 10) / 10.0)) },
-                                    onClick = { thing = i; count = "1"; picking = false },
-                                )
-                            }
-                        }
-                    }
-                    thing?.let { t ->
-                        if ((stock[t.id] ?: 0.0) > 1.0001) OutlinedTextField(
-                            value = count, onValueChange = { v -> count = v.filter { it.isDigit() || it == '.' || it == ',' } },
-                            label = { Text("Сколько, ${t.unit}") }, singleLine = true, modifier = Modifier.weight(1f),
-                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
-                        )
-                    }
-                }
-                Text("Уходит сразу, если спутник рядом на прямой связи; иначе при встрече или через «Страницу для друзей» (зашифровано).", fontSize = 11.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton = {
-            val t = thing
-            val n = if (t == null) 0.0 else minOf(count.replace(',', '.').toDoubleOrNull() ?: 0.0, stock[t.id] ?: 0.0)
-            Button(enabled = mates.isNotEmpty() && (if (t == null) text.isNotBlank() else n > 0.0001), onClick = {
-                if (t == null) { Squad.send(ctx, to, text); text = ""; push() }
-                else {
-                    val words = text; val whom = to
-                    text = ""; thing = null
-                    scope.launch {
-                        state.handOut(t, n, "отправил через чат")
-                        Squad.offer(ctx, whom, words, Gift(id = "", to = whom, from = "p:" + me, fromName = Hero.name, name = t.name, cat = t.cat,
-                            emoji = t.emoji, unit = t.unit, kcalPer = t.kcalPer, weightG = t.weightG, qty = n, time = System.currentTimeMillis()))
-                        Sfx.play(Sfx.Kind.GIVE)
-                        push()
-                    }
-                }
-            }) { Text("Отправить", fontWeight = FontWeight.Bold) }
-        },
-        dismissButton = { TextButton(onClick = onClose) { Text("Закрыть") } },
-    )
 }
 
 /** A companion's layout, as they show it: read only. */
@@ -564,8 +498,14 @@ fun SquadSettings() {
     var title by remember { mutableStateOf(Party.title) }
     var priv by remember { mutableStateOf(Publisher.privacy(ctx)) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(value = title, onValueChange = { title = it.take(40); Party.setTitle(ctx, title) }, label = { Text("Название отряда") },
-            singleLine = true, modifier = Modifier.fillMaxWidth())
+        // One name for the whole party: saved by the button, then it goes to every companion's phone
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(value = title, onValueChange = { title = it.take(40) }, label = { Text("Название отряда") },
+                singleLine = true, modifier = Modifier.weight(1f))
+            if (title.trim() != Party.title) Button(onClick = { Squad.rename(ctx, title); title = Party.title }) { Text("Сохранить") }
+        }
+        Text("Название одно на всех: кто изменил последним, того и видят все спутники после ближайшей связи.", fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
         @Composable fun line(label: String, on: Boolean, set: (Boolean) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp)

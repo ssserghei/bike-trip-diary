@@ -266,6 +266,8 @@ object Temperature {
         listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
                 val t = e.values[0].toDouble()
+                // A sensor that tells nonsense is no sensor
+                if (!t.isFinite() || t < -70 || t > 70) return
                 celsius = t; source = "датчик телефона"
                 val now = System.currentTimeMillis()
                 if (Recorder.active && !Recorder.paused && now - lastSensorSave > 60_000) {

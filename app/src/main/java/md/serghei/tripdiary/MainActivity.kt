@@ -35,8 +35,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -115,7 +113,6 @@ fun App(state: AppState) {
     Night.dark = dark
     val scheme = if (dark) Look.dark else Look.light
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val snackbar = remember { SnackbarHostState() }
     var lastRecorded by remember { mutableStateOf<Long?>(null) }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {}
@@ -180,7 +177,11 @@ fun App(state: AppState) {
             e.undo?.let { state.unpick(it) }
             e.gift?.let { state.receive(it) }
             Drops.done(e)
-            state.message = e.text
+            val talk = e.text.startsWith("💬")
+            // What happened in the party stays in the chat as a line of its story; words are there already
+            if (!talk) Squad.note(ctx, e.text)
+            // With the chat open its messages are in sight: no strip over them
+            if (!(talk && state.chatOpen)) state.message = e.text
             Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else Sfx.Kind.GET)
         }
     }
@@ -209,10 +210,6 @@ fun App(state: AppState) {
             Sfx.play(Sfx.Kind.JOIN)
         }
     }
-    LaunchedEffect(state.message) {
-        state.message?.let { snackbar.showSnackbar(Lang.tr(it)); state.message = null }
-    }
-
     // Status and navigation bar icons follow the app's own day/night, not only the phone's
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.SideEffect {
@@ -223,7 +220,24 @@ fun App(state: AppState) {
             }
         }
     }
+    // A place asked to be shown is shown on the map, whatever tab was open
+    LaunchedEffect(state.lookAt) { if (state.lookAt != null) tab = 0 }
     MaterialTheme(colorScheme = scheme) {
+        Box(Modifier.fillMaxSize()) {
+            Screens(state, tab, scheme) { tab = it }
+            // The party chat takes the whole screen, over any tab
+            if (state.chatOpen && Hero.isSet && !Hero.editing && state.editing == null) ChatScreen(state) { state.chatOpen = false }
+            // Messages of the app: a strip at the top, over every screen
+            TopNotes(state, Modifier.align(Alignment.TopCenter))
+        }
+    }
+}
+
+/** Set by the map when its buttons are put away, so that the tabs go too. */
+internal var mapClean by mutableStateOf(false)
+
+@Composable
+private fun Screens(state: AppState, tab: Int, scheme: androidx.compose.material3.ColorScheme, onTab: (Int) -> Unit) {
         if (!Hero.isSet || Hero.editing) {
             if (Hero.editing) BackHandler { Hero.editing = false }
             Scaffold { pad ->
@@ -234,25 +248,27 @@ fun App(state: AppState) {
                     )
                 }
             }
-            return@MaterialTheme
+            return
         }
         if (Knowledge.open) {
-            Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { pad ->
+            Scaffold { pad ->
                 Box(Modifier.padding(pad)) { KnowledgeScreen(state) }
             }
-            return@MaterialTheme
+            return
         }
         val editing = state.editing
         if (editing != null) {
             BackHandler { state.editing = null }
             EntryEditor(state, editing)
-            return@MaterialTheme
+            return
         }
         UpdatePrompt(state)
         TourHost()
+        val clean = mapClean && tab == 0
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
+                // A clean map: the tabs are put away together with the buttons
+                if (clean) return@Scaffold
                 // Six named tabs: the standard bar is made for five and cuts the outer ones
                 Row(
                     Modifier.fillMaxWidth().background(scheme.surfaceContainer)
@@ -262,7 +278,7 @@ fun App(state: AppState) {
                     tabs.forEachIndexed { i, (icon, label) ->
                         val on = tab == i
                         Column(
-                            Modifier.weight(1f).fillMaxHeight().selectable(selected = on, role = Role.Tab, onClick = { tab = i }),
+                            Modifier.weight(1f).fillMaxHeight().selectable(selected = on, role = Role.Tab, onClick = { onTab(i) }),
                             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                         ) {
                             Box(
@@ -287,5 +303,4 @@ fun App(state: AppState) {
                 }
             }
         }
-    }
 }

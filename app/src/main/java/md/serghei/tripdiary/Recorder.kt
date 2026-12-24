@@ -25,6 +25,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import org.osmdroid.util.GeoPoint
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -55,6 +56,8 @@ object Recorder {
     fun pause(ctx: Context) = send(ctx, RecordService.PAUSE)
     fun resume(ctx: Context) = send(ctx, RecordService.RESUME)
     fun stop(ctx: Context) = send(ctx, RecordService.STOP)
+    /** The battery saving switch was turned while recording: ask for points at the new pace. */
+    fun tune(ctx: Context) { if (active) send(ctx, RecordService.TUNE) }
 
     private fun send(ctx: Context, action: String) {
         val i = Intent(ctx, RecordService::class.java).setAction(action)
@@ -75,6 +78,8 @@ class RecordService : Service() {
         const val RESUME = "resume"
         const val RESTORE = "restore"
         const val STOP = "stop"
+        const val TUNE = "tune"
+        const val SIP = "sip"
         private const val CHANNEL = "recording"
         private const val NOTIF_ID = 1
     }
@@ -157,6 +162,16 @@ class RecordService : Service() {
                 }
             }
             PAUSE -> { goForeground(); pauseNow() }
+            TUNE -> {
+                if (!Recorder.active) { shutdown(); return START_NOT_STICKY }
+                goForeground()
+                if (!Recorder.paused) { unlisten(); listen() }
+            }
+            SIP -> {
+                if (!Recorder.active) { shutdown(); return START_NOT_STICKY }
+                goForeground()
+                sipNow()
+            }
             STOP -> {
                 Recorder.trackId?.let { db.refreshTrack(it) }
                 handler.removeCallbacks(publishTick)
@@ -226,6 +241,23 @@ class RecordService : Service() {
         updateNotification()
     }
 
+    /** «Глоток» pressed in the notification: the same usual sip as the button on the map, without opening the app. */
+    private fun sipNow() {
+        val state = AppState.live ?: AppState(applicationContext)
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {
+            runCatching {
+                state.reload()
+                val (text, undo) = state.sip()
+                state.say(text, undo)
+                sipText = text
+                sipAt = System.currentTimeMillis()
+                updateNotification()
+            }
+        }
+    }
+    private var sipText = ""
+    private var sipAt = 0L
+
     private val listener = object : LocationListener {
         override fun onLocationChanged(location: Location) = onLocation(location)
         @Deprecated("Deprecated in Java")
@@ -289,15 +321,22 @@ class RecordService : Service() {
             this, 1, Intent(this, RecordService::class.java).setAction(if (Recorder.paused) RESUME else PAUSE),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val sip = PendingIntent.getService(
+            this, 2, Intent(this, RecordService::class.java).setAction(SIP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
         val text = Fmt.km(Recorder.distM) + " · в движении " + Fmt.duration(Recorder.movingSec)
+        // A sip just taken from here stays in sight for a minute, so the tap is seen to have worked
+        val told = sipText.takeIf { System.currentTimeMillis() - sipAt < 60_000 }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
             .setContentTitle(Lang.tr(if (Recorder.paused) "Запись трека на паузе" else "Пишу трек"))
-            .setContentText(Lang.tr(text))
+            .setContentText(told?.let { Lang.tr(it) } ?: Lang.tr(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .addAction(0, Lang.tr(if (Recorder.paused) "Продолжить" else "Пауза"), toggle)
+            .addAction(0, Lang.tr("💧 Глоток"), sip)
             .build()
     }
 
