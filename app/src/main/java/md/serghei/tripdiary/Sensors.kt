@@ -83,6 +83,43 @@ object HeartRate {
         main.post { alarm = a }
     }
 
+    private var zoneMs = -1L
+    private var zoneLast = 0L
+    private var zoneOut = 0L
+    private var zoneSaved = 0L
+
+    /** Achievements earned by the pulse itself; the game reads them from here. */
+    fun flags(ctx: Context): Set<String> = buildSet {
+        val p = prefs(ctx)
+        if (p.getBoolean("ach_hr_3h", false)) add("hr3h")
+        if (p.getBoolean("ach_hr_full", false)) add("hrfull")
+    }
+
+    /**
+     * Time in motion inside the limits, in a row. A stop or a lost signal is neither time nor a violation;
+     * 20 seconds outside the limits while moving start the count again.
+     */
+    private fun zone(ctx: Context, value: Int) {
+        val p = prefs(ctx)
+        val now = System.currentTimeMillis()
+        if (zoneMs < 0) zoneMs = p.getLong("hr_zone_ms", 0L)
+        if (value >= (if (high > 0) high else 200) && !p.getBoolean("ach_hr_full", false)) p.edit().putBoolean("ach_hr_full", true).apply()
+        val moving = Recorder.active && !Recorder.paused && Recorder.speedKmh > 3.0
+        if ((low <= 0 && high <= 0) || !moving) { zoneLast = 0L; zoneOut = 0L; return }
+        val out = (high > 0 && value > high) || (low > 0 && value < low)
+        if (out) {
+            if (zoneOut == 0L) zoneOut = now
+            if (now - zoneOut >= 20_000 && zoneMs != 0L) { zoneMs = 0L; p.edit().putLong("hr_zone_ms", 0L).apply() }
+            zoneLast = 0L
+            return
+        }
+        zoneOut = 0L
+        if (zoneLast > 0L && now - zoneLast < 15_000) zoneMs += now - zoneLast
+        zoneLast = now
+        if (zoneMs >= 3 * 3_600_000L && !p.getBoolean("ach_hr_3h", false)) p.edit().putBoolean("ach_hr_3h", true).apply()
+        if (now - zoneSaved > 60_000) { zoneSaved = now; p.edit().putLong("hr_zone_ms", zoneMs).apply() }
+    }
+
     private var gatt: BluetoothGatt? = null
     private var sum = 0
     private var count = 0
@@ -195,6 +232,7 @@ object HeartRate {
         if (value !in 25..240) return
         main.post { bpm = value }
         check(value)
+        zone(ctx, value)
         // Save the 10-second average while a track is being recorded
         if (!Recorder.active || Recorder.paused) return
         sum += value; count++

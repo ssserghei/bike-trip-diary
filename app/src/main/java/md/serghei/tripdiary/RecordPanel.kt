@@ -208,6 +208,9 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        // No strap added: no pulse bar. Folded, one thin bar stays to unfold the strip by.
+        val sensor = HeartRate.savedAddress(LocalContext.current) != null
+        if (sensor) {
         val hr = HeartRate.bpm
         // Pulse on a scale of 40–200 beats; the white marks are the limits
         fun pos(v: Int) = ((v - 40) / 160f).coerceIn(0f, 1f)
@@ -228,6 +231,8 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp).clickable { onLimits() },
                 color = if (alarm != 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
+        }
+        if (!sensor && !open) Thin("⚡", bars?.stamina, Color(0xFF43A047), 25)
         if (open) {
             Thin("💧", bars?.water, Color(0xFF1E88E5), 30)
             Thin("🍗", bars?.food, Color(0xFFEF6C00), 30)

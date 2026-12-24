@@ -63,7 +63,10 @@ object MapLayers {
             val files = OfflineMaps.files(ctx)
             if (files.isEmpty()) return "Офлайн-карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
             return try {
+                org.mapsforge.map.model.DisplayModel.setDeviceScaleFactor(1f)
                 val src = org.osmdroid.mapsforge.MapsForgeTileSource.createFromFiles(files.toTypedArray())
+                // Labels a little larger than the lines, to stay readable on the move
+                src.setUserScaleFactor(1.25f)
                 map.setTileProvider(org.osmdroid.mapsforge.MapsForgeTileProvider(
                     org.osmdroid.tileprovider.util.SimpleRegisterReceiver(ctx.applicationContext), src, null))
                 null

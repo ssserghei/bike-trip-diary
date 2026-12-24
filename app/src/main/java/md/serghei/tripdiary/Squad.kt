@@ -39,10 +39,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** One chat message. [to] is empty for the whole party, or the id of the one companion it is for. */
-class Msg(val id: String, val from: String, val fromName: String, val to: String, val text: String, val time: Long) {
+class Msg(val id: String, val from: String, val fromName: String, val to: String, val text: String, val time: Long,
+          /** A thing sent with the message, in the form of [Gift]; whoever taps «Забрать» first gets it. */
+          val gift: JSONObject? = null) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("from", from).put("fromName", fromName).put("to", to).put("text", text).put("time", time)
+        .also { if (gift != null) it.put("gift", gift) }
     companion object {
-        fun from(o: JSONObject) = Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), o.optString("text"), o.optLong("time"))
+        fun from(o: JSONObject) = Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), o.optString("text"), o.optLong("time"),
+            o.optJSONObject("gift"))
     }
 }
 
@@ -79,6 +83,41 @@ object Squad {
     var unread by mutableStateOf(0)
         private set
     private var myBag: JSONObject? = null
+    /** Things I sent through the chat: message id → "" (waits), "x" (I cancelled) or the id of who took it. */
+    var offers by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    /** Things of others I asked for and wait for the sender's word. */
+    var claims by mutableStateOf<Set<String>>(emptySet())
+        private set
+    /** How others' offers ended for me: message id → "me", "x" (cancelled) or "other". */
+    var ended by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    private fun strMap(p: android.content.SharedPreferences, k: String): Map<String, String> = runCatching {
+        val o = JSONObject(p.getString(k, "{}")!!)
+        o.keys().asSequence().associateWith { o.optString(it) }
+    }.getOrDefault(emptyMap())
+
+    /** Sends a thing with a message. The thing has already left the bag. */
+    @Synchronized fun offer(ctx: Context, to: String, text: String, g: Gift) {
+        val now = System.currentTimeMillis()
+        val id = "$now-${(Math.random() * 1e6).toInt()}"
+        chat = (chat + Msg(id, Party.myPid(ctx), Hero.name, to, text.trim().take(1000), now, g.copy(id = id).toJson())).takeLast(400)
+        offers = offers + (id to "")
+        save(ctx)
+    }
+
+    /** Takes my thing back while nobody has it. Returns it, or null when it is too late. */
+    @Synchronized fun cancel(ctx: Context, id: String): Gift? {
+        if (offers[id] != "") return null
+        val g = chat.firstOrNull { it.id == id }?.gift ?: return null
+        offers = offers + (id to "x")
+        save(ctx)
+        return Gift.from(g)
+    }
+
+    @Synchronized fun claim(ctx: Context, id: String) { claims = claims + id; save(ctx) }
+
     /** "We meet here": my point {lat, lon, t} and the companions' points by their id. */
     var meet by mutableStateOf<JSONObject?>(null)
         private set
@@ -106,6 +145,7 @@ object Squad {
             (0 until a.length()).map { Msg.from(a.getJSONObject(it)) }
         }.getOrDefault(emptyList())
         unread = p.getInt("unread", 0)
+        offers = strMap(p, "offers"); ended = strMap(p, "ended"); claims = strs(ctx, "claims")
         meet = p.getString("meet", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         meets = runCatching {
             val o = JSONObject(p.getString("meets", "{}")!!)
@@ -118,6 +158,7 @@ object Squad {
             .putStringSet("allowed", allowed).putStringSet("asked", asked).putStringSet("requests", requests).putStringSet("declined", declined)
             .putString("bags", JSONObject(bags as Map<*, *>).toString())
             .putString("chat", JSONArray(chat.map { it.toJson() }).toString()).putInt("unread", unread)
+            .putString("offers", JSONObject(offers as Map<*, *>).toString()).putString("ended", JSONObject(ended as Map<*, *>).toString()).putStringSet("claims", claims)
             .putString("meet", meet?.toString()).putString("meets", JSONObject(meets as Map<*, *>).toString()).apply()
     }
 
@@ -180,6 +221,11 @@ object Squad {
         val old = System.currentTimeMillis() - WEEK
         val mine = chat.filter { it.from == me && it.time > old && (it.to.isEmpty() || it.to == pid) }.takeLast(60)
         p.put("m", JSONArray(mine.map { it.toJson() })).put("v", 2)
+        // My word about the things I sent, and what I ask from this companion
+        val live = chat.filter { it.from == me && it.gift != null && it.time > old }.map { it.id }.toSet()
+        p.put("o", JSONObject(offers.filterKeys { it in live } as Map<*, *>))
+        val theirs = chat.filter { it.from == pid && it.gift != null }.map { it.id }.toSet()
+        p.put("oc", JSONArray(claims.filter { it in theirs }))
         meet?.takeIf { System.currentTimeMillis() - it.optLong("t") < 3L * 24 * 3600 * 1000 }?.let { p.put("meet", it) }
         return p
     }
@@ -197,6 +243,33 @@ object Squad {
             unread += fresh.size
             fresh.takeLast(2).forEach { Drops.tell("💬 ${mate.avatar} ${mate.label}: " + it.text.take(120)) }
         }
+        // Things sent through the chat. Their claims for mine: the first one I see gets the thing
+        var answer = false
+        p.optJSONArray("oc")?.let { a ->
+            for (k in 0 until a.length()) {
+                val id = a.optString(k)
+                if (offers[id] != "") continue
+                val m = chat.firstOrNull { it.id == id && it.from == me } ?: continue
+                if (m.to.isNotEmpty() && m.to != pid) continue
+                offers = offers + (id to pid); answer = true
+                Drops.tell("🎁 ${mate.avatar} ${mate.label} забрал из чата: " + (m.gift?.optString("emoji") ?: "") + " " + (m.gift?.optString("name") ?: ""))
+            }
+        }
+        // Their word about theirs
+        p.optJSONObject("o")?.let { o ->
+            o.keys().forEach { id ->
+                val st = o.optString(id)
+                if (st.isEmpty() || id in ended) return@forEach
+                val m = chat.firstOrNull { it.id == id && it.from == pid } ?: return@forEach
+                val g = m.gift?.let { Gift.from(it) } ?: return@forEach
+                val mineNow = st == me
+                ended = ended + (id to if (mineNow) "me" else if (st == "x") "x" else "other")
+                if (mineNow) Drops.tell("🎁 ${mate.avatar} ${mate.label} передал тебе: ${g.emoji} ${g.name}", g)
+                else if (id in claims) Drops.tell(if (st == "x") "↩️ ${g.emoji} ${g.name}: отправитель отменил передачу" else "↩️ ${g.emoji} ${g.name}: уже забрал другой")
+                claims = claims - id
+            }
+        }
+        if (answer) Near.flush()
         if (Drops.absorb(ctx, mate, p) && p.optInt("v") >= 2) {
             val bag = p.optJSONObject("bag")
             if (bag != null) {
@@ -239,13 +312,18 @@ object Squad {
 
 /** The party chat: messages for everybody and private ones, in one list. */
 @Composable
-fun ChatDialog(onClose: () -> Unit) {
+fun ChatDialog(state: AppState, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val me = Party.myPid(ctx)
     val mates = Party.mates.filter { it.secret.isNotBlank() }
     var to by remember { mutableStateOf("") }
     var text by remember { mutableStateOf("") }
+    var thing by remember { mutableStateOf<Item?>(null) }
+    var count by remember { mutableStateOf("1") }
+    var picking by remember { mutableStateOf(false) }
+    val stock = state.stock()
+    fun push() { Near.flush(); scope.launch { if (Publisher.settings(ctx).enabled) withContext(Dispatchers.IO) { runCatching { Publisher.publish(ctx.applicationContext) } } } }
     val scroll = rememberScrollState()
     LaunchedEffect(Squad.chat.size) { Squad.read(ctx); scroll.scrollTo(Int.MAX_VALUE) }
     AlertDialog(
@@ -268,7 +346,32 @@ fun ChatDialog(onClose: () -> Unit) {
                         ) {
                             androidx.compose.material3.Text(Lang.tr(who) + Lang.tr(whom) + " · " + Fmt.dateTime(m.time), fontSize = 10.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            androidx.compose.material3.Text(m.text, fontSize = 14.sp)
+                            if (m.text.isNotEmpty()) androidx.compose.material3.Text(m.text, fontSize = 14.sp)
+                            m.gift?.let { gj ->
+                                val g = Gift.from(gj)
+                                androidx.compose.material3.Text("🎁 " + g.emoji + " " + Lang.tr(g.name) + " ×" + Money.fmt(g.qty) + " " + Lang.tr(g.unit),
+                                    fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                if (own) {
+                                    val st = Squad.offers[m.id]
+                                    when {
+                                        st == null -> {}
+                                        st == "" -> Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text("ждёт, пока заберут", fontSize = 12.sp)
+                                            TextButton(onClick = {
+                                                Squad.cancel(ctx, m.id)?.let { back -> scope.launch { state.receive(back.copy(fromName = "отмена передачи")); push() } }
+                                            }) { Text("Отменить") }
+                                        }
+                                        st == "x" -> Text("отменено, вещь вернулась к тебе", fontSize = 12.sp)
+                                        else -> Text("забрал: " + (Party.mates.firstOrNull { it.pid == st }?.label ?: "спутник"), fontSize = 12.sp)
+                                    }
+                                } else when {
+                                    Squad.ended[m.id] == "me" -> Text("✅ у тебя в рюкзаке", fontSize = 12.sp)
+                                    Squad.ended[m.id] == "x" -> Text("отправитель отменил", fontSize = 12.sp)
+                                    Squad.ended[m.id] != null -> Text("уже забрал другой", fontSize = 12.sp)
+                                    m.id in Squad.claims -> Text("⏳ жду подтверждения отправителя", fontSize = 12.sp)
+                                    else -> Button(onClick = { Squad.claim(ctx, m.id); push() }) { Text("🤲 Забрать") }
+                                }
+                            }
                         }
                     }
                 }
@@ -279,15 +382,51 @@ fun ChatDialog(onClose: () -> Unit) {
                 }
                 OutlinedTextField(value = text, onValueChange = { text = it.take(1000) }, label = { Text("Сообщение") }, maxLines = 4,
                     modifier = Modifier.fillMaxWidth())
+                // A thing from the bag goes with the message; of several alike, as many as chosen
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    androidx.compose.foundation.layout.Box {
+                        TextButton(onClick = { picking = true }) {
+                            val t = thing
+                            if (t == null) Text("🎒 Приложить вещь") else androidx.compose.material3.Text("🎁 " + t.emoji + " " + Lang.tr(t.name))
+                        }
+                        androidx.compose.material3.DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
+                            if (thing != null) androidx.compose.material3.DropdownMenuItem(text = { Text("✖ Без вещи") }, onClick = { thing = null; picking = false })
+                            state.looseStacks().filter { (stock[it.id] ?: 0.0) > 0.0001 }.forEach { i ->
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { androidx.compose.material3.Text(i.emoji + " " + Lang.tr(i.name) + "  ×" + Money.fmt(Math.round((stock[i.id] ?: 0.0) * 10) / 10.0)) },
+                                    onClick = { thing = i; count = "1"; picking = false },
+                                )
+                            }
+                        }
+                    }
+                    thing?.let { t ->
+                        if ((stock[t.id] ?: 0.0) > 1.0001) OutlinedTextField(
+                            value = count, onValueChange = { v -> count = v.filter { it.isDigit() || it == '.' || it == ',' } },
+                            label = { Text("Сколько, ${t.unit}") }, singleLine = true, modifier = Modifier.weight(1f),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal),
+                        )
+                    }
+                }
                 Text("Уходит сразу, если спутник рядом на прямой связи; иначе при встрече или через «Страницу для друзей» (зашифровано).", fontSize = 11.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
-            Button(enabled = text.isNotBlank() && mates.isNotEmpty(), onClick = {
-                Squad.send(ctx, to, text); text = ""
-                Near.flush()
-                scope.launch { if (Publisher.settings(ctx).enabled) withContext(Dispatchers.IO) { runCatching { Publisher.publish(ctx.applicationContext) } } }
+            val t = thing
+            val n = if (t == null) 0.0 else minOf(count.replace(',', '.').toDoubleOrNull() ?: 0.0, stock[t.id] ?: 0.0)
+            Button(enabled = mates.isNotEmpty() && (if (t == null) text.isNotBlank() else n > 0.0001), onClick = {
+                if (t == null) { Squad.send(ctx, to, text); text = ""; push() }
+                else {
+                    val words = text; val whom = to
+                    text = ""; thing = null
+                    scope.launch {
+                        state.handOut(t, n, "отправил через чат")
+                        Squad.offer(ctx, whom, words, Gift(id = "", to = whom, from = "p:" + me, fromName = Hero.name, name = t.name, cat = t.cat,
+                            emoji = t.emoji, unit = t.unit, kcalPer = t.kcalPer, weightG = t.weightG, qty = n, time = System.currentTimeMillis()))
+                        Sfx.play(Sfx.Kind.GIVE)
+                        push()
+                    }
+                }
             }) { Text("Отправить", fontWeight = FontWeight.Bold) }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Закрыть") } },

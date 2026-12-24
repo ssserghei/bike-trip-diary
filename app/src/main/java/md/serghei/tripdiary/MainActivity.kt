@@ -57,6 +57,9 @@ class MainActivity : ComponentActivity() {
         Squad.load(this)
         Lang.load(this)
         org.osmdroid.mapsforge.MapsForgeTileSource.createInstance(application)
+        // The map view already stretches 256 px tiles to the screen density; without this Mapsforge
+        // enlarges labels and lines by the density as well, and they come out several times too big
+        org.mapsforge.map.model.DisplayModel.setDeviceScaleFactor(1f)
         Night.load(this)
         Knowledge.load(this)
         Catalog.load(this)
@@ -164,6 +167,7 @@ fun App(state: AppState) {
     LaunchedEffect(Drops.events) {
         for (e in Drops.events) {
             e.undo?.let { state.unpick(it) }
+            e.gift?.let { state.receive(it) }
             Drops.done(e)
             state.message = e.text
             Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else Sfx.Kind.GET)
@@ -187,7 +191,7 @@ fun App(state: AppState) {
         val rates = state.rates
         val fresh = withContext(Dispatchers.Default) {
             val (days, _, total) = computePeriods(own, done) { list -> eur(list, rates) }
-            Achievements.update(ctx, AchData(days, total, state.moves, state.items, Party.mates.size))
+            Achievements.update(ctx, AchData(days, total, state.moves, state.items, Party.mates.size, HeartRate.flags(ctx)))
         }
         if (fresh.isNotEmpty()) {
             state.message = "🏆 Достижение: " + fresh.joinToString { "${it.emoji} «${it.title}»" }

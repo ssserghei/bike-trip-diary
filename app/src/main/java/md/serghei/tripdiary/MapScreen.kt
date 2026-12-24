@@ -460,7 +460,7 @@ fun MapScreen(state: AppState) {
 
         RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart))
         dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
-        if (chatOpen) ChatDialog { chatOpen = false }
+        if (chatOpen) ChatDialog(state) { chatOpen = false }
         pin?.let { p -> PinDialog(state, p) { pin = null } }
 
         // Right side: map buttons

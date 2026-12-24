@@ -161,7 +161,7 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
         }
         Text("Спутник видит только открытую раскладку и только список вещей. На публичную страницу она не попадает.", fontSize = 12.sp)
     }
-    if (chat) ChatDialog { chat = false }
+    if (chat) ChatDialog(state) { chat = false }
     seeBag?.let { m -> Squad.bags[m.pid]?.let { MateBagDialog(m, it) { seeBag = null } } }
     Party.mates.forEach { m ->
         if (m.pid in Squad.requests) {

@@ -172,7 +172,7 @@ object Game {
 
 class Ach(val id: String, val emoji: String, val title: String, val how: String, val check: (AchData) -> Boolean)
 
-class AchData(val days: List<Period>, val total: Period?, val moves: List<Move>, val items: List<Item>, val mates: Int)
+class AchData(val days: List<Period>, val total: Period?, val moves: List<Move>, val items: List<Item>, val mates: Int, val flags: Set<String> = emptySet())
 
 object Achievements {
     private fun gravel(p: Period) = p.surfaces.filterKeys { it != "Асфальт" && it != "Плохой асфальт" }.values.sum()
@@ -231,6 +231,8 @@ object Achievements {
         Ach("spring10", "🪄", "Лозоходец", "10 родников") { d -> (d.total?.entries?.count { it.type == EntryType.SPRING } ?: 0) >= 10 },
         Ach("photo100", "🎞", "Кинохроника", "100 записей с фото") { d -> (d.total?.entries?.count { it.photos.isNotEmpty() } ?: 0) >= 100 },
         Ach("craft10", "🧙", "Зельевар", "10 крафтов") { d -> d.moves.count { it.kind == "craft" && it.delta > 0 } >= 10 },
+        Ach("hr3h", "💚", "Ровный мотор", "3 часа в движении в своих лимитах пульса") { d -> "hr3h" in d.flags },
+        Ach("hrfull", "❤️‍🔥", "Шкала до края", "пульс дошёл до верхнего порога") { d -> "hrfull" in d.flags },
         Ach("give5", "🎁", "Меценат", "5 передач спутникам") { d -> d.moves.count { it.kind == "give" } >= 5 },
         Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.cat.consumable } } },
         Ach("forage", "🥒", "Подножный корм", "съел находку по пути") { d -> foraged(d) >= 1 },
@@ -343,7 +345,7 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
     val ctx = LocalContext.current
     var unlocked by remember { mutableStateOf(Achievements.unlocked(ctx)) }
     LaunchedEffect(days, total) {
-        withContext(Dispatchers.Default) { Achievements.update(ctx, AchData(days, total, state.moves, state.items, Party.mates.size)) }
+        withContext(Dispatchers.Default) { Achievements.update(ctx, AchData(days, total, state.moves, state.items, Party.mates.size, HeartRate.flags(ctx))) }
         unlocked = Achievements.unlocked(ctx)
     }
     val today = days.firstOrNull { Fmt.day(it.from) == LocalDate.now() }

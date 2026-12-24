@@ -1,0 +1,21 @@
+1695 | Steady engine | Motor constant
+1696 | 3 hours moving within your own pulse limits | 3 ore în mișcare în limitele tale de puls
+1697 | Bar to the brim | Scala până la capăt
+1698 | the pulse reached the upper limit | pulsul a ajuns la limita de sus
+1699 | 🎁 {} {} took from the chat:  | 🎁 {} {} a luat din chat: 
+1700 | 🎁 {} {} gave you: {} {} | 🎁 {} {} ți-a dat: {} {}
+1701 | ↩️ {} {}: the sender cancelled the hand-over | ↩️ {} {}: expeditorul a anulat predarea
+1702 | ↩️ {} {}: someone else already took it | ↩️ {} {}: l-a luat deja altcineva
+1703 | waits to be taken | așteaptă să fie luat
+1704 | hand-over cancelled | predare anulată
+1705 | Cancel | Anulează
+1706 | cancelled, the thing is back with you | anulat, lucrul s-a întors la tine
+1707 | taken by:  | luat de: 
+1708 | ✅ in your bag | ✅ în rucsacul tău
+1709 | the sender cancelled | expeditorul a anulat
+1710 | someone else already took it | l-a luat deja altcineva
+1711 | ⏳ waiting for the sender to confirm | ⏳ aștept confirmarea expeditorului
+1712 | 🤲 Take | 🤲 Ia
+1713 | 🎒 Attach a thing | 🎒 Atașează un lucru
+1714 | ✖ No thing | ✖ Fără lucru
+1715 | sent through the chat | trimis prin chat

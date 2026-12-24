@@ -518,6 +518,17 @@ class AppState(context: Context) {
         reload()
     }
 
+    /** Leaves the bag for a companion by a way that delivers it itself (the chat). */
+    suspend fun handOut(i: Item, qty: Double, note: String) {
+        val (lat, lon) = here()
+        withContext(Dispatchers.IO) {
+            db.addMove(Move(itemId = i.id, delta = -qty, kind = "give", lat = lat, lon = lon, note = note))
+            val left = (stock()[i.id] ?: 0.0) - qty
+            if (!i.cat.consumable && left <= 0.0001 && items.any { it.id != i.id && it.name.equals(i.name, true) }) db.archiveItem(i.id)
+        }
+        reload()
+    }
+
     /** Left on the ground here. False when we do not know where we are. */
     suspend fun dropHere(i: Item, qty: Double): Boolean {
         val (lat, lon) = here()

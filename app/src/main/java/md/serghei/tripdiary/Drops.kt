@@ -65,7 +65,7 @@ object Drops {
     }
 
     /** Something the app must do or tell after news from a companion. */
-    class Event(val text: String, val undo: Drop? = null)
+    class Event(val text: String, val undo: Drop? = null, val gift: Gift? = null)
 
     var mine by mutableStateOf<List<Drop>>(emptyList())
         private set
@@ -159,7 +159,7 @@ object Drops {
     }
 
     /** A line for the player from another part of the party code. */
-    @Synchronized fun tell(text: String) { events = events + Event(text) }
+    @Synchronized fun tell(text: String, gift: Gift? = null) { events = events + Event(text, gift = gift) }
 }
 
 /** Tapped a thing on the map: who left it, how far it is, and the button to take it. */
