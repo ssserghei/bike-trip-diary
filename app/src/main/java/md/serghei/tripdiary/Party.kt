@@ -115,7 +115,35 @@ object Party {
     var mates by mutableStateOf<List<Mate>>(emptyList())
         private set
 
+    /** The party's name: travels in invitations, each member may rename it at home. */
+    var title by mutableStateOf("")
+        private set
+    fun setTitle(ctx: Context, t: String) { title = t.trim().take(40); prefs(ctx).edit().putString("title", title).apply() }
+
+    /** People who accepted our invitation and ask to be let in (their phone told ours directly). */
+    var joiners by mutableStateOf<List<Mate>>(emptyList())
+        private set
+    fun asked(m: Mate) { if (joiners.none { it.secret == m.secret } && mates.none { it.secret == m.secret }) joiners = joiners + m }
+    fun answer(ctx: Context, m: Mate, yes: Boolean): String? {
+        joiners = joiners.filter { it.secret != m.secret }
+        return if (yes) add(ctx, m) else null
+    }
+
+    /** Companions whose phone has answered ours with the pair key: they have us in their party too. */
+    var confirmed by mutableStateOf<Set<String>>(emptySet())
+        private set
+    fun confirm(ctx: Context, pid: String) {
+        if (pid in confirmed) return
+        confirmed = confirmed + pid
+        prefs(ctx).edit().putStringSet("confirmed", confirmed).apply()
+    }
+
+    /** The key for a request to join: made from the inviter's secret alone, which the invitation carries. */
+    fun joinKey(secret: String): ByteArray = sha("join:$secret")
+
     fun load(ctx: Context) {
+        title = prefs(ctx).getString("title", "") ?: ""
+        confirmed = prefs(ctx).getStringSet("confirmed", emptySet())!!.toSet()
         val a = JSONArray(prefs(ctx).getString("mates", "[]"))
         mates = (0 until a.length()).map { a.getJSONObject(it) }.map {
             Mate(it.optString("repo"), it.optString("name"), it.optString("avatar", "🚴"),
@@ -196,7 +224,7 @@ object Party {
 
     /** Text to send to a companion in any messenger. */
     fun invite(ctx: Context): String {
-        val o = JSONObject().put("r", myRepo(ctx)).put("n", Hero.name).put("a", Hero.avatar).put("s", mySecret(ctx))
+        val o = JSONObject().put("r", myRepo(ctx)).put("n", Hero.name).put("a", Hero.avatar).put("s", mySecret(ctx)).put("g", title)
         val code = Base64.encodeToString(o.toString().toByteArray(Charsets.UTF_8), Base64.NO_WRAP or Base64.URL_SAFE)
         return "${Hero.avatar} ${Hero.name} зовёт тебя в отряд в Rucksaga.\n" +
             "Открой Rucksaga → Ещё → Отряд → «Добавить спутника» и вставь это сообщение целиком.\n" +
@@ -208,6 +236,7 @@ object Party {
         Regex("VELO-OTRYAD:([A-Za-z0-9_=-]+)").find(text)?.let { m ->
             return runCatching {
                 val o = JSONObject(String(Base64.decode(m.groupValues[1], Base64.URL_SAFE), Charsets.UTF_8))
+                invitedTo = o.optString("g")
                 Mate(o.optString("r"), o.optString("n"), o.optString("a", "🚴"), secret = o.optString("s"))
             }.getOrNull()
         }
@@ -219,6 +248,9 @@ object Party {
         }
         return null
     }
+
+    /** The party name read from the last parsed invitation. */
+    var invitedTo = ""
 
     fun add(ctx: Context, m: Mate): String {
         if (m.repo.isBlank() && m.secret.isBlank()) return "В приглашении нет ни страницы, ни ключа"
@@ -233,6 +265,7 @@ object Party {
             return "${m.avatar} ${m.label}: приглашение обновлено"
         }
         store(ctx, mates + m)
+        if (title.isBlank() && invitedTo.isNotBlank()) setTitle(ctx, invitedTo)
         return "${m.avatar} ${m.label} вступает в отряд!"
     }
 

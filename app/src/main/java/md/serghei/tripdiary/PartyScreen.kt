@@ -99,6 +99,7 @@ fun HeroScreen(onDone: () -> Unit, onCancel: (() -> Unit)? = null) {
 fun PartySection(state: AppState, onEditHero: () -> Unit) {
     val ctx = LocalContext.current
     var adding by remember { mutableStateOf(false) }
+    var after by remember { mutableStateOf(false) }
     val publishing = Publisher.settings(ctx).enabled
     var near by remember { mutableStateOf(Near.enabled(ctx)) }
     val nearPerm = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -106,6 +107,24 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
     ) { Near.restart(ctx) }
 
     Text("Отряд", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    var title by remember { mutableStateOf(Party.title) }
+    OutlinedTextField(value = title, onValueChange = { title = it.take(40); Party.setTitle(ctx, title) }, label = { Text("Название отряда") },
+        singleLine = true, modifier = Modifier.fillMaxWidth())
+    Party.joiners.forEach { j ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(8.dp)) {
+                Text("👥 ${j.avatar} ${j.label} принял твоё приглашение и просится в отряд", fontWeight = FontWeight.Medium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        Party.answer(ctx, j, true)?.let { state.message = it }
+                        Sfx.play(Sfx.Kind.JOIN)
+                        Party.mates.firstOrNull { it.secret == j.secret }?.let { Near.welcome(it) }
+                    }) { Text("Принять") }
+                    OutlinedButton(onClick = { Party.answer(ctx, j, false) }) { Text("Отклонить") }
+                }
+            }
+        }
+    }
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(Hero.avatar, fontSize = 36.sp)
@@ -205,6 +224,21 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
         Switch(checked = Hero.sound, onCheckedChange = { Hero.setSound(ctx, it); if (it) Sfx.play(Sfx.Kind.ADD) })
     }
 
+    if (after) {
+        AlertDialog(
+            onDismissRequest = { after = false },
+            title = { Text("Остался один шаг") },
+            text = { Text("Спутник тоже должен принять тебя. Рядом это происходит само: откройте приложение на обоих телефонах, у него появится запрос «просится в отряд». Если вы далеко друг от друга, отправь ему своё приглашение.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    after = false
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Lang.tr(Party.invite(ctx)))
+                    ctx.startActivity(Intent.createChooser(send, "Позвать в отряд"))
+                }) { Text("📨 Отправить своё приглашение") }
+            },
+            dismissButton = { TextButton(onClick = { after = false }) { Text("Мы рядом") } },
+        )
+    }
     if (adding) {
         var text by remember { mutableStateOf("") }
         val parsed = Party.parse(text)
@@ -223,6 +257,7 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
                 TextButton(enabled = parsed != null, onClick = {
                     parsed?.let { state.message = Party.add(ctx, it); Sfx.play(Sfx.Kind.JOIN); Near.restart(ctx) }
                     adding = false
+                    after = true
                 }) { Text("Принять в отряд") }
             },
             dismissButton = { TextButton(onClick = { adding = false }) { Text("Отмена") } },

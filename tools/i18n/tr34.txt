@@ -1,0 +1,11 @@
+1745 | waiting for those who accepted the invitation… | aștept pe cei care au acceptat invitația…
+1746 | 👥 {} {} accepted your invitation and asks to join the party. Answer in More → Party. | 👥 {} {} a acceptat invitația ta și cere să intre în grup. Răspunde în Mai mult → Grup.
+1747 | Party name | Numele grupului
+1748 | 👥 {} {} accepted your invitation and asks to join the party | 👥 {} {} a acceptat invitația ta și cere să intre în grup
+1749 | Accept | Acceptă
+1750 | Decline | Respinge
+1751 | One step left | A mai rămas un pas
+1752 | Your companion must accept you as well. When you are near it happens by itself: open the app on both phones, and a request “asks to join the party” will appear on theirs. If you are far apart, send them your own invitation. | Și însoțitorul trebuie să te accepte. Când sunteți aproape se întâmplă de la sine: deschideți aplicația pe ambele telefoane, iar la el apare cererea „cere să intre în grup”. Dacă sunteți departe, trimite-i invitația ta.
+1753 | 📨 Send my invitation | 📨 Trimite invitația mea
+1754 | We are near | Suntem aproape
+1755 | ⚠️ {} has not accepted you into the party yet: messages will not reach them. Be near with the app open or send them your invitation. | ⚠️ {} încă nu te-a acceptat în grup: mesajele nu ajung la el. Stați aproape cu aplicația deschisă sau trimite-i invitația ta.

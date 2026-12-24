@@ -306,6 +306,7 @@ object Squad {
         val text = sealed?.optString(Party.myPid(ctx))?.takeIf { it.isNotBlank() } ?: return
         val data = runCatching { android.util.Base64.decode(text, android.util.Base64.NO_WRAP) }.getOrNull() ?: return
         val plain = Party.decrypt(Party.pairKey(ctx, mate), data) ?: return
+        Party.confirm(ctx, mate.pid)
         runCatching { absorb(ctx, mate, JSONObject(String(plain, Charsets.UTF_8))) }
     }
 }
@@ -328,10 +329,14 @@ fun ChatDialog(state: AppState, onClose: () -> Unit) {
     LaunchedEffect(Squad.chat.size) { Squad.read(ctx); scroll.scrollTo(Int.MAX_VALUE) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("💬 Чат отряда") },
+        title = { if (Party.title.isBlank()) Text("💬 Чат отряда") else androidx.compose.material3.Text("💬 " + Party.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (mates.isEmpty()) Text("В отряде пока нет спутников с ключом. Обменяйтесь приглашениями в Ещё → Отряд.", fontSize = 13.sp)
+                mates.filter { it.pid !in Party.confirmed }.forEach { m ->
+                    Text("⚠️ ${m.label} ещё не принял тебя в отряд: сообщения до него не дойдут. Окажитесь рядом с открытым приложением или отправь ему своё приглашение.",
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+                }
                 Column(Modifier.fillMaxWidth().height(300.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (Squad.chat.isEmpty()) Text("Сообщений пока нет.", fontSize = 13.sp)
                     Squad.chat.forEach { m ->

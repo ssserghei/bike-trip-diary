@@ -83,14 +83,14 @@ object Near {
         val mates = Party.mates.filter { it.secret.isNotBlank() }
         when {
             !enabled(c) -> { status = "выключено"; return }
-            mates.isEmpty() -> { status = "нет спутников с ключом — обменяйтесь приглашениями"; return }
             !hasPermissions(c) -> { status = "нужны разрешения «Устройства поблизости» и «Местоположение»"; return }
         }
         app = c
         val cl = Nearby.getConnectionsClient(c)
         client = cl
         val me = Party.myPid(c)
-        status = "ищу спутников рядом…"
+        // Without companions we still listen: whoever accepted our invitation can ask to join when near
+        status = if (mates.isEmpty()) "жду тех, кто принял приглашение…" else "ищу спутников рядом…"
         cl.startAdvertising(me, SERVICE, lifecycle, AdvertisingOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
             .addOnFailureListener { status = "не удалось включить: ${it.message ?: it.javaClass.simpleName}" }
         cl.startDiscovery(SERVICE, discovery, DiscoveryOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build())
@@ -103,7 +103,7 @@ object Near {
         handler.removeCallbacks(tick)
         client?.let { it.stopAdvertising(); it.stopDiscovery(); it.stopAllEndpoints(); status = "остановлено" }
         client = null
-        linked.clear(); asking.clear()
+        linked.clear(); asking.clear(); strangers.clear()
     }
 
     private fun mateByPid(pid: String) = Party.mates.firstOrNull { it.secret.isNotBlank() && it.pid == pid }
@@ -114,7 +114,13 @@ object Near {
             if (info.serviceId != SERVICE || mateByPid(info.endpointName) == null) return
             // Both sides see each other; only one of them calls, or the requests collide
             val me = Party.myPid(c)
+            val mate = mateByPid(info.endpointName) ?: return
+            // A companion who has not answered us yet may not know us at all (we took their invitation,
+            // they did not take ours): then their phone will never call, so ours does
             if (me < info.endpointName) client?.requestConnection(me, id, lifecycle)
+            else if (mate.pid !in Party.confirmed) handler.postDelayed({
+                if (linked.values.none { it.pid == mate.pid }) client?.requestConnection(me, id, lifecycle)
+            }, 6_000)
         }
         override fun onEndpointLost(id: String) {}
     }
@@ -122,10 +128,9 @@ object Near {
     private val lifecycle = object : ConnectionLifecycleCallback() {
         override fun onConnectionInitiated(id: String, info: ConnectionInfo) {
             // Only phones that advertise a known companion's id; the content is checked by the key anyway
-            if (mateByPid(info.endpointName) != null) {
-                asking[id] = info.endpointName
-                client?.acceptConnection(id, payloads)
-            } else client?.rejectConnection(id)
+            // A stranger may be somebody who accepted our invitation: we listen to one request to join, nothing more
+            asking[id] = info.endpointName
+            client?.acceptConnection(id, payloads)
         }
         override fun onConnectionResult(id: String, result: ConnectionResolution) {
             val pid = asking.remove(id)
@@ -133,10 +138,11 @@ object Near {
             if (result.status.isSuccess && mate != null) {
                 linked[id] = mate
                 describe()
+                if (mate.pid !in Party.confirmed) join(id, mate)
                 send(id, mate)
-            }
+            } else if (result.status.isSuccess && pid != null) strangers[id] = pid
         }
-        override fun onDisconnected(id: String) { linked.remove(id); describe() }
+        override fun onDisconnected(id: String) { linked.remove(id); strangers.remove(id); describe() }
     }
 
     private fun describe() {
@@ -148,6 +154,23 @@ object Near {
         override fun run() {
             for ((id, mate) in linked) send(id, mate)
             handler.postDelayed(this, 30_000)
+        }
+    }
+
+    private val strangers = HashMap<String, String>() // endpoint id → advertised id of a phone we do not know
+
+    /** "I accepted your invitation, let me in": readable with the inviter's own secret. */
+    private fun join(endpoint: String, mate: Mate) {
+        val c = app ?: return
+        val o = JSONObject().put("j", 1).put("n", Hero.name).put("a", Hero.avatar).put("s", Party.mySecret(c)).put("r", Party.myRepo(c))
+        client?.sendPayload(endpoint, Payload.fromBytes(Party.encrypt(Party.joinKey(mate.secret), o.toString().toByteArray(Charsets.UTF_8))))
+    }
+
+    /** The owner let a joiner in: if their phone is still connected, talk to it at once. */
+    fun welcome(mate: Mate) {
+        handler.post {
+            val id = strangers.entries.firstOrNull { it.value == mate.pid }?.key ?: return@post
+            strangers.remove(id); linked[id] = mate; describe(); send(id, mate)
         }
     }
 
@@ -172,11 +195,23 @@ object Near {
     private val payloads = object : PayloadCallback() {
         override fun onPayloadReceived(id: String, payload: Payload) {
             val c = app ?: return
-            val mate = linked[id]?.let { mateByPid(it.pid) } ?: return
             val data = payload.asBytes() ?: return
+            strangers[id]?.let { pid ->
+                val plain = Party.decrypt(Party.joinKey(Party.mySecret(c)), data) ?: return
+                val o = runCatching { JSONObject(String(plain, Charsets.UTF_8)) }.getOrNull() ?: return
+                val m = Mate(o.optString("r"), o.optString("n"), o.optString("a", "🚴"), secret = o.optString("s"))
+                // The secret must be the one behind the id this phone advertises
+                if (o.optInt("j") == 1 && m.secret.isNotBlank() && m.pid == pid) {
+                    Party.asked(m)
+                    Drops.tell("👥 ${m.avatar} ${m.label} принял твоё приглашение и просится в отряд. Ответь в Ещё → Отряд.")
+                }
+                return
+            }
+            val mate = linked[id]?.let { mateByPid(it.pid) } ?: return
             // Wrong key or tampered data: drop silently
             val plain = Party.decrypt(Party.pairKey(c, mate), data) ?: return
             val o = runCatching { JSONObject(String(plain, Charsets.UTF_8)) }.getOrNull() ?: return
+            Party.confirm(c, mate.pid)
             Party.heard(
                 c, mate, o.optString("n"), o.optString("a"),
                 if (o.has("lat")) o.getDouble("lat") else null, if (o.has("lon")) o.getDouble("lon") else null,
