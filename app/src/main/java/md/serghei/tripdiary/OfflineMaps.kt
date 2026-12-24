@@ -257,19 +257,21 @@ fun OfflineMapsSection(state: AppState) {
     }
     Text(kind.about, fontSize = 13.sp)
 
-    if (now != null) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(now.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(OfflineMaps.stage, fontSize = 13.sp)
-            }
-            OutlinedButton(onClick = { OfflineMaps.pause() }) { Text("Пауза") }
-        }
-        LinearProgressIndicator(progress = { OfflineMaps.progress ?: 0f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-    }
-
     val offers = MapCatalog.of(kind)
-    (if (whole) offers else offers.take(MapCatalog.NEAR)).forEach { o ->
+    val shown = if (whole) offers else offers.take(MapCatalog.NEAR)
+    // The download goes on in its own row; when that row is not on this list, above it
+    if (now != null && shown.none { it === now }) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(now.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        DownloadLine()
+    }
+    shown.forEach { o ->
+        if (o === now) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text(o.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                DownloadLine()
+            }
+            return@forEach
+        }
         val have = files.firstOrNull { it.name == o.local }
         val part = if (have == null) remember(OfflineMaps.version, o, now) { OfflineMaps.started(ctx, o) } else 0
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -286,7 +288,6 @@ fun OfflineMapsSection(state: AppState) {
             }
             when {
                 have != null -> TextButton(onClick = { OfflineMaps.delete(have) }) { Text("Удалить") }
-                now === o -> {}
                 else -> {
                     if (part > 0) TextButton(enabled = now == null, onClick = { OfflineMaps.dropPart(ctx, o) }) { Text("✕") }
                     Button(enabled = now == null, onClick = { if (OfflineMaps.metered(ctx)) ask = o else go(o) }) {
@@ -320,5 +321,16 @@ fun OfflineMapsSection(state: AppState) {
             confirmButton = { TextButton(onClick = { ask = null; go(o) }) { Text("Всё равно скачать") } },
             dismissButton = { TextButton(onClick = { ask = null }) { Text("Отмена") } },
         )
+    }
+}
+
+@Composable
+private fun DownloadLine() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(OfflineMaps.stage, fontSize = 13.sp)
+            LinearProgressIndicator(progress = { OfflineMaps.progress ?: 0f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        }
+        OutlinedButton(onClick = { OfflineMaps.pause() }) { Text("Пауза") }
     }
 }
