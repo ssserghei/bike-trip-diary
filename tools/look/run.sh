@@ -132,7 +132,8 @@ find "▲"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy);
 sleep 8; buttons
 tapt "Глоток"; shot 26-sip
 tapt "Отменить"; sleep 2; shot 27-sip-undone; sleep 5
-tapt "Привал"; sleep 2; shot 28-rest; slide 0 0.97 0.4; slide 1 0.97 0.5; shot 29-rest-moved; tapt "Готово"; sleep 1; shot 30-rest-done; sleep 6
+tapt "Привал"; sleep 2; shot 28-rest; slide 0 0.97 0.4; slide 1 0.97 0.5; shot 29-rest-moved; tapt "Готово"; shot 30-rest-done
+tapt "Отменить"; sleep 2; shot 30a-rest-undone; sleep 5
 closeif "Сдвинь ползунок"
 # ---------- the bag
 tapt "Рюкзак"; sleep 3; shot 31-bag
@@ -142,6 +143,8 @@ tapt "Печенье"; sleep 1; slide 0 0.66 0.3; shot 35-card-slid; closeif "И
 tapt "Кофе"; sleep 1; shot 36-card-coffee; closeif "Изменить"
 drag "Орехи" "Съесть" 0 0 37-drag-zones; shot 38-ate-by-drag; sleep 9
 drag "Чай" "Выбросить"; shot 39-ended-removed; sleep 9
+# eaten to the last piece: the cell turns pale and goes to the end of its category; «Отменить» brings it back to its place
+tapt "Батончик"; sleep 1; tapt "Съел всё"; shot 39a-eaten-up; tapt "Отменить"; sleep 2; shot 39b-eaten-up-undone; sleep 5
 adb shell input swipe 540 1700 540 1000 400; sleep 1; shot 40-bag-lower
 tapt "Горелка"; sleep 1; shot 41-card-gear; closeif "Изменить"
 drag "Трусы" "Выбросить"; shot 42-ghost-removed; sleep 9
@@ -149,7 +152,11 @@ drag "Нож" "Горелка" 0 40 43-drag-reorder; shot 44-reordered; sleep 4;
 tapt "＋"; sleep 1; shot 45-plus-sheet; tapt "Из готового набора"; sleep 3; shot 46-kit
 adb shell input swipe 540 600 540 1500 300; sleep 1
 tapt "ОсновнаяПВД"; sleep 1; shot 47-layout-menu; tapt "Переименовать"; sleep 1; shot 48-rename; tapt "Отмена"
-tapt "ОсновнаяПВД"; sleep 1; tapt "Новая раскладка"; sleep 1; shot 49-new-layout; tapt "Отмена"
+tapt "ОсновнаяПВД"; sleep 1; tapt "Новая раскладка"; sleep 1; shot 49-new-layout
+# an empty layout: what it says and offers; then back to the layout with things
+tapt "Лёгкий"; tapt "Создать"; sleep 2; shot 49a-empty-layout
+adb shell input swipe 540 1500 540 700 300; sleep 1; shot 49b-empty-lower
+tapt "Лёгкий"; sleep 1; tapt "ОсновнаяПВД"; sleep 2; shot 49c-back
 tapt "Действия"; sleep 1; shot 50-actions; closeif "Сборы"
 # ---------- maps without the internet: the list of countries, the hiking kind, a download that goes on in its row
 tapt "Ещё"; sleep 2; tapt "Карты без интернета"; sleep 3; shot 51-maps

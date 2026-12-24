@@ -100,6 +100,8 @@ class AppState(context: Context) {
     /** Tells the user something; with [undo] the strip offers «Отменить». */
     @Synchronized fun say(text: String, undo: Undo? = null) { notes = (notes + Note(++noteId, text, undo)).takeLast(12) }
     @Synchronized fun seen(upTo: Long = Long.MAX_VALUE) { notes = notes.filter { it.id > upTo } }
+    /** One message is dealt with; the rest stay. */
+    @Synchronized fun seen(note: Note) { notes = notes.filter { it.id != note.id } }
 
     /** The old way to tell something: every message set here goes to the strip. */
     var message: String?

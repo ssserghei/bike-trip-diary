@@ -44,9 +44,11 @@ private val ink = Color(0xFFF4F1E8)
  */
 @Composable
 fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
+    // The scope belongs to the screen, not to a message: «Отменить» takes its message away at once, and a scope
+    // that went with it stopped the work halfway: the bag was put back, but the screen went on showing the old numbers
+    val scope = rememberCoroutineScope()
     val notes = state.notes
     val last = notes.lastOrNull() ?: return
-    val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     val unfolded = open && notes.size > 1
     // Long enough to read, and longer when there is something to take back
@@ -71,7 +73,8 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
     fun back(n: Note) {
         val u = n.undo ?: return
         open = false
-        state.seen()
+        // Only this message goes: the others keep their own «Отменить»
+        state.seen(n)
         scope.launch { state.undo(u); Sfx.play(Sfx.Kind.LOSE); state.say("↩️ Отменил: всё как было") }
     }
 

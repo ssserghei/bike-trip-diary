@@ -70,15 +70,17 @@ fun RestSheet(state: AppState, onBuy: () -> Unit, onSnack: () -> Unit, onClose: 
     val ml = changes.sumOf { (i, q) -> if (i.cat == ItemCat.WATER) (state.mlPer(i) ?: 0.0) * q else 0.0 }.toInt()
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("⛺ Привал", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             Text("Сдвинь ползунок туда, сколько осталось. Всё запишу в дневник разом.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (all.isEmpty()) Text("В рюкзаке сейчас нет еды и воды. Если что-то купил или набрал воды, отметь это кнопкой ниже.", fontSize = 14.sp)
-            food.forEach { i -> RestRow(state, i, left[i.id]) { left[i.id] = it } }
-            if (rest.isNotEmpty()) {
-                TextButton(onClick = { more = !more }) { Text(if (more) "Аптечка и расходники ▴" else "Аптечка и расходники (${rest.size}) ▾") }
-                if (more) rest.forEach { i -> RestRow(state, i, left[i.id]) { left[i.id] = it } }
+            // Only the list scrolls: with six things in the bag the button that writes it all down used to lie below the screen
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (all.isEmpty()) Text("В рюкзаке сейчас нет еды и воды. Если что-то купил или набрал воды, отметь это кнопкой ниже.", fontSize = 14.sp)
+                food.forEach { i -> RestRow(state, i, left[i.id]) { left[i.id] = it } }
+                if (rest.isNotEmpty()) {
+                    TextButton(onClick = { more = !more }) { Text(if (more) "Аптечка и расходники ▴" else "Аптечка и расходники (${rest.size}) ▾") }
+                    if (more) rest.forEach { i -> RestRow(state, i, left[i.id]) { left[i.id] = it } }
+                }
             }
             if (changes.isNotEmpty() && (kcal > 0 || ml > 0)) {
                 val parts = listOfNotNull(if (ml > 0) "💧 $ml мл" else null, if (kcal > 0) "🔥 $kcal ккал" else null)

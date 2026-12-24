@@ -543,7 +543,10 @@ fun InventoryScreen(state: AppState) {
                             Box(Modifier.weight(1f).padding(horizontal = 8.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                             androidx.compose.material3.Text(if (shut) "▸" else "▾", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (!shut) FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
+                        // A row whose cells only swap places is not laid out again by this version of the layout library:
+                        // the new order showed up after a restart. So a new order makes a new row.
+                        if (!shut) androidx.compose.runtime.key(cells.map { state.best(it).id }) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) {
                             cells.forEach { g ->
                                 val item = state.best(g)
                                 androidx.compose.runtime.key(item.id) {
@@ -565,6 +568,7 @@ fun InventoryScreen(state: AppState) {
                                     }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -921,7 +925,8 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, co
     val over = drag.item != null && drag.item?.cat == item.cat && drag.over() == null && drag.overItem() == item.id
     val after = over && (drag.cells[item.id]?.let { drag.pos.x > it.center.x } ?: false)
     val mark = MaterialTheme.colorScheme.primary
-    DisposableEffect(item.id) { onDispose { drag.cells.remove(item.id) } }
+    // A cell that goes away while it is held (its row was laid out anew) lets go of the thing, or the drop zones would stay
+    DisposableEffect(item.id) { onDispose { drag.cells.remove(item.id); if (drag.item?.id == item.id) drag.item = null } }
     Column(
         Modifier.size(width, 62.dp)
             .onGloballyPositioned { where.value = it.positionInRoot(); drag.cells[item.id] = it.boundsInRoot() }
