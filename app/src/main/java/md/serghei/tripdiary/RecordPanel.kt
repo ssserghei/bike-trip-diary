@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +58,11 @@ import kotlinx.coroutines.launch
 
 /** Start/pause/stop of track recording, live numbers and one-tap surface switching. */
 @Composable
-fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+fun RecordPanel(
+    state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, modifier: Modifier = Modifier,
+    /** Where the free space on the right begins, pixels from the top. */
+    onFreeTop: (Int) -> Unit = {},
+) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var confirmStop by remember { mutableStateOf(false) }
@@ -85,36 +91,45 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
 
     var strip by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("strip_open", true)) }
     fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("rec_open", open).apply() }
+    var stripH by remember { mutableStateOf(0) }
+    var cardH by remember { mutableStateOf(0) }
+    val wide = !open && Recorder.active
+    LaunchedEffect(stripH, cardH, wide) { onFreeTop(stripH + if (wide) cardH else 0) }
     Column(modifier) {
-    Row(Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.onSizeChanged { stripH = it.height }.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) { HealthStrip(bars, strip, onToggle = { strip = !strip; Recorder.prefs(ctx).edit().putBoolean("strip_open", strip).apply() }, onLimits = { limits = true }) }
         // Opens a ready SMS with coordinates; nothing is sent by the tap itself
         androidx.compose.material3.Text("🆘", fontSize = 22.sp, modifier = Modifier.clickable { sos = true }.padding(horizontal = 8.dp, vertical = 6.dp))
     }
     if (!open) {
-        // Collapsed: one red button; a tap opens the block, nothing starts or stops by itself
-        Row(Modifier.padding(start = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Collapsed: the red button opens the block, nothing starts or stops by itself
+        @Composable
+        fun RecButton() = Box(
+            Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (Recorder.active && !Recorder.paused) Color(0xFFD32F2F) else Color(0xFF757575))
+                .clickable { toggle() },
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.Text(if (Recorder.paused) "⏸" else "⏺", fontSize = 20.sp, color = Color.White)
+        }
+        if (!Recorder.active) Box(Modifier.padding(start = 8.dp, top = 6.dp)) { RecButton() }
+        // While recording: numbers big enough to read on the move and in the sun
+        else Row(
+            Modifier.onSizeChanged { cardH = it.height }.fillMaxWidth().padding(start = 8.dp, top = 6.dp, end = 8.dp)
+                .shadow(3.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surface).clickable { toggle() }.padding(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RecButton()
+            BigNumber("%.0f".format(if (Recorder.paused) 0.0 else Recorder.speedKmh.toDouble()), "км/ч", Modifier.weight(1f))
+            BigNumber("%.1f".format(Recorder.distM / 1000), "км", Modifier.weight(1f))
+            BigNumber(Fmt.duration(Recorder.movingSec), "в движении", Modifier.weight(1f))
             Box(
                 Modifier.size(46.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(if (Recorder.active && !Recorder.paused) Color(0xFFD32F2F) else Color(0xFF757575))
-                    .clickable { toggle() },
+                    .background(MaterialTheme.colorScheme.secondaryContainer)
+                    .clickable { if (Recorder.paused) Recorder.resume(ctx) else Recorder.pause(ctx) },
                 contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Text(if (Recorder.paused) "⏸" else "⏺", fontSize = 20.sp, color = Color.White)
-            }
-            if (Recorder.active) {
-                androidx.compose.material3.Text(
-                    Fmt.km(Recorder.distM), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                        .clickable { toggle() }.padding(horizontal = 6.dp, vertical = 3.dp),
-                )
-                Box(
-                    Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f))
-                        .clickable { if (Recorder.paused) Recorder.resume(ctx) else Recorder.pause(ctx) },
-                    contentAlignment = Alignment.Center,
-                ) { androidx.compose.material3.Text(if (Recorder.paused) "▶" else "⏸", fontSize = 16.sp) }
-            }
+            ) { androidx.compose.material3.Text(if (Recorder.paused) "▶" else "⏸", fontSize = 18.sp) }
         }
     } else Card(
         Modifier.padding(start = 8.dp, top = 6.dp, end = 64.dp),
@@ -192,6 +207,14 @@ fun RecordPanel(state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, m
             },
             dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Отмена") } },
         )
+    }
+}
+
+@Composable
+private fun BigNumber(value: String, unit: String, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        androidx.compose.material3.Text(value, fontSize = 26.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(unit, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

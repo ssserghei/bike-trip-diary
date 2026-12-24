@@ -20,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +40,9 @@ import java.net.URL
 object OfflineMaps {
     const val SITE = "https://download.mapsforge.org/maps/v5/europe/"
     val presets = listOf("Молдова" to "moldova", "Румыния" to "romania", "Украина" to "ukraine", "Болгария" to "bulgaria", "Венгрия" to "hungary")
+
+    /** Outlives the settings page, so a download goes on when the page is closed. */
+    val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
 
     /** Changes when the set of files changes, so screens redraw. */
     var version by mutableStateOf(0)
@@ -101,7 +103,7 @@ object OfflineMaps {
 @Composable
 fun OfflineMapsSection(state: AppState) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = OfflineMaps.scope
     var url by remember { mutableStateOf(OfflineMaps.SITE + "moldova.map") }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch { state.message = OfflineMaps.import(ctx.applicationContext, uri) }

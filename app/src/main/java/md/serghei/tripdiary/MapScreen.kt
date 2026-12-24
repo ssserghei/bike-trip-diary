@@ -25,7 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -81,8 +86,8 @@ fun MapScreen(state: AppState) {
     var pin by remember { mutableStateOf<GeoPoint?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
-    var layerMenu by remember { mutableStateOf(false) }
-    var styleMenu by remember { mutableStateOf(false) }
+    var viewSheet by remember { mutableStateOf(false) }
+    var freeTop by remember { mutableIntStateOf(0) }
     var showReport by remember { mutableStateOf(false) }
     var bagPick by remember { mutableStateOf<BagMode?>(null) }
     var bagAction by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
@@ -458,86 +463,62 @@ fun MapScreen(state: AppState) {
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
-        RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart))
+        RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart), onFreeTop = { freeTop = it })
         dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
         if (chatOpen) ChatDialog(state) { chatOpen = false }
         pin?.let { p -> PinDialog(state, p) { pin = null } }
 
-        // Right side: map buttons
+        // Right side: only what is needed on the move; the rest is in the «Вид карты» sheet
         Column(
-            // Below the health bars that run across the whole top
-            Modifier.align(Alignment.TopEnd).padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = 66.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.align(Alignment.TopEnd).offset { androidx.compose.ui.unit.IntOffset(0, freeTop) }.padding(top = 10.dp, end = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            SmallFloatingActionButton(onClick = {
+            MapButton("◎") {
                 val me = myLocation.myLocation
                 if (me != null) mapView.controller.animateTo(me, 16.0, 600L)
                 else state.message = "Жду сигнал GPS…"
-            }) { Text("◎", fontSize = 20.sp) }
-            SmallFloatingActionButton(
-                onClick = {
-                    state.pickHeadingUp(!state.headingUp)
-                    state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
-                },
-                containerColor = if (state.headingUp) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
-            ) { Text(if (state.headingUp) "🧭" else "N", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
-            SmallFloatingActionButton(onClick = {
+            }
+            MapButton(if (state.headingUp) "🧭" else "N", on = state.headingUp) {
+                state.pickHeadingUp(!state.headingUp)
+                state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
+            }
+            MapButton("🗺") { viewSheet = true }
+            if (Party.mates.isNotEmpty()) MapButton(if (Squad.unread > 0) "💬" + Squad.unread else "💬", small = Squad.unread > 0) { chatOpen = true }
+            // Picking a stretch: the way out stays in sight
+            if (segMode) MapButton("📏", on = true) {
+                segMode = false; segA = null; segPeriod = null
+                segLine.setPoints(emptyList()); mapView.invalidate()
+            }
+        }
+        if (viewSheet) MapViewSheet(
+            state,
+            onBase = { b ->
+                val err = MapLayers.apply(mapView, b, ctx)
+                if (err != null) state.message = err else state.pickMapBase(b)
+                mapView.invalidate()
+            },
+            onStyle = { state.pickTrackStyle(it); showLegend = true },
+            legend = showLegend,
+            onLegend = { showLegend = !showLegend },
+            onWhole = {
                 val pts = ArrayList<GeoPoint>()
                 state.entries.filter { !it.imported && it.hasLocation }.forEach { pts += GeoPoint(it.lat!!, it.lon!!) }
                 if (pts.size < 2) state.message = "Пока нечего показывать целиком"
                 else mapView.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(pts), true, 60)
-            }) { Text("⤢", fontSize = 20.sp) }
-            Box {
-                SmallFloatingActionButton(onClick = { layerMenu = true }) { Text(state.mapBase.emoji, fontSize = 18.sp) }
-                androidx.compose.material3.DropdownMenu(expanded = layerMenu, onDismissRequest = { layerMenu = false }) {
-                    MapBase.entries.forEach { b ->
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text((if (b == state.mapBase) "✓ " else "") + "${b.emoji} ${b.title}") },
-                            onClick = {
-                                layerMenu = false
-                                val err = MapLayers.apply(mapView, b, ctx)
-                                if (err != null) state.message = err else state.pickMapBase(b)
-                                mapView.invalidate()
-                            },
-                        )
-                    }
-                    androidx.compose.material3.HorizontalDivider()
-                    Relief.entries.forEach { r ->
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text((if (r == state.relief) "✓ " else "") + "⛰ ${r.title}") },
-                            onClick = { state.pickRelief(r); layerMenu = false },
-                        )
-                    }
-                }
-            }
-            SmallFloatingActionButton(onClick = { showLegend = !showLegend }) { Text("🎨", fontSize = 18.sp) }
-            SmallFloatingActionButton(
-                onClick = {
-                    segMode = !segMode; segA = null; segPeriod = null
-                    segLine.setPoints(emptyList()); mapView.invalidate()
-                    if (segMode) state.message = "📏 Тапни на треке начало отрезка, потом конец"
-                },
-                containerColor = if (segMode) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.primaryContainer,
-            ) { Text("📏", fontSize = 18.sp) }
-            Box {
-                SmallFloatingActionButton(onClick = { styleMenu = true }) { Text(state.trackStyle.emoji, fontSize = 18.sp) }
-                androidx.compose.material3.DropdownMenu(expanded = styleMenu, onDismissRequest = { styleMenu = false }) {
-                    Text("Цвет пройденного трека:", fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp))
-                    TrackStyle.entries.forEach { s ->
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text((if (s == state.trackStyle) "✓ " else "") + "${s.emoji} ${s.title}") },
-                            onClick = { state.pickTrackStyle(s); styleMenu = false; showLegend = true },
-                        )
-                    }
-                }
-            }
-        }
+            },
+            onSegment = {
+                segMode = true; segA = null; segPeriod = null
+                segLine.setPoints(emptyList()); mapView.invalidate()
+                state.message = "📏 Тапни на треке начало отрезка, потом конец"
+            },
+        ) { viewSheet = false }
 
         if (showLegend) {
-            Card(Modifier.align(Alignment.CenterStart).padding(10.dp)) {
+            // A tap on the key puts it away
+            Card(Modifier.align(Alignment.CenterStart).padding(10.dp).clip(RoundedCornerShape(12.dp)).clickable { showLegend = false }) {
                 Column(Modifier.padding(10.dp)) {
                     val style = state.trackStyle
-                    Text("${style.emoji} ${style.title}", fontWeight = FontWeight.Bold)
+                    Text("${style.emoji} ${style.title}   ✕", fontWeight = FontWeight.Bold)
                     val rows: List<Pair<Int, String>> = when (style) {
                         TrackStyle.SURFACE -> Road.colors.map { (name, c) -> c to name }
                         TrackStyle.SPEED -> Geo.speedBands.map { it.color to it.label }
@@ -614,22 +595,15 @@ fun MapScreen(state: AppState) {
                 if (uri == null) state.message = "Не удалось создать файл для фото"
                 else { pendingCamera = uri; camera.launch(uri) }
             }
-            SmallFloatingActionButton(
-                onClick = { takePhoto() },
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
-            ) { Text("📷", fontSize = 20.sp) }
-            if (Party.mates.isNotEmpty()) SmallFloatingActionButton(
-                onClick = { chatOpen = true },
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 68.dp, bottom = 16.dp),
-            ) { androidx.compose.material3.Text(if (Squad.unread > 0) "💬" + Squad.unread else "💬", fontSize = if (Squad.unread > 0) 14.sp else 20.sp) }
-            // Backpack in / out and the report button, big enough for a gloved thumb.
-            Column(
-                Modifier.align(Alignment.BottomEnd).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            // The four things done on the move, in one row under the thumb, big enough for a glove
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom,
             ) {
+                BigRound("📷", "Фото", Color(0xFF6A1B9A)) { takePhoto() }
                 BigRound("🛒", "Пополнить", Color(0xFF2E7D32)) { bagPick = BagMode.ADD }
                 BigRound("😋", "Потратить", Color(0xFF1565C0)) { bagPick = BagMode.TAKE }
-                BigRound("⚡", null, Color(0xFFFF8F00)) { showReport = true }
+                BigRound("⚡", "Событие", Color(0xFFFF8F00)) { showReport = true }
             }
             if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onDismiss = { showReport = false })
         }
@@ -655,9 +629,70 @@ private fun BigRound(emoji: String, label: String?, color: Color, onClick: () ->
         ) { Text(emoji, fontSize = 28.sp) }
         if (label != null) {
             Text(
-                label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White,
+                label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
                 modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 4.dp),
             )
+        }
+    }
+}
+
+@Composable
+private fun MapButton(sign: String, on: Boolean = false, small: Boolean = false, onClick: () -> Unit) {
+    Box(
+        Modifier.size(48.dp).shadow(4.dp, RoundedCornerShape(14.dp)).clip(RoundedCornerShape(14.dp))
+            .background(if (on) Color(0xFFFFEB3B) else MaterialTheme.colorScheme.surface).clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Text(sign, fontSize = if (small) 14.sp else 21.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            color = if (on) Color.Black else MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** Everything about the look of the map in one place, each choice with its name. */
+@Composable
+private fun MapViewSheet(
+    state: AppState, onBase: (MapBase) -> Unit, onStyle: (TrackStyle) -> Unit, legend: Boolean,
+    onLegend: () -> Unit, onWhole: () -> Unit, onSegment: () -> Unit, onClose: () -> Unit,
+) {
+    @Composable
+    fun Pick(emoji: String, name: String, on: Boolean, onClick: () -> Unit) = Column(
+        Modifier.size(82.dp, 82.dp).clip(RoundedCornerShape(14.dp)).clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(50.dp).clip(RoundedCornerShape(14.dp))
+                .background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.material3.Text(emoji, fontSize = 22.sp) }
+        Text(name, fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center, maxLines = 2,
+            fontWeight = if (on) FontWeight.Bold else null, modifier = Modifier.padding(top = 2.dp))
+    }
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp)) {
+            Text("Вид карты", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Text("Какая карта", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                MapBase.entries.forEach { b ->
+                    val name = when (b) { MapBase.OSM -> "Обычная"; MapBase.SAT -> "Со спутника"; MapBase.OFFLINE -> "Без интернета" }
+                    Pick(b.emoji, name, state.mapBase == b) { onBase(b) }
+                }
+            }
+            Text("Рельеф цветом", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Relief.entries.forEach { r ->
+                    FilterChip(selected = state.relief == r, onClick = { state.pickRelief(r) },
+                        label = { Text(if (r == Relief.OFF) "Нет" else "до ${r.top} м") })
+                }
+            }
+            Text("Чем раскрасить пройденный путь", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp, bottom = 4.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TrackStyle.entries.forEach { s -> Pick(s.emoji, s.title.substringBefore(','), state.trackStyle == s) { onStyle(s) } }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onClose(); onWhole() }) { Text("⤢ Весь путь") }
+                OutlinedButton(onClick = { onClose(); onSegment() }) { Text("📏 Отрезок") }
+                OutlinedButton(onClick = { onClose(); onLegend() }) { Text(if (legend) "🎨 Убрать подсказку цветов" else "🎨 Что значат цвета") }
+            }
         }
     }
 }

@@ -11,17 +11,32 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,11 +113,7 @@ fun App(state: AppState) {
     val ctx = LocalContext.current
     val dark = Night.isDark()
     Night.dark = dark
-    val scheme = when {
-        Build.VERSION.SDK_INT >= 31 -> if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> androidx.compose.material3.darkColorScheme()
-        else -> lightColorScheme()
-    }
+    val scheme = if (dark) Look.dark else Look.light
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     var lastRecorded by remember { mutableStateOf<Long?>(null) }
@@ -242,15 +253,25 @@ fun App(state: AppState) {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {
-                NavigationBar {
+                // Six named tabs: the standard bar is made for five and cuts the outer ones
+                Row(
+                    Modifier.fillMaxWidth().background(scheme.surfaceContainer)
+                        .windowInsetsPadding(NavigationBarDefaults.windowInsets).height(66.dp).selectableGroup(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     tabs.forEachIndexed { i, (icon, label) ->
-                        NavigationBarItem(
-                            selected = tab == i,
-                            onClick = { tab = i },
-                            icon = { Text(icon, fontSize = 20.sp) },
-                            label = { Text(label, fontSize = 11.sp, maxLines = 1) },
-                            alwaysShowLabel = false,
-                        )
+                        val on = tab == i
+                        Column(
+                            Modifier.weight(1f).fillMaxHeight().selectable(selected = on, role = Role.Tab, onClick = { tab = i }),
+                            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                        ) {
+                            Box(
+                                Modifier.size(52.dp, 32.dp).clip(RoundedCornerShape(16.dp)).background(if (on) scheme.primary else Color.Transparent),
+                                contentAlignment = Alignment.Center,
+                            ) { Text(icon, fontSize = 20.sp) }
+                            Text(label, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1, softWrap = false,
+                                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) scheme.primary else scheme.onSurface)
+                        }
                     }
                 }
             },
