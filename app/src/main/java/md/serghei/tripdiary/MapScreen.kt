@@ -173,11 +173,11 @@ fun MapScreen(state: AppState) {
             onChip = { pins -> mapView.controller.animateTo(GeoPoint(pins[0].lat, pins[0].lon), maxOf(mapView.zoomLevelDouble, 14.0), 700L) },
         )
     }
+    matesOverlay.me = { myLocation.myLocation ?: whereAmI()?.let { GeoPoint(it.latitude, it.longitude) } }
     // Companions move, come into reach and their places grow old: the icons follow
     LaunchedEffect(Party.mates, Near.status) {
         while (true) {
             matesOverlay.pins = matePins()
-            matesOverlay.me = whereAmI()?.let { GeoPoint(it.latitude, it.longitude) }
             mapView.invalidate()
             kotlinx.coroutines.delay(30_000)
         }
@@ -730,9 +730,11 @@ private fun BigRound(emoji: String, label: String?, color: Color, onLong: (() ->
             contentAlignment = Alignment.Center,
         ) { Text(emoji, fontSize = 28.sp) }
         if (label != null) {
+            // The word is a part of the button: a finger that lands on it must not fall through to the map
             Text(
                 label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
-                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000)).padding(horizontal = 4.dp),
+                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x99000000))
+                    .combinedClickable(onLongClick = onLong, onClick = onClick).padding(horizontal = 4.dp),
             )
         }
     }

@@ -99,10 +99,10 @@ class MatesOverlay(ctx: Context, private val onTap: (List<MatePin>) -> Unit, pri
     var pins: List<MatePin> = emptyList()
     /** Parts of the screen under the app's own buttons, pixels from each edge: arrows keep off them. */
     var keepOff = RectF(0f, 0f, 0f, 0f)
+    /** Where I am right now, for the distance on the arrows: asked at every drawing, so it is never stale. */
+    var me: () -> GeoPoint? = { null }
     /** Arrows to those outside the screen; put away while a found place is shown, they would lie on it. */
     var arrows = true
-    /** Where I am, for the distance on the arrows. */
-    var me: GeoPoint? = null
 
     private val d = ctx.resources.displayMetrics.density
     private class Hit(val rect: RectF, val pins: List<MatePin>, val chip: Boolean)
@@ -162,7 +162,7 @@ class MatesOverlay(ctx: Context, private val onTap: (List<MatePin>) -> Unit, pri
             else out += Hit(drawCrowd(c, g, now), g.pins, false)
         }
         // Those out of sight: the nearest few, each as an arrow at the edge of the screen
-        val here = me
+        val here = me()
         fun far(g: Group) = here?.let { Geo.dist(it.latitude, it.longitude, g.pins[0].lat, g.pins[0].lon) }
         val placed = ArrayList<RectF>()
         if (arrows) for (g in chips.sortedBy { far(it) ?: Double.MAX_VALUE }.take(4)) out += Hit(drawChip(c, g, w, h, far(g), placed, now), g.pins, true)
@@ -245,9 +245,18 @@ class MatesOverlay(ctx: Context, private val onTap: (List<MatePin>) -> Unit, pri
         val k = minOf(kx, ky).coerceIn(0f, 1f)
         val box = RectF(0f, 0f, wide, tall)
         box.offsetTo((cx + dx * k - wide / 2).coerceIn(left, maxOf(left, right - wide)), (cy + dy * k - tall / 2).coerceIn(top, maxOf(top, bottom - tall)))
-        // Two arrows do not lie on each other: the later one moves down, or up at the bottom edge
-        var tries = 0
-        while (placed.any { RectF.intersects(it, box) } && tries++ < 6) box.offset(0f, if (box.bottom + tall + 4 * d <= bottom) tall + 4 * d else -(tall + 4 * d))
+        // Two arrows do not lie on each other: the later one takes the nearest free place below or above
+        if (placed.any { RectF.intersects(it, box) }) {
+            val step = tall + 4 * d
+            val y0 = box.top
+            for (n in 1..8) {
+                val free = listOf(y0 + n * step, y0 - n * step).firstOrNull { y ->
+                    y >= top && y + tall <= bottom && placed.none { RectF.intersects(it, RectF(box.left, y, box.right, y + tall)) }
+                } ?: continue
+                box.offsetTo(box.left, free)
+                break
+            }
+        }
         placed += box
         pill(c, box, android.graphics.Color.WHITE, 245)
         face(c, p, box.left + 4 * d + r, box.centerY(), r, 255)
@@ -255,7 +264,8 @@ class MatesOverlay(ctx: Context, private val onTap: (List<MatePin>) -> Unit, pri
         val ax = box.left + 2 * r + 15 * d; val ay = box.centerY()
         c.save()
         c.rotate(Math.toDegrees(Math.atan2(dy.toDouble(), dx.toDouble())).toFloat() + 90f, ax, ay)
-        val arrow = Path().apply { moveTo(ax, ay - 6 * d); lineTo(ax + 5 * d, ay + 5 * d); lineTo(ax, ay + 2 * d); lineTo(ax - 5 * d, ay + 5 * d); close() }
+        // A slim triangle: its sharp end cannot be taken for the tail
+        val arrow = Path().apply { moveTo(ax, ay - 7.5f * d); lineTo(ax + 4.5f * d, ay + 5 * d); lineTo(ax - 4.5f * d, ay + 5 * d); close() }
         fill.color = 0xFF1C2B23.toInt(); fill.alpha = 255
         c.drawPath(arrow, fill)
         c.restore()
