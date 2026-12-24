@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 10) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 11) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -73,6 +73,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         addKind(db)
         addBags(db)
         addBagQty(db)
+        addBagOrder(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -88,6 +89,18 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 8) addKind(db)
         if (oldVersion < 9) addBags(db)
         if (oldVersion < 10) addBagQty(db)
+        if (oldVersion < 11) addBagOrder(db)
+    }
+
+    /**
+     * v11: what counts as a full stock of a thing in this bag (the bar under its cell is measured against it; NULL = the
+     * level right after the last refill), and the place the owner gave the thing among its neighbours (0 = by name).
+     */
+    private fun addBagOrder(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE bag_items ADD COLUMN full REAL")
+        db.execSQL("ALTER TABLE bag_items ADD COLUMN pos INTEGER NOT NULL DEFAULT 0")
+        // An amount set by hand before this version is what the owner took along: its bar starts full
+        db.execSQL("UPDATE bag_items SET full = qty WHERE qty IS NOT NULL")
     }
 
     /** v10: how many of a shared thing go into this bag (socks ×6 at home, one pair for a day hike). NULL = all there is. */
@@ -219,7 +232,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
 
     /** A piece split off a thing lies in every bag where the thing lies. */
     fun linkLike(from: Long, id: Long) {
-        writableDatabase.execSQL("INSERT OR IGNORE INTO bag_items(bag, item_id, qty) SELECT bag, ?, qty FROM bag_items WHERE item_id=?", arrayOf<Any>(id, from))
+        writableDatabase.execSQL("INSERT OR IGNORE INTO bag_items(bag, item_id, qty, full, pos) SELECT bag, ?, qty, full, pos FROM bag_items WHERE item_id=?", arrayOf<Any>(id, from))
     }
 
     /** Own amounts of things in a bag: item id → how many are taken. Things without a line are taken whole. */
@@ -235,6 +248,70 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         ids.forEach { writableDatabase.update("bag_items", v, "bag=? AND item_id=?", arrayOf(bag, it.toString())) }
     }
 
+    /** What the owner counts as a full stock of things in a bag: item id → amount. Without a line: the level after the last refill. */
+    fun fulls(bag: String = kind): Map<Long, Double> =
+        readableDatabase.rawQuery("SELECT item_id, full FROM bag_items WHERE bag=? AND full IS NOT NULL", arrayOf(bag)).use { c ->
+            val out = HashMap<Long, Double>()
+            while (c.moveToNext()) out[c.getLong(0)] = c.getDouble(1)
+            out
+        }
+
+    fun setFull(bag: String, ids: Collection<Long>, full: Double?) {
+        val v = ContentValues().apply { if (full == null) putNull("full") else put("full", full) }
+        ids.forEach { writableDatabase.update("bag_items", v, "bag=? AND item_id=?", arrayOf(bag, it.toString())) }
+    }
+
+    /** Places the owner gave to things in a bag: item id → place, counted from 1. Things without a place go by name. */
+    fun order(bag: String = kind): Map<Long, Int> =
+        readableDatabase.rawQuery("SELECT item_id, pos FROM bag_items WHERE bag=? AND pos>0", arrayOf(bag)).use { c ->
+            val out = HashMap<Long, Int>()
+            while (c.moveToNext()) out[c.getLong(0)] = c.getInt(1)
+            out
+        }
+
+    fun setOrder(bag: String, pos: Map<Long, Int>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            pos.forEach { (id, p) -> db.execSQL("UPDATE bag_items SET pos=? WHERE bag=? AND item_id=?", arrayOf<Any>(p, bag, id)) }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    fun clearOrder(bag: String) { writableDatabase.execSQL("UPDATE bag_items SET pos=0 WHERE bag=?", arrayOf<Any>(bag)) }
+
+    /** A line of bag_items as it is, for putting it back after «Отменить». */
+    class BagRow(val bag: String, val itemId: Long, val qty: Double?, val full: Double?, val pos: Int)
+
+    fun bagRows(ids: Collection<Long>): List<BagRow> {
+        if (ids.isEmpty()) return emptyList()
+        return readableDatabase.rawQuery("SELECT bag, item_id, qty, full, pos FROM bag_items WHERE item_id IN (${ids.joinToString(",")})", null).use { c ->
+            val out = ArrayList<BagRow>()
+            while (c.moveToNext()) out += BagRow(c.getString(0), c.getLong(1), if (c.isNull(2)) null else c.getDouble(2),
+                if (c.isNull(3)) null else c.getDouble(3), c.getInt(4))
+            out
+        }
+    }
+
+    /** Puts the bag lines of these things back exactly as they were. */
+    fun putBagRows(ids: Collection<Long>, rows: List<BagRow>) {
+        if (ids.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("DELETE FROM bag_items WHERE item_id IN (${ids.joinToString(",")})")
+            rows.forEach { r ->
+                val v = ContentValues().apply {
+                    put("bag", r.bag); put("item_id", r.itemId); put("pos", r.pos)
+                    if (r.qty == null) putNull("qty") else put("qty", r.qty)
+                    if (r.full == null) putNull("full") else put("full", r.full)
+                }
+                db.insertWithOnConflict("bag_items", null, v, SQLiteDatabase.CONFLICT_REPLACE)
+            }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
     /** Something came into the open bag or left it: its own amount there follows. */
     private fun adjustLimit(itemId: Long, delta: Double) {
         val db = writableDatabase
@@ -243,6 +320,8 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         } ?: return
         if (ItemCat.of(row.third).consumable) {
             db.execSQL("UPDATE bag_items SET qty = MAX(0, qty + ?) WHERE bag=? AND qty IS NOT NULL AND item_id=?", arrayOf<Any>(delta, kind, itemId))
+            // A refill: what is in the bag now is the new full stock (NULL: counted from the moves)
+            if (delta > 0) db.execSQL("UPDATE bag_items SET full = qty WHERE bag=? AND item_id=?", arrayOf<Any>(kind, itemId))
         } else {
             // All pieces of one thing carry the same amount
             db.execSQL("UPDATE bag_items SET qty = MAX(0, qty + ?) WHERE bag=? AND qty IS NOT NULL AND item_id IN " +
@@ -262,6 +341,14 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         writableDatabase.update("items", ContentValues().apply { put("archived", 1) }, "id=?", arrayOf(id.toString()))
     }
 
+    /** A thing hidden a moment ago comes back («Отменить»). */
+    fun restoreItem(id: Long) {
+        writableDatabase.update("items", ContentValues().apply { put("archived", 0) }, "id=?", arrayOf(id.toString()))
+    }
+
+    /** Takes a move back as if it had never been written; the bag lines are put back separately. */
+    fun deleteMove(id: Long) { writableDatabase.delete("moves", "id=?", arrayOf(id.toString())) }
+
     fun addMove(m: Move): Long {
         val v = ContentValues().apply {
             put("item_id", m.itemId); put("time", m.time); put("delta", m.delta); put("kind", m.kind)
@@ -275,7 +362,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
 
     fun moves(from: Long = 0, to: Long = Long.MAX_VALUE): List<Move> =
         readableDatabase.rawQuery(
-            "SELECT * FROM moves WHERE time>=? AND time<? ORDER BY time",
+            "SELECT * FROM moves WHERE time>=? AND time<? ORDER BY time, id",
             arrayOf(from.toString(), to.toString())
         ).use { c ->
             val out = ArrayList<Move>()

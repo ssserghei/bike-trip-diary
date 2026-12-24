@@ -7,7 +7,49 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private class Loaded(val entries: List<Entry>, val tracks: List<Track>, val items: List<Item>, val moves: List<Move>, val limits: Map<Long, Double>)
+private class Loaded(val entries: List<Entry>, val tracks: List<Track>, val items: List<Item>, val moves: List<Move>, val limits: Map<Long, Double>,
+                     val fulls: Map<Long, Double>, val order: Map<Long, Int>)
+
+/**
+ * What the moves of the bag add up to: [now] is what there is of each thing, [top] what there was right after its
+ * last refill. A stock never goes below zero: when more was eaten than was written down, the shelf is simply empty
+ * and the next refill starts from nothing.
+ */
+class Stock(val now: Map<Long, Double>, val top: Map<Long, Double>) {
+    companion object {
+        /** [moves] in the order they happened. */
+        fun of(moves: List<Move>): Stock {
+            val now = HashMap<Long, Double>(); val top = HashMap<Long, Double>()
+            for (m in moves) {
+                val v = Math.round(((now[m.itemId] ?: 0.0) + m.delta).coerceAtLeast(0.0) * 1e6) / 1e6
+                now[m.itemId] = v
+                if (m.delta > 0 && v > 0.0001) top[m.itemId] = v
+            }
+            return Stock(now, top)
+        }
+    }
+}
+
+/** What one action in the bag changed, kept for a short while so that «Отменить» can put it back. */
+class Undo internal constructor() {
+    internal val items = LinkedHashMap<Long, Item>()
+    internal val rows = HashMap<Long, List<Db.BagRow>>()
+    internal val moves = ArrayList<Long>()
+    internal val entries = ArrayList<Long>()
+    /** Things the action itself created: they go away again. */
+    internal val made = ArrayList<Long>()
+
+    /** Several actions taken back as one; of two memories of one thing the earlier wins. */
+    operator fun plusAssign(o: Undo?) {
+        o ?: return
+        o.items.forEach { (k, v) -> if (k !in items) items[k] = v }
+        o.rows.forEach { (k, v) -> if (k !in rows) rows[k] = v }
+        moves += o.moves; entries += o.entries; made += o.made
+    }
+}
+
+/** A short message of the app, shown as a strip at the top of the screen. */
+class Note(val id: Long, val text: String, val undo: Undo? = null)
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
@@ -45,7 +87,21 @@ class AppState(context: Context) {
 
     /** Entry being edited (full-screen editor), or null. */
     var editing by mutableStateOf<Entry?>(null)
-    var message by mutableStateOf<String?>(null)
+    /** Messages waiting to be seen, oldest first. The strip at the top shows the last one. */
+    var notes by mutableStateOf<List<Note>>(emptyList())
+        private set
+    private var noteId = 0L
+
+    /** Tells the user something; with [undo] the strip offers «Отменить». */
+    @Synchronized fun say(text: String, undo: Undo? = null) { notes = (notes + Note(++noteId, text, undo)).takeLast(12) }
+    @Synchronized fun seen(upTo: Long = Long.MAX_VALUE) { notes = notes.filter { it.id > upTo } }
+
+    /** The old way to tell something: every message set here goes to the strip. */
+    var message: String?
+        get() = null
+        set(v) { if (!v.isNullOrBlank()) say(v) }
+    /** The party chat is open over everything else. */
+    var chatOpen by mutableStateOf(false)
     /** GPX files shared to the app from OsmAnd or a file manager, waiting to be imported. */
     var incoming by mutableStateOf<List<android.net.Uri>>(emptyList())
 
@@ -60,8 +116,8 @@ class AppState(context: Context) {
         private set
 
     suspend fun reload() {
-        val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves(), db.limits()) }
-        entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves; limits = l.limits
+        val l = withContext(Dispatchers.IO) { Loaded(db.entries(), db.tracks(), db.items(), db.moves(), db.limits(), db.fulls(), db.order()) }
+        entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves; limits = l.limits; fulls = l.fulls; order = l.order
         // What companions may be shown: the open layout, one line per thing
         Squad.setBag(appContext, layouts().firstOrNull { it.key == bag }?.name ?: "", kind,
             stacks().map { it to carried(pieces(it)) }.filter { it.second > 0.0001 || !it.first.cat.consumable })
@@ -193,6 +249,25 @@ class AppState(context: Context) {
 
     fun limitOf(g: List<Item>): Double? = g.firstNotNullOfOrNull { limits[it.id] }
 
+    /** What the owner set as a full stock in the open layout: item id → amount. */
+    var fulls by mutableStateOf<Map<Long, Double>>(emptyMap())
+        private set
+    /** Places the owner gave to things in the open layout: item id → place. */
+    var order by mutableStateOf<Map<Long, Int>>(emptyMap())
+        private set
+
+    /** The amount that counts as 100 % for the stock bar: what was taken along, or what there was after the last refill. */
+    fun fullOf(i: Item): Double? = fulls[i.id] ?: count().top[i.id]
+
+    /** How full the stock of a consumable is, in percent of [fullOf]; null when there is nothing to compare with. */
+    fun leftPct(i: Item, qty: Double): Int? = fullOf(i)?.takeIf { it > 0.0001 }?.let { (qty / it * 100).toInt().coerceIn(0, 100) }
+
+    /** How much of this very thing can leave the open bag: not more than the layout carries. */
+    fun inBag(i: Item): Double {
+        val own = stock()[i.id] ?: 0.0
+        return (if (i.cat.consumable) carried(listOf(i)) else minOf(own, limitOf(pieces(i)) ?: own)).coerceAtLeast(0.0)
+    }
+
     /** How many of a thing (all its pieces) the open layout carries: its own amount, or all there is. */
     fun carried(g: List<Item>): Double {
         val st = stock()
@@ -204,7 +279,39 @@ class AppState(context: Context) {
     fun loose(g: List<Item>): Double = (carried(g) - g.count { it.equipped }).coerceAtLeast(0.0)
 
     suspend fun setLimit(g: List<Item>, qty: Double?) {
-        withContext(Dispatchers.IO) { db.setLimit(bag, g.map { it.id }, qty) }
+        withContext(Dispatchers.IO) { db.setLimit(bag, g.map { it.id }, qty); db.setFull(bag, g.map { it.id }, qty) }
+        reload()
+    }
+
+    /**
+     * Packing: the open layout takes exactly [qty] of the thing, and that is its full stock from now on.
+     * More than there is at all: the rest is written down as put in from home.
+     */
+    suspend fun pack(i: Item, qty: Double): Undo {
+        val g = pieces(i)
+        val u = withContext(Dispatchers.IO) {
+            val u = snap(g)
+            val want = qty.coerceAtLeast(0.0)
+            val total = g.sumOf { stock()[it.id] ?: 0.0 }
+            if (want > total + 0.0001) {
+                refresh(i, want - total)
+                u.moves += db.addMove(Move(itemId = i.id, delta = want - total, kind = "add"))
+            }
+            val ids = g.map { it.id }
+            db.setLimit(bag, ids, if (want >= total - 0.0001) null else want)
+            db.setFull(bag, ids, want)
+            u
+        }
+        reload()
+        return u
+    }
+
+    /** The owner's own order of things inside a category of the open layout; an empty list brings back the order by name. */
+    suspend fun arrange(groups: List<List<Item>>) {
+        withContext(Dispatchers.IO) {
+            if (groups.isEmpty()) db.clearOrder(bag)
+            else db.setOrder(bag, groups.flatMapIndexed { n, g -> g.map { it.id to n + 1 } }.toMap())
+        }
         reload()
     }
 
@@ -381,10 +488,11 @@ class AppState(context: Context) {
      * Takes things out of the open bag, with all their pieces. A thing that also lies in another layout stays there;
      * out of its last layout it is gone for good. Its history in past totals stays.
      */
-    suspend fun removeItems(list: List<Item>) {
-        val ids = list.flatMap { pieces(it) }.map { it.id }.toSet()
-        withContext(Dispatchers.IO) { ids.forEach { db.unlink(bag, it) } }
+    suspend fun removeItems(list: List<Item>): Undo {
+        val all = list.flatMap { pieces(it) }.distinctBy { it.id }
+        val u = withContext(Dispatchers.IO) { snap(all).also { all.forEach { db.unlink(bag, it.id) } } }
         reload()
+        return u
     }
 
     /** Every layout of every class, for moving things between them. */
@@ -417,8 +525,64 @@ class AppState(context: Context) {
 
     // ---------- inventory ----------
 
+    @Volatile private var counted: Pair<List<Move>, Stock>? = null
+
+    /** The moves added up once for every new list of them: the screens ask for the stock many times in a row. */
+    private fun count(): Stock {
+        val m = moves
+        val c = counted
+        if (c != null && c.first === m) return c.second
+        return Stock.of(m).also { counted = m to it }
+    }
+
     /** How many units of each item are in the bags now. */
-    fun stock(): Map<Long, Double> = moves.groupBy { it.itemId }.mapValues { (_, l) -> l.sumOf { it.delta } }
+    fun stock(): Map<Long, Double> = count().now
+
+    /** Remembers the things as they are now, before an action changes them. Call on the IO thread. */
+    private fun snap(list: List<Item>): Undo = Undo().also { u ->
+        list.forEach { i -> u.items[i.id] = i; u.rows[i.id] = db.bagRows(listOf(i.id)) }
+    }
+
+    /** Takes an action back: its moves and diary entries are gone, the things and their bag lines are as before. */
+    suspend fun undo(u: Undo) {
+        withContext(Dispatchers.IO) {
+            u.moves.forEach { db.deleteMove(it) }
+            u.entries.forEach { db.deleteEntry(it) }
+            u.items.values.forEach { db.saveItem(it); db.restoreItem(it.id) }
+            u.rows.forEach { (id, rows) -> db.putBagRows(listOf(id), rows) }
+            u.made.forEach { db.putBagRows(listOf(it), emptyList()); db.archiveItem(it) }
+        }
+        reload()
+    }
+
+    /**
+     * After [out] of a thing left the open bag for good, on the IO thread: an empty cell of gear is not kept.
+     * With [always] the cell of a consumable goes too (thrown away to the last crumb); otherwise it stays as «нет»,
+     * to remind of a refill.
+     */
+    private fun clearCell(i: Item, out: Double, always: Boolean) {
+        val g = pieces(i)
+        val st = stock()
+        val left = (st[i.id] ?: 0.0) - out
+        val total = g.sumOf { st[it.id] ?: 0.0 } - out
+        val here = carried(g) - out
+        if (i.cat.consumable) { if (always && here <= 0.0001) db.unlink(bag, i.id) }
+        else if (total <= 0.0001) g.forEach { db.archiveItem(it.id) }
+        else {
+            if (left <= 0.0001) db.archiveItem(i.id)
+            if (here <= 0.0001) g.forEach { db.unlink(bag, it.id) }
+        }
+    }
+
+    /** A fresh batch of food: an empty shelf starts over, a part-full one gets fresher in proportion. IO thread. */
+    private fun refresh(i: Item, qty: Double) {
+        if (i.cat == ItemCat.CLOTHES || i.freshLife == null || qty <= 0) return
+        val had = (stock()[i.id] ?: 0.0).coerceAtLeast(0.0)
+        val cur = items.firstOrNull { it.id == i.id } ?: i
+        val now = System.currentTimeMillis()
+        val gone = cur.freshMark + (cur.freshAt?.let { (now - it) / 3_600_000.0 * heat() } ?: 0.0)
+        db.saveItem(cur.copy(freshMark = gone * had / (had + qty), freshAt = now))
+    }
 
     private fun here(): Pair<Double?, Double?> {
         val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 300_000 } ?: Locator.lastKnown(appContext)
@@ -430,9 +594,10 @@ class AppState(context: Context) {
     suspend fun archiveItem(i: Item) { withContext(Dispatchers.IO) { db.unlink(bag, i.id) }; reload() }
 
     /** Packed from home (no price) or bought on the way (price → also a spending entry). */
-    suspend fun putIn(i: Item, qty: Double, price: Double?, currency: String, place: String) {
+    suspend fun putIn(i: Item, qty: Double, price: Double?, currency: String, place: String): Undo {
         val (lat, lon) = here()
-        withContext(Dispatchers.IO) {
+        val u = withContext(Dispatchers.IO) {
+            val u = snap(listOfNotNull(items.firstOrNull { it.id == i.id }))
             var entryId: Long? = null
             if (price != null) {
                 val sub = if (i.cat == ItemCat.FOOD || i.cat == ItemCat.WATER) "Продукты"
@@ -444,18 +609,14 @@ class AppState(context: Context) {
                 ))
                 lastCurrency = currency
             }
-            // A fresh batch: an empty shelf starts over, a part-full one gets fresher in proportion
-            if (i.cat != ItemCat.CLOTHES && i.freshLife != null && qty > 0) {
-                val had = (stock()[i.id] ?: 0.0).coerceAtLeast(0.0)
-                val cur = items.firstOrNull { it.id == i.id } ?: i
-                val now = System.currentTimeMillis()
-                val gone = cur.freshMark + (cur.freshAt?.let { (now - it) / 3_600_000.0 * heat() } ?: 0.0)
-                db.saveItem(cur.copy(freshMark = gone * had / (had + qty), freshAt = now))
-            }
-            db.addMove(Move(itemId = i.id, delta = qty, kind = if (price != null) "buy" else "add",
+            entryId?.let { u.entries += it }
+            refresh(i, qty)
+            u.moves += db.addMove(Move(itemId = i.id, delta = qty, kind = if (price != null) "buy" else "add",
                 lat = lat, lon = lon, note = place, entryId = entryId))
+            u
         }
         reload()
+        return u
     }
 
     /** Picked on the way and eaten at once, past the bag: a free food entry with rough calories. */
@@ -481,65 +642,154 @@ class AppState(context: Context) {
     /** Something outside the database changed (knowledge marks): re-check achievements. */
     fun bump() { version++ }
 
-    /** Taken out and used: food and drinks also go to the diary with their calories and volume. */
-    suspend fun take(i: Item, qty: Double) {
-        val (lat, lon) = here()
-        withContext(Dispatchers.IO) {
-            val entry = when (i.cat) {
-                ItemCat.FOOD -> Entry(type = EntryType.FOOD, title = i.name,
-                    kcal = i.kcalPer?.let { (it * qty).toInt() }, place = "из рюкзака", lat = lat, lon = lon)
-                ItemCat.WATER -> Entry(type = EntryType.WATER, title = i.name, place = "из рюкзака", lat = lat, lon = lon,
-                    waterMl = when (i.unit) { "мл" -> qty.toInt(); "л" -> (qty * 1000).toInt(); else -> null },
-                    kcal = i.kcalPer?.let { (it * qty).toInt() })
-                ItemCat.MEDS, ItemCat.SUPPLY -> Entry(type = EntryType.SUPPLY, title = i.name, qty = qty,
-                    place = "из рюкзака", lat = lat, lon = lon)
-                else -> null
-            }
-            val entryId = entry?.let { db.save(it) }
-            db.addMove(Move(itemId = i.id, delta = -qty, kind = "use", lat = lat, lon = lon, entryId = entryId))
-            // A mounted consumable used again (chain lube applied): its wear starts over
-            if (i.equipped) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, equippedSince = System.currentTimeMillis()))
+    /** Millilitres in one unit of a drink, when the unit tells it. A bottle counted in pieces cannot be sipped from. */
+    fun mlPer(i: Item): Double? = when (i.unit) { "мл" -> 1.0; "л" -> 1000.0; else -> null }
+
+    /** One thing taken out and used, on the IO thread; [u] collects what to take back. False: the bag has none of it. */
+    private fun takeNow(i: Item, qty: Double, lat: Double?, lon: Double?, u: Undo): Boolean {
+        // The bag cannot give more than it holds
+        val out = minOf(qty, inBag(i))
+        if (out <= 0.0001) return false
+        u += snap(listOf(i))
+        val entry = when (i.cat) {
+            ItemCat.FOOD -> Entry(type = EntryType.FOOD, title = i.name,
+                kcal = i.kcalPer?.let { (it * out).toInt() }, place = "из рюкзака", lat = lat, lon = lon)
+            ItemCat.WATER -> Entry(type = EntryType.WATER, title = i.name, place = "из рюкзака", lat = lat, lon = lon,
+                waterMl = mlPer(i)?.let { (it * out).toInt() },
+                kcal = i.kcalPer?.let { (it * out).toInt() })
+            ItemCat.MEDS, ItemCat.SUPPLY -> Entry(type = EntryType.SUPPLY, title = i.name, qty = out,
+                place = "из рюкзака", lat = lat, lon = lon)
+            else -> null
         }
-        reload()
+        val entryId = entry?.let { db.save(it) }
+        entryId?.let { u.entries += it }
+        u.moves += db.addMove(Move(itemId = i.id, delta = -out, kind = "use", lat = lat, lon = lon, entryId = entryId))
+        // A mounted consumable used again (chain lube applied): its wear starts over
+        if (i.equipped) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, equippedSince = System.currentTimeMillis()))
+        return true
     }
 
-    /** Thrown away, torn, lost, given away. */
-    suspend fun lose(i: Item, qty: Double, why: String) {
+    /**
+     * Taken out and used: food and drinks also go to the diary with their calories and volume.
+     * Returns what «Отменить» needs, or null when the bag has none of the thing.
+     */
+    suspend fun take(i: Item, qty: Double): Undo? {
         val (lat, lon) = here()
-        withContext(Dispatchers.IO) {
-            db.addMove(Move(itemId = i.id, delta = -qty, kind = "lose", lat = lat, lon = lon, note = why))
-            // Gear thrown away: the next one starts new
-            val left = (stock()[i.id] ?: 0.0) - qty
-            if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0,
-                equippedSince = if (i.equipped && left > 0.0001) System.currentTimeMillis() else null))
-            // The last worn piece is gone and the same thing still lies in the bag as a stack: no empty cell is left
-            if (!i.cat.consumable && left <= 0.0001 && items.any { it.id != i.id && it.name.equals(i.name, true) }) db.archiveItem(i.id)
+        val u = withContext(Dispatchers.IO) { Undo().takeIf { takeNow(i, qty, lat, lon, it) } }
+        reload()
+        return u
+    }
+
+    /** A stop: several things eaten and drunk at once, taken back as one. */
+    suspend fun takeAll(list: List<Pair<Item, Double>>): Undo? {
+        val (lat, lon) = here()
+        val u = withContext(Dispatchers.IO) {
+            val u = Undo()
+            var any = false
+            list.forEach { (i, q) -> if (takeNow(i, q, lat, lon, u)) any = true }
+            u.takeIf { any }
         }
         reload()
+        return u
+    }
+
+    /** Drunk past the bag (a spring, a café, a companion's bottle): only the diary knows. */
+    suspend fun drink(ml: Int): Undo {
+        val (lat, lon) = here()
+        val u = Undo()
+        withContext(Dispatchers.IO) { u.entries += db.save(Entry(type = EntryType.WATER, title = "Вода", waterMl = ml, lat = lat, lon = lon)) }
+        reload()
+        return u
+    }
+
+    /** The usual sip for the one-tap button on the map, in millilitres. */
+    var sipMl: Int
+        get() = prefs.getInt("sip_ml", 250)
+        set(v) { prefs.edit().putInt("sip_ml", v.coerceIn(30, 2000)).apply() }
+    /** The drink the quick sip is taken from; 0 = the app chooses. */
+    var sipItem: Long
+        get() = prefs.getLong("sip_item", 0L)
+        set(v) { prefs.edit().putLong("sip_item", v).apply() }
+
+    /** The usual helping of a thing for one-touch actions: a piece, a sip, a handful. */
+    fun portion(i: Item): Double = when (i.unit) {
+        "мл" -> if (i.cat == ItemCat.WATER) sipMl.toDouble() else 50.0
+        "л" -> if (i.cat == ItemCat.WATER) sipMl / 1000.0 else 0.05
+        "г" -> 50.0
+        "кг" -> 0.05
+        else -> 1.0
+    }
+
+    /** Drinks that can be sipped: the amount in millilitres is known and there is some in the open bag. */
+    fun drinks(): List<Item> = items.filter { it.cat == ItemCat.WATER && mlPer(it) != null && carried(listOf(it)) > 0.0001 }
+
+    /** What the quick sip drinks from: the owner's choice, else plain water, else the fullest drink. */
+    fun sipSource(): Item? {
+        val all = drinks()
+        fun ml(i: Item) = carried(listOf(i)) * (mlPer(i) ?: 0.0)
+        return all.firstOrNull { it.id == sipItem }
+            ?: all.filter { "вод" in it.name.lowercase() || "water" in it.name.lowercase() || "apă" in it.name.lowercase() }.maxByOrNull { ml(it) }
+            ?: all.maxByOrNull { ml(it) }
+    }
+
+    /** One tap on the map: the usual sip. From the bag when it has a drink, else straight to the diary. */
+    suspend fun sip(): Pair<String, Undo?> {
+        val src = sipSource()
+        val want = sipMl
+        if (src == null) return "💧 Выпил $want мл. В рюкзаке воды нет: записал только в дневник" to drink(want)
+        val per = mlPer(src) ?: 1.0
+        val before = carried(listOf(src)) * per
+        val got = minOf(want.toDouble(), before)
+        val u = take(src, got / per)
+        val left = before - got
+        val tail = if (left < 1) "больше нет" else "осталось " + Fmt.liters(left.toInt())
+        return "${src.emoji} ${src.name}: выпил ${got.toInt()} мл, $tail" to u
+    }
+
+    /**
+     * Thrown away, torn, lost. The last of a thing takes its cell away with it.
+     * Returns what «Отменить» needs, or null when the bag has none of the thing.
+     */
+    suspend fun lose(i: Item, qty: Double, why: String): Undo? {
+        val (lat, lon) = here()
+        val u = withContext(Dispatchers.IO) {
+            val out = minOf(qty, inBag(i))
+            if (out <= 0.0001) return@withContext null
+            val u = snap(pieces(i))
+            u.moves += db.addMove(Move(itemId = i.id, delta = -out, kind = "lose", lat = lat, lon = lon, note = why))
+            // Gear thrown away: the next one starts new
+            val left = (stock()[i.id] ?: 0.0) - out
+            if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0,
+                equippedSince = if (i.equipped && left > 0.0001) System.currentTimeMillis() else null))
+            clearCell(i, out, always = true)
+            u
+        }
+        reload()
+        return u
     }
 
     /** Leaves the bag for a companion by a way that delivers it itself (the chat). */
     suspend fun handOut(i: Item, qty: Double, note: String) {
         val (lat, lon) = here()
         withContext(Dispatchers.IO) {
-            db.addMove(Move(itemId = i.id, delta = -qty, kind = "give", lat = lat, lon = lon, note = note))
-            val left = (stock()[i.id] ?: 0.0) - qty
-            if (!i.cat.consumable && left <= 0.0001 && items.any { it.id != i.id && it.name.equals(i.name, true) }) db.archiveItem(i.id)
+            val out = minOf(qty, inBag(i))
+            if (out <= 0.0001) return@withContext
+            db.addMove(Move(itemId = i.id, delta = -out, kind = "give", lat = lat, lon = lon, note = note))
+            clearCell(i, out, always = false)
         }
         reload()
     }
 
     /** Left on the ground here. False when we do not know where we are. */
-    suspend fun dropHere(i: Item, qty: Double): Boolean {
+    suspend fun dropHere(i: Item, amount: Double): Boolean {
         val (lat, lon) = here()
         if (lat == null || lon == null) return false
+        val qty = minOf(amount, inBag(i))
+        if (qty <= 0.0001) return true
         withContext(Dispatchers.IO) {
             db.addMove(Move(itemId = i.id, delta = -qty, kind = "drop", lat = lat, lon = lon, note = "оставил на земле"))
-            val left = (stock()[i.id] ?: 0.0) - qty
-            if (!i.cat.consumable && left <= 0.0001) {
-                if (i.equipped) db.saveItem(i.copy(equippedSince = null))
-                if (items.any { it.id != i.id && it.name.equals(i.name, true) }) db.archiveItem(i.id)
-            }
+            if (!i.cat.consumable && i.equipped && (stock()[i.id] ?: 0.0) - qty <= 0.0001) db.saveItem(i.copy(equippedSince = null))
+            clearCell(i, qty, always = false)
             Drops.add(appContext, Drop(
                 id = "${System.currentTimeMillis()}-${(Math.random() * 1e6).toInt()}",
                 owner = Party.myPid(appContext), ownerName = Hero.name,
@@ -578,11 +828,14 @@ class AppState(context: Context) {
     }
 
     /** Handed to a companion: leaves our bag now, appears in theirs after our next publish. */
-    suspend fun give(i: Item, qty: Double, to: Mate) {
+    suspend fun give(i: Item, amount: Double, to: Mate) {
         val (lat, lon) = here()
+        val qty = minOf(amount, inBag(i))
+        if (qty <= 0.0001) return
         withContext(Dispatchers.IO) {
             db.addMove(Move(itemId = i.id, delta = -qty, kind = "give", lat = lat, lon = lon,
                 note = "передал: ${to.label}"))
+            clearCell(i, qty, always = false)
             Party.send(appContext, Gift(
                 id = "${System.currentTimeMillis()}-${(Math.random() * 1e6).toInt()}",
                 to = to.key, from = Party.myRepo(appContext).ifBlank { "p:" + Party.myPid(appContext) }, fromName = Hero.name,

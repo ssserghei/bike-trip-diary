@@ -189,15 +189,28 @@ fun CraftDialog(state: AppState, recipe: Recipe, main: Item, add: Item, onClose:
     )
 }
 
-/** All recipes, so the player knows what can be combined. */
+/** All recipes, so the player knows what can be combined; what the bag allows right now is mixed from here. */
 @Composable
-fun RecipeBook(onClose: () -> Unit) {
+fun RecipeBook(state: AppState, onCraft: (Triple<Recipe, Item, Item>) -> Unit, onClose: () -> Unit) {
+    val ready = remember(state.version) {
+        val st = state.stock()
+        val have = state.looseStacks().filter { (st[it.id] ?: 0.0) > 0.0001 }
+        have.flatMapIndexed { n, a -> have.drop(n + 1).mapNotNull { b -> Crafting.find(a, b) } }.distinctBy { it.second.id to it.third.id }
+    }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("📜 Книга рецептов") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Долгий тап по вещи и перетащи её на другую. Рецепт узнаётся по названию вещей, например «Соль», «Вода», «Гречка».", fontSize = 13.sp)
+                if (ready.isNotEmpty()) {
+                    Text("Можно смешать сейчас:", fontWeight = FontWeight.Bold)
+                    ready.forEach { m ->
+                        androidx.compose.material3.OutlinedButton(onClick = { onCraft(m) }) {
+                            Text("⚒ ${m.second.emoji} ${m.second.name} + ${m.third.emoji} ${m.third.name}", fontSize = 13.sp)
+                        }
+                    }
+                } else Text("Сейчас в рюкзаке нет пары для смешивания.", fontSize = 13.sp)
+                Text("Смешать можно и из карточки вещи: если ей есть пара, там появится «⚒ Смешать». Рецепт узнаётся по названию вещей, например «Соль», «Вода», «Гречка».", fontSize = 12.sp)
                 Crafting.recipes.forEach { Text("• " + it.book, fontSize = 14.sp) }
                 Text("Калории ингредиентов переходят в результат.", fontSize = 12.sp)
             }

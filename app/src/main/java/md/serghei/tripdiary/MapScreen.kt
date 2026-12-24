@@ -9,6 +9,7 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -82,7 +83,6 @@ fun MapScreen(state: AppState) {
     val ctx = LocalContext.current
     var selected by remember { mutableStateOf<Entry?>(null) }
     var dropSel by remember { mutableStateOf<Drop?>(null) }
-    var chatOpen by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf<GeoPoint?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
@@ -92,6 +92,10 @@ fun MapScreen(state: AppState) {
     var bagPick by remember { mutableStateOf<BagMode?>(null) }
     var bagAction by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
     var bagNew by remember { mutableStateOf(false) }
+    // A stop (what was eaten and drunk), the usual sip and a snack past the bag
+    var rest by remember { mutableStateOf(false) }
+    var sipSet by remember { mutableStateOf(false) }
+    var snack by remember { mutableStateOf(false) }
     // Stretch A–B picked on a recorded track
     var segMode by remember { mutableStateOf(false) }
     var segA by remember { mutableStateOf<Pick?>(null) }
@@ -465,7 +469,6 @@ fun MapScreen(state: AppState) {
 
         RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart), onFreeTop = { freeTop = it })
         dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
-        if (chatOpen) ChatDialog(state) { chatOpen = false }
         pin?.let { p -> PinDialog(state, p) { pin = null } }
 
         // Right side: only what is needed on the move; the rest is in the «Вид карты» sheet
@@ -483,7 +486,7 @@ fun MapScreen(state: AppState) {
                 state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
             }
             MapButton("🗺") { viewSheet = true }
-            if (Party.mates.isNotEmpty()) MapButton(if (Squad.unread > 0) "💬" + Squad.unread else "💬", small = Squad.unread > 0) { chatOpen = true }
+            if (Party.mates.isNotEmpty()) MapButton(if (Squad.unread > 0) "💬" + Squad.unread else "💬", small = Squad.unread > 0) { state.chatOpen = true }
             // Picking a stretch: the way out stays in sight
             if (segMode) MapButton("📏", on = true) {
                 segMode = false; segA = null; segPeriod = null
@@ -601,11 +604,14 @@ fun MapScreen(state: AppState) {
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom,
             ) {
                 BigRound("📷", "Фото", Color(0xFF6A1B9A)) { takePhoto() }
-                BigRound("🛒", "Пополнить", Color(0xFF2E7D32)) { bagPick = BagMode.ADD }
-                BigRound("😋", "Потратить", Color(0xFF1565C0)) { bagPick = BagMode.TAKE }
+                // One touch on the move: the usual sip is written down at once and can be taken back from the message
+                BigRound("💧", "Глоток", Color(0xFF1565C0), onLong = { sipSet = true }) {
+                    scope.launch { val (text, u) = state.sip(); Sfx.play(Sfx.Kind.EAT); state.say(text, u) }
+                }
+                BigRound("⛺", "Привал", Color(0xFF2E7D32)) { rest = true }
                 BigRound("⚡", "Событие", Color(0xFFFF8F00)) { showReport = true }
             }
-            if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onDismiss = { showReport = false })
+            if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onRest = { rest = true }, onDismiss = { showReport = false })
         }
     }
     viewPhoto?.let { PhotoViewer(it) { viewPhoto = null } }
@@ -618,13 +624,18 @@ fun MapScreen(state: AppState) {
     }
     bagAction?.let { (item, mode) -> AmountDialog(state, item, mode) { bagAction = null } }
     if (bagNew) ItemEditor(state, Item()) { bagNew = false }
+    if (rest) RestSheet(state, onBuy = { rest = false; bagPick = BagMode.ADD }, onSnack = { rest = false; snack = true }) { rest = false }
+    if (sipSet) SipDialog(state) { sipSet = false }
+    if (snack) SnackDialog(state, onDone = { snack = false }, onCancel = { snack = false })
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun BigRound(emoji: String, label: String?, color: Color, onClick: () -> Unit) {
+private fun BigRound(emoji: String, label: String?, color: Color, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(64.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(color).clickable { onClick() },
+            Modifier.size(64.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(color)
+                .combinedClickable(onLongClick = onLong, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) { Text(emoji, fontSize = 28.sp) }
         if (label != null) {

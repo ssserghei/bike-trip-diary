@@ -599,3 +599,7 @@ fun locBadge(pid: String): String = when (Squad.locOf[pid]) {
     "zone" -> "📍 место скрыто"
     else -> ""
 }
+
+/** TEMP: replaced by the full-screen chat. */
+@Composable
+fun ChatScreen(state: AppState, onClose: () -> Unit) = ChatDialog(state, onClose)
