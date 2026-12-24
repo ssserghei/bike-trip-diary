@@ -173,11 +173,11 @@ fun MapScreen(state: AppState) {
             onChip = { pins -> mapView.controller.animateTo(GeoPoint(pins[0].lat, pins[0].lon), maxOf(mapView.zoomLevelDouble, 14.0), 700L) },
         )
     }
+    matesOverlay.me = { myLocation.myLocation ?: whereAmI()?.let { GeoPoint(it.latitude, it.longitude) } }
     // Companions move, come into reach and their places grow old: the icons follow
     LaunchedEffect(Party.mates, Near.status) {
         while (true) {
             matesOverlay.pins = matePins()
-            matesOverlay.me = whereAmI()?.let { GeoPoint(it.latitude, it.longitude) }
             mapView.invalidate()
             kotlinx.coroutines.delay(30_000)
         }

@@ -757,7 +757,8 @@ class AppState(context: Context) {
         val got = minOf(want.toDouble(), before)
         val u = take(src, got / per)
         val left = before - got
-        val tail = if (left < 1) "больше нет" else "осталось " + Fmt.liters(left.toInt())
+        // 750 ml left is «750 мл», not a rounded «0.8 л»: the numbers must add up at a glance
+        val tail = if (left < 1) "больше нет" else "осталось " + (if (left < 1000) "${left.toInt()} мл" else Money.fmt(Math.round(left / 10.0) / 100.0) + " л")
         return "${src.emoji} ${src.name}: выпил ${got.toInt()} мл, $tail" to u
     }
 

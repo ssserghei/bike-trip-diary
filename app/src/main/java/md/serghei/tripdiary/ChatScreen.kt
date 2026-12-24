@@ -154,7 +154,9 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
     }
 
     // The chat lies over the map: touches between its messages must not reach what is under it
-    Column(Modifier.fillMaxSize().background(scheme.background).pointerInput(Unit) { detectTapGestures { } }.testTag("chat")) {
+    // A surface, not a bare column: it also gives the text its colour, in the light and in the dark
+    androidx.compose.material3.Surface(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }.testTag("chat"), color = scheme.background) {
+    Column(Modifier.fillMaxSize()) {
         ChatHeader(state, mates, onClose) { settings = true }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = list, reverseLayout = true,
@@ -243,6 +245,7 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
                 }
             }
         }
+    }
     }
 
     if (picking) ThingPicker(state, onPick = { thing = it; count = state.portion(it).coerceAtMost(state.inBag(it)); picking = false }) { picking = false }

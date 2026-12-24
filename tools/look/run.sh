@@ -99,7 +99,7 @@ tapt "➤"; sleep 2; shot 11-chat-gift-sent
 tapt "⚙"; sleep 2; shot 12-chat-settings; closeif "Настройки отряда"
 tapt "Видят"; sleep 1; shot 13-chat-hidden; tapt "Скрыт"; sleep 1
 adb shell input swipe 540 900 540 1500 300; sleep 1; shot 14-chat-older
-tapt "Показать на карте"; sleep 4; shot 15-place-shown
+tapt "Показать на карте"; sleep 9; shot 15-place-shown
 adb shell input tap 300 700; sleep 2
 adb shell input tap 300 700; sleep 2; shot 16-map-clean
 adb shell input tap 300 700; sleep 2; shot 17-map-back
@@ -113,7 +113,7 @@ adb shell cmd statusbar collapse; sleep 2; shot 23-after-sip
 adb shell input tap 300 1560; sleep 2; shot 24-clean-recording
 adb shell input tap 300 1560; sleep 2
 find "км/ч"; adb shell input tap $(cat /tmp/xy); sleep 2; shot 25-rec-open
-tapt "Стоп"; tapt "Закончить"; sleep 2
+tapt "Стоп"; tapt "Закончить" 1; sleep 2; shot 25a-stopped   # the first match is the title of the question
 # ---------- the map buttons: one-touch sip, the stop
 tapt "Глоток"; sleep 1; shot 26-sip
 tapt "Отменить"; sleep 2; shot 27-sip-undone; sleep 4
