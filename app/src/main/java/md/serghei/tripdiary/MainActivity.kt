@@ -20,8 +20,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -98,11 +97,7 @@ fun App(state: AppState) {
     val ctx = LocalContext.current
     val dark = Night.isDark()
     Night.dark = dark
-    val scheme = when {
-        Build.VERSION.SDK_INT >= 31 -> if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-        dark -> androidx.compose.material3.darkColorScheme()
-        else -> lightColorScheme()
-    }
+    val scheme = if (dark) Look.dark else Look.light
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     var lastRecorded by remember { mutableStateOf<Long?>(null) }
@@ -249,7 +244,10 @@ fun App(state: AppState) {
                             onClick = { tab = i },
                             icon = { Text(icon, fontSize = 20.sp) },
                             label = { Text(label, fontSize = 11.sp, maxLines = 1) },
-                            alwaysShowLabel = false,
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = scheme.primary, selectedTextColor = scheme.primary,
+                                unselectedTextColor = scheme.onSurface,
+                            ),
                         )
                     }
                 }

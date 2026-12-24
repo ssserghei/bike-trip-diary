@@ -117,7 +117,8 @@ private class DragCtl {
     var other by mutableStateOf<Item?>(null)
     var otherRect by mutableStateOf(Rect.Zero)
     var otherBag by mutableStateOf<String?>(null)
-    fun overDoll() = item != null && doll.contains(pos)
+    // The drop zones lie over the top of the bag, so they win over what is under them
+    fun overDoll() = item != null && over() == null && doll.contains(pos)
     val cells = HashMap<Long, Rect>()
     fun overItem(): Long? = item?.let { d -> cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
     fun overSlot(): EquipSlot? = item?.let { if (overDoll()) wearSlot(it) else null }
@@ -189,7 +190,7 @@ fun InventoryScreen(state: AppState) {
         val item = drag.item ?: return
         // Let go over the second layout: the thing now lies in both
         val there = drag.otherBag
-        if (there != null && drag.otherRect.contains(drag.pos)) {
+        if (there != null && drag.over() == null && drag.otherRect.contains(drag.pos)) {
             drag.item = null
             scope.launch {
                 state.share(state.pieces(item), there)
@@ -237,39 +238,74 @@ fun InventoryScreen(state: AppState) {
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { drag.origin = it.positionInRoot() }) {
         Column(Modifier.fillMaxSize()) {
-            if (state.items.isNotEmpty()) {
-                // Drop zones: long-press an item and drag it here.
-                val hover = drag.over()
-                Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DropZone(
-                        "😋", "Съесть / выпить / использовать", hover == BagMode.TAKE, drag.item != null, Color(0xFF2E7D32),
-                        Modifier.weight(2f).onGloballyPositioned { drag.eatZone = it.boundsInRoot() },
-                    )
-                    DropZone(
-                        "🗑", "Выбросить", hover == BagMode.LOSE, drag.item != null, Color(0xFFC62828),
-                        Modifier.weight(1.25f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
-                    )
-                    if (Party.mates.isNotEmpty()) {
-                        DropZone(
-                            "🤝", "Передать", hover == BagMode.GIVE, drag.item != null, Color(0xFF6A1B9A),
-                            Modifier.weight(1f).onGloballyPositioned { drag.giveZone = it.boundsInRoot() },
-                        )
-                    }
-                    // Leave on the ground: the zone shows up only while a thing is dragged
-                    if (drag.item != null) {
-                        DropZone(
-                            "📍", "На землю", hover == BagMode.DROP, true, Color(0xFF795548),
-                            Modifier.weight(1f).onGloballyPositioned { drag.dropZone = it.boundsInRoot() },
-                        )
+            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val tight = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
+                // The class of the hero: each one keeps its own bag
+                Box {
+                    var menu by remember { mutableStateOf(false) }
+                    TextButton(onClick = { menu = true }, contentPadding = tight) { Text("${state.kind.emoji} ${state.kind.label} ▾", fontSize = 15.sp, maxLines = 1) }
+                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        Catalog.Kind.entries.forEach { k ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text((if (k == state.kind) "✓ " else "") + "${k.emoji} ${k.label}") },
+                                onClick = {
+                                    menu = false
+                                    val old = state.kind
+                                    if (k != old) scope.launch {
+                                        state.switchKind(k)
+                                        Sfx.play(Sfx.Kind.EQUIP)
+                                        state.message = "${k.emoji} ${k.label}" + ": свой рюкзак. Вещи прежнего класса сохранены"
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { packing = !packing; cleaning = false }) { Text(if (packing) "📋 Сборы ✓" else "📋 Сборы") }
-                    TextButton(onClick = { cleaning = !cleaning; packing = false; marked = emptySet() }) { Text(if (cleaning) "🧹 Очистка ✓" else "🧹 Очистка") }
-                    TextButton(onClick = { kits = !kits }) { Text(if (kits) "🎒 Наборы ✓" else "🎒 Наборы") }
-                    TextButton(onClick = { twin = !twin }) { Text(if (twin) "⇄ Раскладки ✓" else "⇄ Раскладки") }
-                    if (Care.tasks(state.kind).isNotEmpty()) TextButton(onClick = { care = true }) { Text("🔧 Уход") }
-                    TextButton(onClick = { book = true }) { Text("📜 Рецепты") }
+                // Layouts of this class: several bags for different trips
+                Box(Modifier.weight(1f)) {
+                    var menu by remember { mutableStateOf(false) }
+                    val all = remember(state.version, state.kind) { state.layouts() }
+                    val cur = all.firstOrNull { it.key == state.bag } ?: all.first()
+                    TextButton(onClick = { menu = true }, contentPadding = tight) { Text("📦 ${cur.name} ▾", fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+                    androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        all.forEach { l ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text((if (l.key == state.bag) "✓ " else "") + "📦 ${l.name}") },
+                                onClick = {
+                                    menu = false
+                                    if (l.key != state.bag) scope.launch {
+                                        state.openBag(state.kind, l.key); Sfx.play(Sfx.Kind.EQUIP)
+                                        state.message = "📦 ${l.name}" + ": открыл раскладку. Прежняя сохранена"
+                                    }
+                                },
+                            )
+                        }
+                        HorizontalDivider()
+                        androidx.compose.material3.DropdownMenuItem(text = { Text("＋ Новая раскладка") }, onClick = { menu = false; layoutName = ""; layoutEdit = "new" })
+                        androidx.compose.material3.DropdownMenuItem(text = { Text("✏️ Переименовать эту") }, onClick = { menu = false; layoutName = cur.name; layoutEdit = "rename" })
+                        if (all.size > 1) androidx.compose.material3.DropdownMenuItem(text = { Text("🗑 Удалить эту раскладку") }, onClick = { menu = false; layoutEdit = "delete" })
+                    }
+                }
+                Box {
+                    var menu by remember { mutableStateOf(false) }
+                    // The button shows which mode is on now
+                    val now = if (packing) "📋 Сборы" else if (cleaning) "🧹 Очистка" else "🧰 Действия"
+                    Button(onClick = { menu = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp), modifier = Modifier.height(38.dp)) {
+                        Text(now, fontSize = 14.sp, maxLines = 1)
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        @Composable
+                        fun Act(name: String, on: Boolean = false, onClick: () -> Unit) =
+                            DropdownMenuItem(text = { Text((if (on) "✓ " else "") + name) }, onClick = { menu = false; onClick() })
+                        if (state.items.isNotEmpty()) {
+                            Act("📋 Сборы", packing) { packing = !packing; cleaning = false }
+                            Act("🧹 Очистка", cleaning) { cleaning = !cleaning; packing = false; marked = emptySet() }
+                        }
+                        Act("🎒 Наборы", kits) { kits = !kits }
+                        Act("⇄ Раскладки", twin) { twin = !twin }
+                        if (Care.tasks(state.kind).isNotEmpty()) Act("🔧 Уход") { care = true }
+                        Act("📜 Рецепты") { book = true }
+                    }
                 }
             }
             val listScroll = rememberScrollState()
@@ -281,8 +317,9 @@ fun InventoryScreen(state: AppState) {
                 while (drag.item != null) {
                     val r = drag.listRect
                     val y = drag.pos.y
+                    val top = r.top + with(density) { 92.dp.toPx() } // the drop zones cover the top
                     val speed = when {
-                        y in r.top..(r.top + edge) -> -(r.top + edge - y) / edge * 30f
+                        y in top..(top + edge) -> -(top + edge - y) / edge * 30f
                         y in (r.bottom - bottomEdge)..r.bottom -> (y - (r.bottom - bottomEdge)) / bottomEdge * 30f
                         else -> 0f
                     }
@@ -302,77 +339,66 @@ fun InventoryScreen(state: AppState) {
                     .sumOf { (it.kcalPer ?: 0.0) * state.carried(listOf(it)) }
                 val water = state.items.filter { it.cat == ItemCat.WATER }
                     .sumOf { weightOf(it.copy(weightG = null), state.carried(listOf(it))) ?: 0.0 }
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-                    Column(Modifier.padding(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (Hero.isSet) "${Hero.avatar} ${Hero.name}: рюкзак" else "🎒 Рюкзак", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
-                            // The class of the hero: each one keeps its own bag
-                            Box {
-                                var menu by remember { mutableStateOf(false) }
-                                TextButton(onClick = { menu = true }) { Text("${state.kind.emoji} ${state.kind.label} ▾", fontSize = 13.sp) }
-                                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    Catalog.Kind.entries.forEach { k ->
-                                        androidx.compose.material3.DropdownMenuItem(
-                                            text = { Text((if (k == state.kind) "✓ " else "") + "${k.emoji} ${k.label}") },
-                                            onClick = {
-                                                menu = false
-                                                val old = state.kind
-                                                if (k != old) scope.launch {
-                                                    state.switchKind(k)
-                                                    Sfx.play(Sfx.Kind.EQUIP)
-                                                    state.message = "${k.emoji} ${k.label}" + ": свой рюкзак. Вещи прежнего класса сохранены"
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                            // Layouts of this class: several bags for different trips
-                            Box {
-                                var menu by remember { mutableStateOf(false) }
-                                val all = remember(state.version, state.kind) { state.layouts() }
-                                val cur = all.firstOrNull { it.key == state.bag } ?: all.first()
-                                TextButton(onClick = { menu = true }) { Text("📦 ${cur.name} ▾", fontSize = 13.sp, maxLines = 1) }
-                                androidx.compose.material3.DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                    all.forEach { l ->
-                                        androidx.compose.material3.DropdownMenuItem(
-                                            text = { Text((if (l.key == state.bag) "✓ " else "") + "📦 ${l.name}") },
-                                            onClick = {
-                                                menu = false
-                                                if (l.key != state.bag) scope.launch {
-                                                    state.openBag(state.kind, l.key); Sfx.play(Sfx.Kind.EQUIP)
-                                                    state.message = "📦 ${l.name}" + ": открыл раскладку. Прежняя сохранена"
-                                                }
-                                            },
-                                        )
-                                    }
-                                    HorizontalDivider()
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text("＋ Новая раскладка") }, onClick = { menu = false; layoutName = ""; layoutEdit = "new" })
-                                    androidx.compose.material3.DropdownMenuItem(text = { Text("✏️ Переименовать эту") }, onClick = { menu = false; layoutName = cur.name; layoutEdit = "rename" })
-                                    if (all.size > 1) androidx.compose.material3.DropdownMenuItem(text = { Text("🗑 Удалить эту раскладку") }, onClick = { menu = false; layoutEdit = "delete" })
-                                }
+                // How far the water and food in the bag will take the hero
+                val hot = (today?.temp?.second ?: Temperature.celsius ?: 20.0) > 25
+                val left = Game.supply(water, kcal, state.kind, hot, HeartRate.bpm)
+                fun reach(h: Double, km: Double) = if (h >= 48) "2+ дн" else "~${Fmt.duration((h * 3600).toLong())} ч, ${km.toInt()} км"
+                var more by remember { mutableStateOf(false) }
+                // Three numbers in one line; a tap adds the hero's bars
+                Column(
+                    Modifier.fillMaxWidth().padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer)
+                        .clickable { more = !more }.padding(horizontal = 8.dp, vertical = 7.dp),
+                ) {
+                    Row(Modifier.fillMaxWidth()) {
+                        listOf(
+                            "⚖️ ${String.format("%.1f", grams / 1000)} кг" to "где указан вес",
+                            "💧 ${Fmt.liters(water.toInt())}" to if (water < 1) "воды нет" else reach(left.waterH, left.waterKm),
+                            "🔥 ${kcal.toInt()} ккал" to if (kcal < 1) "еды нет" else reach(left.foodH, left.foodKm),
+                        ).forEach { (a, b) ->
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(a, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+                                Text(b, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1)
                             }
                         }
+                    }
+                    if (more) {
                         bars?.let { HeroBars(it) }
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
-                        Text("⚖️ ${String.format("%.1f", grams / 1000)} кг (где указан вес)   🔥 ${kcal.toInt()} ккал запаса   💧 ${Fmt.liters(water.toInt())}")
-                        // How far the water and food in the bag will take the hero
-                        val hot = (today?.temp?.second ?: Temperature.celsius ?: 20.0) > 25
-                        Text("В пути: " + Game.supplyText(Game.supply(water, kcal, state.kind, hot, HeartRate.bpm), water, kcal), fontSize = 13.sp)
-                        val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.ceiling(it) < 40 }
-                        if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${it.name} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                        val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }
-                        if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.map { it.name }.distinct().joinToString(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                        val wash = state.dirty()
-                        if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал всё грязное: $n" } }) {
-                            Text("🧼 Постирал всё грязное (${wash.size})")
+                    }
+                }
+                val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.ceiling(it) < 40 }
+                val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }
+                val wash = state.dirty()
+                val bad = state.items.filter { it.cat != ItemCat.CLOTHES && (stock[it.id] ?: 0.0) > 0.0001 && (state.freshness(it) ?: 1.0) < 0.3 }
+                val old = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 && state.expiryNote(it) != null }
+                val chores = listOfNotNull(
+                    "замена".takeIf { worn.isNotEmpty() }, "стирка".takeIf { wash.isNotEmpty() || dirty.isNotEmpty() },
+                    "еда портится".takeIf { bad.isNotEmpty() }, "уход".takeIf { careDue.isNotEmpty() }, "срок годности".takeIf { old.isNotEmpty() },
+                )
+                if (chores.isNotEmpty()) {
+                    var all by remember { mutableStateOf(false) }
+                    // Everything that asks for attention, folded into one line
+                    Column(
+                        Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.errorContainer)
+                            .clickable { all = !all }.padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        Row {
+                            Text("⚠️ Дела:", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+                            androidx.compose.material3.Text(" " + chores.joinToString { Lang.tr(it) }, fontSize = 14.sp, maxLines = 1, modifier = Modifier.weight(1f),
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onErrorContainer)
+                            androidx.compose.material3.Text(if (all) "▴" else "▾", fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
                         }
-                        val bad = state.items.filter { it.cat != ItemCat.CLOTHES && (stock[it.id] ?: 0.0) > 0.0001 && (state.freshness(it) ?: 1.0) < 0.3 }
-                        if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-                        if (careDue.isNotEmpty()) Text("🔧 Пора: " + careDue.joinToString { "${it.task.label} (${it.gone.toInt()} км)" },
-                            color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.clickable { care = true })
-                        val old = state.items.filter { (stock[it.id] ?: 0.0) > 0.0001 && state.expiryNote(it) != null }
-                        if (old.isNotEmpty()) Text("⏳ Срок: " + old.joinToString { "${it.name} — ${state.expiryNote(it)}" }, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                        if (all) {
+                            if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${it.name} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                            if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.map { it.name }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                            if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал всё грязное: $n" } }) {
+                                Text("🧼 Постирал всё грязное (${wash.size})")
+                            }
+                            if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                            if (careDue.isNotEmpty()) Text("🔧 Пора: " + careDue.joinToString { "${it.task.label} (${it.gone.toInt()} км)" },
+                                color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp, modifier = Modifier.clickable { care = true })
+                            if (old.isNotEmpty()) Text("⏳ Срок: " + old.joinToString { "${it.name} — ${state.expiryNote(it)}" }, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                        }
                     }
                 }
 
@@ -438,15 +464,14 @@ fun InventoryScreen(state: AppState) {
                     }
                 }
 
-                // A packing checklist: small cells, all categories in one flow, a category sign before each group
+                // A packing checklist: small cells, all categories in one flow, at least six in a row
+                androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val inRow = maxOf(6, ((maxWidth.value + 4) / 66).toInt())
+                val cell = ((maxWidth.value - 4 * (inRow - 1)) / inRow - 0.1f).dp
                 FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ItemCat.entries.forEach { cat ->
                         val list = state.items.filter { it.cat == cat }
                         if (list.isEmpty()) return@forEach
-                        Column(Modifier.size(26.dp, 50.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                            Text(cat.emoji, fontSize = 14.sp, modifier = Modifier.alpha(0.7f))
-                            Text("▸", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
                         // One cell per thing: pieces of a stack (worn, washed, fresh) are seen in its card
                         list.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.unit}|${it.name.lowercase()}" }.values.forEach { g ->
                             val item = state.best(g)
@@ -457,7 +482,7 @@ fun InventoryScreen(state: AppState) {
                             val qty = if (listing) state.carried(g) else state.loose(g)
                             val ok = Packing.key(item) in packed
                             Box(Modifier.alpha(if (packing && !ok) 0.45f else 1f)) {
-                                Slot(item, qty, state.condition(item), state.ceiling(item),
+                                Slot(cell, item, qty, state.condition(item), state.ceiling(item),
                                     full[item.id]?.let { f -> (qty / f * 100).toInt().coerceIn(0, 100) }, state.expiryNote(item),
                                     dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) {
                                     if (cleaning) marked = if (item.id in marked) marked - item.id else marked + item.id
@@ -473,7 +498,36 @@ fun InventoryScreen(state: AppState) {
                         }
                     }
                 }
+                }
                 Box(Modifier.height(100.dp))
+            }
+        }
+
+        if (drag.item != null) {
+            // Drop zones: they appear over the top of the bag while a thing is dragged, so the list does not jump
+            val hover = drag.over()
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                DropZone(
+                    "😋", "Съесть / выпить / использовать", hover == BagMode.TAKE, drag.item != null, Color(0xFF2E7D32),
+                    Modifier.weight(2f).onGloballyPositioned { drag.eatZone = it.boundsInRoot() },
+                )
+                DropZone(
+                    "🗑", "Выбросить", hover == BagMode.LOSE, drag.item != null, Color(0xFFC62828),
+                    Modifier.weight(1.25f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
+                )
+                if (Party.mates.isNotEmpty()) {
+                    DropZone(
+                        "🤝", "Передать", hover == BagMode.GIVE, drag.item != null, Color(0xFF6A1B9A),
+                        Modifier.weight(1f).onGloballyPositioned { drag.giveZone = it.boundsInRoot() },
+                    )
+                }
+                // Leave on the ground: the zone shows up only while a thing is dragged
+                if (drag.item != null) {
+                    DropZone(
+                        "📍", "На землю", hover == BagMode.DROP, true, Color(0xFF795548),
+                        Modifier.weight(1f).onGloballyPositioned { drag.dropZone = it.boundsInRoot() },
+                    )
+                }
             }
         }
 
@@ -611,10 +665,42 @@ private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
         }
     }
     val all = drag.overDoll()
+    val prefsDoll = remember { ctx.getSharedPreferences("doll", android.content.Context.MODE_PRIVATE) }
+    var full by remember { mutableStateOf(prefsDoll.getBoolean("full", false)) }
+    fun fold() { full = !full; prefsDoll.edit().putBoolean("full", full).apply() }
+    if (!full) {
+        // Folded: everything worn in one line; a thing can be dropped here just as well
+        Row(
+            Modifier.fillMaxWidth().padding(top = 6.dp).onGloballyPositioned { drag.doll = it.boundsInRoot() }
+                .clip(RoundedCornerShape(12.dp)).background(if (all) Color(0xFFC5CAE9) else MaterialTheme.colorScheme.surfaceVariant)
+                .border(if (all) 3.dp else 0.dp, if (all) Color(0xFF3949AB) else Color.Transparent, RoundedCornerShape(12.dp))
+                .clickable { fold() }.height(44.dp).padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(Hero.avatar, fontSize = 20.sp)
+            if (on.isEmpty()) Text("Перетащи сюда одежду, чтобы надеть", fontSize = 12.sp, maxLines = 1, modifier = Modifier.weight(1f))
+            else Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Zone.entries.flatMap { it.layers(on) }.forEach { item ->
+                    Column(
+                        Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface)
+                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                            .clickable { onTap(item) }.padding(horizontal = 3.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        Text(item.emoji, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1)
+                        StateBar(state.condition(item), state.ceiling(item), Modifier.fillMaxWidth())
+                    }
+                }
+            }
+            androidx.compose.material3.Text("▾", fontSize = 16.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        }
+        return
+    }
     Card(Modifier.fillMaxWidth().padding(top = 8.dp).onGloballyPositioned { drag.doll = it.boundsInRoot() }
         .border(if (all) 3.dp else 0.dp, if (all) Color(0xFF3949AB) else Color.Transparent, RoundedCornerShape(12.dp))) {
         Column(Modifier.padding(8.dp)) {
             val worn = on.filter { it.slot != EquipSlot.BIKE }
+            androidx.compose.material3.Text("▴", fontSize = 16.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth().clickable { fold() }.padding(horizontal = 4.dp))
             Text("Экипировка · брось вещь сюда, встанет сама · слои слева направо, тап по значку — снять" +
                 (if (worn.isNotEmpty()) " · 🛡 ${worn.map { state.condition(it) }.average().toInt()} %" else ""),
                 fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -690,13 +776,13 @@ private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boole
 
 /** An inventory slot, like in a game. Long-press and drag to eat or throw away. */
 @Composable
-private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
+private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
     val empty = item.cat.consumable && qty <= 0.0001
     val where = remember { mutableStateOf(Offset.Zero) }
     val dropNow by rememberUpdatedState(onDrop)
     val current by rememberUpdatedState(item)
     Column(
-        Modifier.size(54.dp, 50.dp)
+        Modifier.size(width, 62.dp)
             .onGloballyPositioned { where.value = it.positionInRoot(); drag.cells[item.id] = it.boundsInRoot() }
             .pointerInput(item.id) {
                 detectDragGesturesAfterLongPress(
@@ -728,11 +814,11 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
             .clickable { onClick() }.padding(horizontal = 2.dp, vertical = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(item.emoji, fontSize = 17.sp, lineHeight = 20.sp, maxLines = 1, modifier = Modifier.alpha(if (dragging) 0.3f else if (empty) 0.45f else 1f))
-        Text(item.name, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(item.emoji, fontSize = 20.sp, lineHeight = 24.sp, maxLines = 1, modifier = Modifier.alpha(if (dragging) 0.3f else if (empty) 0.45f else 1f))
+        Text(item.name, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (item.cat.consumable) {
             // Blue frame = on the hero, red frame = expiring
-            Text(if (empty) "нет" else qtyText(qty, item.unit), fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold,
+            Text(if (empty) "нет" else qtyText(qty, item.unit), fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, fontWeight = FontWeight.Bold,
                 color = if (empty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             // Food that spoils shows freshness; the rest shows how much is left since the last refill
             if (!empty) {
@@ -747,7 +833,7 @@ private fun Slot(item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expir
                 if (qty > 1.0001) "×" + Money.fmt(Math.round(qty * 100) / 100.0) else null,
                 if (item.cat == ItemCat.ELECTRONICS) "$cond %" else null,
             ).joinToString(" ")
-            if (line.isNotEmpty()) Text(line, fontSize = 8.sp, lineHeight = 9.sp, maxLines = 1, fontWeight = FontWeight.Bold,
+            if (line.isNotEmpty()) Text(line, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, fontWeight = FontWeight.Bold,
                 color = if (cond < 5) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
             StateBar(cond, cap, Modifier.padding(top = if (line.isEmpty()) 3.dp else 1.dp).fillMaxWidth(0.8f))
         }

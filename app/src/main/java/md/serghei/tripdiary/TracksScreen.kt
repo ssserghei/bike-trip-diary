@@ -5,7 +5,12 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -43,6 +48,77 @@ import kotlinx.coroutines.withContext
 import java.io.OutputStreamWriter
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+
+/** Pages of the «Ещё» tab, in the order of the list. */
+private enum class More(val group: String, val emoji: String, val title: String) {
+    KNOWLEDGE("В походе", "📚", "База знаний"),
+    TRACKS("В походе", "🗺", "Маршруты и треки"),
+    MAPS("В походе", "📴", "Карты без интернета"),
+    SENSOR("В походе", "❤️", "Датчик пульса"),
+    PARTY("В походе", "👥", "Отряд"),
+    FRIENDS("Дневник", "🌐", "Страница для друзей"),
+    PHOTO("Дневник", "📷", "Фото из галереи на карту"),
+    EXPORT("Дневник", "📊", "Выгрузить в Excel или GPX"),
+    BACKUP("Дневник", "💾", "Резервная копия"),
+    RATES("Дневник", "💶", "Курсы валют"),
+    NIGHT("Приложение", "🌙", "День и ночь"),
+    LANGUAGE("Приложение", "🔤", "Язык · Limba · Language"),
+    UPDATE("Приложение", "⬆️", "Обновление"),
+    TOUR("Приложение", "🎓", "Быстрый тур"),
+}
+
+/** The whole tab on one screen: a line per page with its present state on the right. */
+@Composable
+private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
+    val ctx = LocalContext.current
+    val published = remember { Publisher.settings(ctx).enabled }
+    val copied = remember(state.version) { Backup.lastAutoBackup(ctx) }
+    val maps = remember(OfflineMaps.version) { OfflineMaps.files(ctx).size }
+    // Somebody waits for an answer: the line turns red
+    val waits = Party.joiners.isNotEmpty() || Squad.requests.isNotEmpty()
+    fun status(m: More): String = when (m) {
+        More.KNOWLEDGE -> "узлы, ремонт, помощь"
+        More.TRACKS -> if (state.tracks.isEmpty()) "пока нет" else "${state.tracks.size} шт."
+        More.MAPS -> OfflineMaps.progress?.let { "скачиваю ${(it * 100).toInt()} %" } ?: if (maps == 0) "не скачаны" else "$maps шт."
+        More.SENSOR -> HeartRate.bpm?.let { "$it уд/мин" } ?: if (HeartRate.savedName(ctx) == null) "не выбран" else HeartRate.status
+        More.PARTY -> when {
+            waits -> "ждут ответа"
+            Squad.unread > 0 -> "💬 ${Squad.unread}"
+            Party.mates.isEmpty() -> "идёшь один"
+            else -> "в отряде ${Party.mates.size + 1}"
+        }
+        More.FRIENDS -> if (published) "включена" else "выключена"
+        More.BACKUP -> if (copied > 0) Fmt.dateTime(copied) else "ещё не было"
+        More.RATES -> Money.currencies.filter { it != "EUR" }.joinToString()
+        More.NIGHT -> Night.mode.title.substringAfter(' ')
+        More.LANGUAGE -> when (Lang.code) { "ro" -> "Română"; "en" -> "English"; else -> "Русский" }
+        More.UPDATE -> Updater.found?.let { "есть сборка ${it.build}" } ?: "сборка ${Updater.current(ctx)}"
+        More.PHOTO, More.EXPORT, More.TOUR -> ""
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
+        busy?.let { Text("⏳ $it", fontWeight = FontWeight.Bold) }
+        More.entries.groupBy { it.group }.forEach { (group, list) ->
+            Text(group, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, top = 7.dp, bottom = 3.dp))
+            Card {
+                list.forEachIndexed { i, m ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpen(m) }.heightIn(min = 45.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val hot = m == More.PARTY && waits || m == More.UPDATE && Updater.found != null
+                        androidx.compose.material3.Text(m.emoji, fontSize = 19.sp, modifier = Modifier.width(34.dp))
+                        Text(m.title, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+                        Text(status(m), fontSize = 13.sp, maxLines = 1, fontWeight = if (hot) FontWeight.Bold else null,
+                            color = if (hot) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        androidx.compose.material3.Text("›", fontSize = 18.sp, color = MaterialTheme.colorScheme.outline, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun TracksScreen(state: AppState) {
@@ -132,108 +208,124 @@ fun TracksScreen(state: AppState) {
         }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        busy?.let { Text("⏳ $it", fontWeight = FontWeight.Bold) }
+    var page by rememberSaveable { mutableStateOf<More?>(null) }
+    val open = page
+    if (open == null) {
+        MoreList(state, busy) { m ->
+            when (m) {
+                More.KNOWLEDGE -> Knowledge.open = true
+                More.TOUR -> Tour.open = true
+                else -> page = m
+            }
+        }
+    } else {
+        androidx.activity.compose.BackHandler { page = null }
+        // Each page keeps its own scroll position from the top
+        androidx.compose.runtime.key(open) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextButton(onClick = { page = null }) { Text("← Назад", fontSize = 16.sp) }
+                busy?.let { Text("⏳ $it", fontWeight = FontWeight.Bold) }
+                when (open) {
+                    More.TRACKS -> {
+                        Text("Треки и маршруты", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            "Свой трек пишется кнопкой «⏺ Записать трек» на карте. Готовый маршрут (GPX) можно открыть кнопкой ниже " +
+                                "или через «Поделиться» → «Rucksaga» из любого приложения. " +
+                                "Трек со временем считается пройденным (красится по скорости), без времени — планом.",
+                            fontSize = 13.sp,
+                        )
+                        Button(onClick = { gpxPicker.launch(arrayOf("*/*")) }, enabled = busy == null) { Text("Импорт GPX") }
 
-        Text("Треки и маршруты", style = MaterialTheme.typography.titleMedium)
-        Text(
-            "Свой трек пишется кнопкой «⏺ Записать трек» на карте. Готовый маршрут (GPX) можно открыть кнопкой ниже " +
-                "или через «Поделиться» → «Rucksaga» из любого приложения. " +
-                "Трек со временем считается пройденным (красится по скорости), без времени — планом.",
-            fontSize = 13.sp,
-        )
-        Button(onClick = { gpxPicker.launch(arrayOf("*/*")) }, enabled = busy == null) { Text("Импорт GPX") }
-
-        if (state.tracks.isEmpty()) Text("Треков пока нет.")
-        state.tracks.forEach { t ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(10.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = t.visible, onCheckedChange = { v -> scope.launch { state.updateTrack(t.id, visible = v) } })
-                        Column(Modifier.weight(1f)) {
-                            Text(t.name, fontWeight = FontWeight.Medium)
-                            val wpts = state.entries.count { it.imported && it.trackId == t.id }
-                            Text("${Fmt.km(t.lengthM)} · ${t.pointCount} точек" + (if (wpts > 0) " · $wpts меток" else ""), fontSize = 13.sp)
-                        }
-                        TextButton(onClick = { toDelete = t }) { Text("Удалить") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TrackKind.entries.forEach { k ->
-                            FilterChip(selected = t.kind == k, onClick = { scope.launch { state.updateTrack(t.id, kind = k) } }, label = { Text(k.label) })
+                        if (state.tracks.isEmpty()) Text("Треков пока нет.")
+                        state.tracks.forEach { t ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(10.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(checked = t.visible, onCheckedChange = { v -> scope.launch { state.updateTrack(t.id, visible = v) } })
+                                        Column(Modifier.weight(1f)) {
+                                            Text(t.name, fontWeight = FontWeight.Medium)
+                                            val wpts = state.entries.count { it.imported && it.trackId == t.id }
+                                            Text("${Fmt.km(t.lengthM)} · ${t.pointCount} точек" + (if (wpts > 0) " · $wpts меток" else ""), fontSize = 13.sp)
+                                        }
+                                        TextButton(onClick = { toDelete = t }) { Text("Удалить") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        TrackKind.entries.forEach { k ->
+                                            FilterChip(selected = t.kind == k, onClick = { scope.launch { state.updateTrack(t.id, kind = k) } }, label = { Text(k.label) })
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
+                    More.PHOTO -> {
+                        Text("Фото", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                        Text(
+                            "Выбери фото из галереи — приложение поставит их на карту: по GPS из снимка, а если его нет — " +
+                                "по времени съёмки на пройденный трек (нужен импортированный трек со временем).",
+                            fontSize = 13.sp,
+                        )
+                        OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
+                    }
+                    More.MAPS -> {
+                        OfflineMapsSection(state)
+                        Text(
+                            "Карта берётся из OpenStreetMap и кэшируется: просмотри район маршрута дома через Wi-Fi " +
+                                "на нужных масштабах, и он будет виден без интернета.",
+                            fontSize = 13.sp,
+                        )
+                    }
+                    More.SENSOR -> SensorSection()
+                    More.PARTY -> PartySection(state) { Hero.editing = true }
+                    More.FRIENDS -> LiveSection(busy == null) { label, block -> run(label, block) }
+                    More.EXPORT -> {
+                        Text("Экспорт", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                        OutlinedButton(onClick = { csvSaver.launch("velodnevnik.csv") }, enabled = busy == null) { Text("Дневник в CSV (для Excel)") }
+                        OutlinedButton(onClick = { gpxSaver.launch("metki.gpx") }, enabled = busy == null) { Text("Метки в GPX (для OsmAnd)") }
+                    }
+                    More.BACKUP -> {
+                        Text("Резервная копия", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                        Text(
+                            "Новая версия приложения ставится поверх старой, и дневник сохраняется. На всякий случай приложение " +
+                                "раз в день и после каждой записи трека само кладёт копию (база + фото) в «Загрузки/Velodnevnik» " +
+                                "(хранятся 14 последних). Эта папка переживает удаление приложения и смену телефона, " +
+                                "если её скопировать.",
+                            fontSize = 13.sp,
+                        )
+                        val last = Backup.lastAutoBackup(ctx)
+                        Text(if (last > 0) "Последняя копия: ${Fmt.dateTime(last)}" else "Копий ещё не было", fontSize = 13.sp)
+                        Button(onClick = {
+                            run("Сохраняю копию…") { Backup.autoBackup(ctx, state, force = true)?.let { "Сохранено в Загрузки/Velodnevnik: $it" } ?: "Нечего сохранять — дневник пуст" }
+                        }, enabled = busy == null) { Text("Сохранить копию сейчас") }
+                        OutlinedButton(onClick = { zipSaver.launch("velodnevnik-backup.zip") }, enabled = busy == null) { Text("Сохранить копию в другое место…") }
+                        OutlinedButton(onClick = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, enabled = busy == null) {
+                            Text("Восстановить из копии…")
+                        }
+                    }
+                    More.RATES -> {
+                        Text("Курсы валют", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+                        Text("Траты пишутся в той валюте, в которой платил; в итогах всё пересчитывается в евро по этим курсам.", fontSize = 13.sp)
+                        Money.currencies.filter { it != "EUR" }.forEach { c ->
+                            var text by remember(c) { mutableStateOf(Money.fmt(Math.round(100 / (state.rates[c] ?: 1.0)) / 100.0)) }
+                            OutlinedTextField(
+                                value = text,
+                                onValueChange = { v ->
+                                    text = v.filter { it.isDigit() || it == '.' || it == ',' }
+                                    text.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { state.setRate(c, 1 / it) }
+                                },
+                                label = { Text("1 € = … $c") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                singleLine = true,
+                            )
+                        }
+                    }
+                    More.NIGHT -> NightPicker()
+                    More.LANGUAGE -> LanguagePicker()
+                    More.UPDATE -> UpdateSection(state)
+                    More.KNOWLEDGE, More.TOUR -> {}
                 }
             }
         }
-
-        Text("Фото", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-        Text(
-            "Выбери фото из галереи — приложение поставит их на карту: по GPS из снимка, а если его нет — " +
-                "по времени съёмки на пройденный трек (нужен импортированный трек со временем).",
-            fontSize = 13.sp,
-        )
-        OutlinedButton(onClick = { photoPicker.launch("image/*") }, enabled = busy == null) { Text("Импорт фото на трек") }
-
-        LanguagePicker()
-
-        NightPicker()
-
-        OfflineMapsSection(state)
-
-        UpdateSection(state)
-
-        Button(onClick = { Knowledge.open = true }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            Text("📚 База знаний: узлы, ремонт, первая помощь, лагерь")
-        }
-
-        OutlinedButton(onClick = { Tour.open = true }) { Text("🎓 Быстрый тур по приложению") }
-        PartySection(state) { Hero.editing = true }
-
-        SensorSection()
-
-        LiveSection(busy == null) { label, block -> run(label, block) }
-
-        Text("Курсы валют", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-        Text("Траты пишутся в той валюте, в которой платил; в итогах всё пересчитывается в евро по этим курсам.", fontSize = 13.sp)
-        Money.currencies.filter { it != "EUR" }.forEach { c ->
-            var text by remember(c) { mutableStateOf(Money.fmt(Math.round(100 / (state.rates[c] ?: 1.0)) / 100.0)) }
-            OutlinedTextField(
-                value = text,
-                onValueChange = { v ->
-                    text = v.filter { it.isDigit() || it == '.' || it == ',' }
-                    text.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { state.setRate(c, 1 / it) }
-                },
-                label = { Text("1 € = … $c") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-            )
-        }
-
-        Text("Экспорт", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-        OutlinedButton(onClick = { csvSaver.launch("velodnevnik.csv") }, enabled = busy == null) { Text("Дневник в CSV (для Excel)") }
-        OutlinedButton(onClick = { gpxSaver.launch("metki.gpx") }, enabled = busy == null) { Text("Метки в GPX (для OsmAnd)") }
-        Text("Резервная копия", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-        Text(
-            "Новая версия приложения ставится поверх старой, и дневник сохраняется. На всякий случай приложение " +
-                "раз в день и после каждой записи трека само кладёт копию (база + фото) в «Загрузки/Velodnevnik» " +
-                "(хранятся 14 последних). Эта папка переживает удаление приложения и смену телефона, " +
-                "если её скопировать.",
-            fontSize = 13.sp,
-        )
-        val last = Backup.lastAutoBackup(ctx)
-        Text(if (last > 0) "Последняя копия: ${Fmt.dateTime(last)}" else "Копий ещё не было", fontSize = 13.sp)
-        Button(onClick = {
-            run("Сохраняю копию…") { Backup.autoBackup(ctx, state, force = true)?.let { "Сохранено в Загрузки/Velodnevnik: $it" } ?: "Нечего сохранять — дневник пуст" }
-        }, enabled = busy == null) { Text("Сохранить копию сейчас") }
-        OutlinedButton(onClick = { zipSaver.launch("velodnevnik-backup.zip") }, enabled = busy == null) { Text("Сохранить копию в другое место…") }
-        OutlinedButton(onClick = { restorePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*")) }, enabled = busy == null) {
-            Text("Восстановить из копии…")
-        }
-        Text(
-            "Карта берётся из OpenStreetMap и кэшируется: просмотри район маршрута дома через Wi-Fi " +
-                "на нужных масштабах, и он будет виден без интернета.",
-            fontSize = 13.sp,
-        )
     }
 
     restoreUri?.let { uri ->

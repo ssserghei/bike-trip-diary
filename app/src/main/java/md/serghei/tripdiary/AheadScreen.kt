@@ -2,7 +2,14 @@ package md.serghei.tripdiary
 
 import android.location.Location
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -41,6 +47,15 @@ private class AheadResult(
     val myAlong: Double?,
     val myOffset: Double?,
 )
+
+/** A square button with one sign. */
+@Composable
+private fun Small(sign: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer).clickable { onClick() },
+        contentAlignment = Alignment.Center,
+    ) { androidx.compose.material3.Text(sign, fontSize = 19.sp) }
+}
 
 @Composable
 fun AheadScreen(state: AppState) {
@@ -89,32 +104,59 @@ fun AheadScreen(state: AppState) {
     Column(Modifier.fillMaxSize()) {
         if (routes.isEmpty()) {
             Text(
-                "Сначала импортируй маршрут (GPX) на вкладке «Ещё». " +
+                "Сначала импортируй маршрут (GPX) на вкладке «Ещё» → «Маршруты и треки». " +
                     "Здесь будет список: сколько километров по маршруту до родника, ночлега, магазина, " +
                     "и что есть рядом в стороне от трассы.",
                 Modifier.padding(24.dp),
             )
             return@Column
         }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            routes.forEach { t ->
-                FilterChip(selected = routeId == t.id, onClick = { routeId = t.id }, label = {
-                    Text((if (t.kind == TrackKind.PLAN) "🗺 " else "🚴 ") + t.name, maxLines = 1)
-                })
-            }
-        }
-        Row(
-            Modifier.padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("В стороне до:")
-            listOf(300.0, 1000.0, 3000.0, 10000.0).forEach { r ->
-                FilterChip(selected = radius == r, onClick = { radius = r }, label = { Text(Fmt.km(r)) })
-            }
-        }
         val res = result
-        Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        Column(Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.weight(1f)) {
+                    var menu by remember { mutableStateOf(false) }
+                    val name = routes.firstOrNull { it.id == routeId }?.name.orEmpty()
+                    Text("$name ▾", fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().clickable { menu = true }.padding(vertical = 10.dp))
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        routes.forEach { t ->
+                            DropdownMenuItem(
+                                text = { Text((if (routeId == t.id) "✓ " else "") + (if (t.kind == TrackKind.PLAN) "🗺 " else "🚴 ") + t.name) },
+                                onClick = { menu = false; routeId = t.id },
+                            )
+                        }
+                    }
+                }
+                // Springs, shops and lodging from OpenStreetMap, up to 2 km from the route
+                Small(if (finding) "⏳" else "🔎") {
+                    val id = routeId
+                    if (!finding && id != null) {
+                        finding = true
+                        state.message = "🔎 Ищу воду, магазины и ночлег вдоль маршрута…"
+                        scope.launch {
+                            runCatching { state.findPois(id) }
+                                .onSuccess { (n, src) -> state.message = "💧🛒 Добавил точек: $n (источник: $src)" }
+                                .onFailure { state.message = "Не нашёл: нет офлайн-карты этого места и нет интернета" }
+                            finding = false
+                        }
+                    }
+                }
+                Box {
+                    var menu by remember { mutableStateOf(false) }
+                    Small("⚙️") { menu = true }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(if (locating) "📡 Определяю место…" else "📡 Обновить положение") }, enabled = !locating,
+                            onClick = { menu = false; locate() })
+                        HorizontalDivider()
+                        Text("Показывать места в стороне до:", fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                        listOf(300.0, 1000.0, 3000.0, 10000.0).forEach { r ->
+                            DropdownMenuItem(text = { Text((if (radius == r) "✓ " else "") + Fmt.km(r)) }, onClick = { menu = false; radius = r })
+                        }
+                    }
+                }
+            }
             when {
                 locating && me == null -> Text("📡 Определяю место…")
                 me == null -> Text("Нет GPS — расстояния считаются от начала маршрута.")
@@ -123,24 +165,37 @@ fun AheadScreen(state: AppState) {
                         color = MaterialTheme.colorScheme.error)
             }
             if (res != null) {
-                val left = res.routeTotal - (res.myAlong ?: 0.0)
-                Text("До конца маршрута: ${Fmt.km(left)} из ${Fmt.km(res.routeTotal)}", fontWeight = FontWeight.Bold)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())) {
-                Button(onClick = { locate() }, enabled = !locating) {
-                    Text(if (locating) "Определяю…" else "Обновить положение")
+                val gone = res.myAlong ?: 0.0
+                val share = if (res.routeTotal > 0) (gone / res.routeTotal).toFloat().coerceIn(0f, 1f) else 0f
+                Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(MaterialTheme.colorScheme.secondaryContainer)) {
+                    Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
                 }
-                // Springs, shops and lodging from OpenStreetMap, up to 2 km from the route
-                androidx.compose.material3.OutlinedButton(enabled = !finding, onClick = {
-                    val id = routeId ?: return@OutlinedButton
-                    finding = true
-                    scope.launch {
-                        runCatching { state.findPois(id) }
-                            .onSuccess { (n, src) -> state.message = "💧🛒 Добавил точек: $n (источник: $src)" }
-                            .onFailure { state.message = "Не нашёл: нет офлайн-карты этого места и нет интернета" }
-                        finding = false
+                Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("позади ${Fmt.km(gone)}", fontSize = 13.sp)
+                    Text("осталось ${Fmt.km(res.routeTotal - gone)}", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                // The nearest of each kind, readable at a glance; a tap shows it in the list
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        Triple(EntryType.SPRING, "💧 Вода", Color(0xFF0277BD)),
+                        Triple(EntryType.SHOP, "🛒 Магазин", Color(0xFF5D4037)),
+                        Triple(EntryType.CAMP, "⛺ Ночлег", Color(0xFF2E7D32)),
+                    ).forEach { (type, name, color) ->
+                        val i = res.items.indexOfFirst { it.entry.type == type && it.ahead >= 0 }
+                        val dist = res.items.getOrNull(i)?.ahead
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = if (dist == null) 0.55f else 1f))
+                                .clickable(enabled = dist != null) { selected = res.items[i].entry; scope.launch { listState.animateScrollToItem(i) } }
+                                .padding(vertical = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                            val parts = dist?.let { Fmt.km(it).split(' ') }
+                            androidx.compose.material3.Text(parts?.get(0) ?: "–", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(parts?.getOrNull(1) ?: "не отмечено", color = Color.White, fontSize = 13.sp, maxLines = 1)
+                        }
                     }
-                }) { Text(if (finding) "Ищу…" else "💧🛒 Найти воду и магазины") }
+                }
             }
         }
         HorizontalDivider()
@@ -151,23 +206,23 @@ fun AheadScreen(state: AppState) {
                 Modifier.padding(16.dp),
             )
         }
-        LazyColumn(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             items(res?.items.orEmpty(), key = { it.entry.id }) { item ->
                 val e = item.entry
-                Column(Modifier.fillMaxWidth().clickable { selected = if (selected?.id == e.id) null else e }.padding(12.dp)) {
+                Column(Modifier.fillMaxWidth().clickable { selected = if (selected?.id == e.id) null else e }.padding(horizontal = 12.dp, vertical = 9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(e.type.emoji, fontSize = 22.sp, modifier = Modifier.padding(end = 10.dp))
-                        Column(Modifier.weight(1f)) {
+                        RoundIcon(e.type.emoji, Color(e.type.color))
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(e.displayTitle(), fontWeight = FontWeight.Medium)
                             val side = when {
                                 item.offset < 60 -> "на маршруте"
                                 else -> "${Fmt.km(item.offset)} " + (if (item.left) "левее" else "правее")
                             }
-                            Text("$side · ${e.type.label}", fontSize = 13.sp)
+                            Text(side, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(
                             if (item.ahead < 0) "позади" else Fmt.km(item.ahead),
-                            fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold, fontSize = 20.sp,
                         )
                     }
                     if (selected?.id == e.id) EntryDetails(e, onPhoto = { p -> viewPhoto = p })

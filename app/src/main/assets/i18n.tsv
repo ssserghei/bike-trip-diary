@@ -1669,3 +1669,66 @@ SOS! Нужна помощь.	SOS! I need help.	SOS! Am nevoie de ajutor.
 SOS всегда отправляет точные координаты, даже из домашней зоны: это сообщение ты пишешь сам и только своим контактам.	SOS always sends exact coordinates, even from the home zone: you write that message yourself and only to your own contacts.	SOS trimite întotdeauna coordonatele exacte, chiar și din zona de acasă: mesajul îl scrii tu și doar contactelor tale.
 🫣 Скрытный	🫣 Secretive	🫣 Ascuns
 📍 место скрыто	📍 place hidden	📍 loc ascuns
+Сначала импортируй маршрут (GPX) на вкладке «Ещё» → «Маршруты и треки». 	First import a route (GPX) in the “More” → “Routes and tracks” tab. 	Mai întâi importă un traseu (GPX) în fila „Mai mult” → „Trasee și track-uri”. 
+🔎 Ищу воду, магазины и ночлег вдоль маршрута…	🔎 Looking for water, shops and lodging along the route…	🔎 Caut apă, magazine și cazare de-a lungul traseului…
+📡 Обновить положение	📡 Refresh position	📡 Actualizează poziția
+Показывать места в стороне до:	Show places off the route up to:	Arată locuri lângă traseu până la:
+позади {}	done {}	parcurs {}
+осталось {}	{} left	rămas {}
+💧 Вода	💧 Water	💧 Apă
+🛒 Магазин	🛒 Shop	🛒 Magazin
+⛺ Ночлег	⛺ Lodging	⛺ Cazare
+не отмечено	none marked	nemarcat
+🧰 Действия	🧰 Actions	🧰 Acțiuni
+⚖️ {} кг	⚖️ {} kg	⚖️ {} kg
+где указан вес	where weight is set	unde e indicată
+🔥 {} ккал	🔥 {} kcal	🔥 {} kcal
+замена	replace	înlocuire
+стирка	laundry	spălat
+еда портится	food spoiling	mâncare alterată
+уход	maintenance	întreținere
+срок годности	expiry date	termen de valabilitate
+⚠️ Дела:	⚠️ To do:	⚠️ De făcut:
+Перетащи сюда одежду, чтобы надеть	Drag clothes here to put them on	Trage haine aici ca să le îmbraci
+Записей пока нет. Нажми «🍞 Еда» или «💧 Вода» вверху — место и время подставятся сами.	No entries yet. Tap “🍞 Food” or “💧 Water” at the top — place and time fill in by themselves.	Încă nu sunt înregistrări. Apasă „🍞 Mâncare” sau „💧 Apă” sus — locul și ora se completează singure.
+Вчера	Yesterday	Ieri
+Событие	Event	Eveniment
+Вид карты	Map view	Aspectul hărții
+Какая карта	Which map	Ce hartă
+Обычная	Standard	Obișnuită
+Без интернета	Offline	Fără internet
+Рельеф цветом	Relief in colour	Relief colorat
+Нет	None	Fără
+до {} м	up to {} m	până la {} m
+Чем раскрасить пройденный путь	How to colour the travelled path	Cum se colorează drumul parcurs
+⤢ Весь путь	⤢ Whole trip	⤢ Tot drumul
+🎨 Убрать подсказку цветов	🎨 Hide the colour key	🎨 Ascunde legenda
+🎨 Что значат цвета	🎨 What the colours mean	🎨 Ce înseamnă culorile
+в движении	moving	în mișcare
+Большие кнопки внизу рассчитаны на палец в перчатке: «Пополнить», «Потратить» и «⚡» для события: погода, опасность, родник, ночлег, фото. Долгий тап по карте ставит точку: отметить место, позвать отряд на встречу или узнать расстояние.	The big buttons at the bottom are made for a gloved finger: “Restock”, “Use” and “⚡” for an event: weather, danger, spring, lodging, photo. A long press on the map sets a point: mark a place, call the party to a meeting or see the distance.	Butoanele mari de jos sunt gândite pentru degetul în mănușă: „Adaugă”, „Consumă” și „⚡” pentru un eveniment: vreme, pericol, izvor, cazare, foto. Apăsarea lungă pe hartă pune un punct: marchezi un loc, chemi echipa la întâlnire sau afli distanța.
+В походе	On the trip	În drumeție
+База знаний	Knowledge base	Baza de cunoștințe
+Маршруты и треки	Routes and tracks	Trasee și track-uri
+Карты без интернета	Offline maps	Hărți fără internet
+Фото из галереи на карту	Gallery photos onto the map	Poze din galerie pe hartă
+Выгрузить в Excel или GPX	Export to Excel or GPX	Export în Excel sau GPX
+Приложение	App	Aplicația
+День и ночь	Day and night	Zi și noapte
+Язык · Limba · Language	Language · Limba · Язык	Limba · Language · Язык
+Обновление	Update	Actualizare
+Быстрый тур	Quick tour	Tur rapid
+узлы, ремонт, помощь	knots, repair, first aid	noduri, reparații, ajutor
+пока нет	none yet	încă nu sunt
+{} шт.	{} pcs	{} buc.
+скачиваю {} %	downloading {} %	descarc {} %
+не скачаны	not downloaded	nedescărcate
+{} уд/мин	{} bpm	{} bpm
+не выбран	not chosen	neales
+ждут ответа	waiting for you	așteaptă răspuns
+идёшь один	going alone	mergi singur
+в отряде {}	{} in the party	{} în echipă
+включена	on	pornită
+выключена	off	oprită
+ещё не было	none yet	încă nu a fost
+есть сборка {}	build {} available	există versiunea {}
+сборка {}	build {}	versiunea {}
