@@ -1797,7 +1797,8 @@ SOS всегда отправляет точные координаты, даж�
 Скачивание карт	Map downloads	Descărcarea hărților
 Карта: {}	Map: {}	Harta: {}
 Походная карта без интернета	Offline hiking map	Hartă de drumeție fără internet
-Походной карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»	No hiking map yet: download it in “More” → “Offline maps”	Încă nu ai harta de drumeție: descarc-o în „Mai mult” → „Hărți offline”
+Походной карты ещё нет: скачай её в «Ещё» → «Карты без интернета»	No hiking map yet: download it in “More” → “Offline maps”	Încă nu ai harta de drumeție: descarc-o în „Mai mult” → „Hărți offline”
+Офлайн-карты ещё нет: скачай её в «Ещё» → «Карты без интернета»	No offline map yet: download it in “More” → “Offline maps”	Încă nu ai harta offline: descarc-o în „Mai mult” → „Hărți offline”
 Соединяюсь	Connecting	Mă conectez
 Карта «{}» готова. Включи её на карте: кнопка 🗺	The map “{}” is ready. Turn it on on the map: button 🗺	Harta „{}” e gata. Activeaz-o pe hartă: butonul 🗺
 Карта не скачалась: {}	The map was not downloaded: {}	Harta nu s-a descărcat: {}

@@ -66,8 +66,8 @@ object MapLayers {
         val kind = b.kind
         if (kind != null) {
             val files = OfflineMaps.files(ctx, kind)
-            if (files.isEmpty()) return if (kind == MapKind.HIKING) "Походной карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
-                else "Офлайн-карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
+            if (files.isEmpty()) return if (kind == MapKind.HIKING) "Походной карты ещё нет: скачай её в «Ещё» → «Карты без интернета»"
+                else "Офлайн-карты ещё нет: скачай её в «Ещё» → «Карты без интернета»"
             return try {
                 val sharp = kind == MapKind.HIKING
                 org.mapsforge.map.model.DisplayModel.setDeviceScaleFactor(if (sharp) 2f else 1f)

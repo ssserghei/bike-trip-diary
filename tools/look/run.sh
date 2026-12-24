@@ -29,7 +29,7 @@ PY
   echo "tap $1 at $(cat /tmp/xy)"; adb shell input tap $(cat /tmp/xy); sleep 2; }
 run() { adb shell am start -n $P/.MainActivity; sleep 8; }
 prefs() { adb shell cat $D/shared_prefs/*.xml | grep -iE "map_" ; }
-run; tapt "Ещё"; tapt "Офлайн-карты"; shot 01-plain
+run; tapt "Ещё"; tapt "Карты без интернета"; shot 01-plain
 tapt "Походная"; shot 02-hiking; tapt "Вся Европа"; adb shell input swipe 500 1800 500 900 300; sleep 1; shot 03-all
 # "Andorra" is the smallest hiking map: press the button in its row
 tapt "Андорра"; Y=$(cut -d' ' -f2 /tmp/xy); adb shell input tap 930 $Y; sleep 2; shot 04-started

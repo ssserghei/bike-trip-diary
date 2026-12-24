@@ -250,7 +250,7 @@ fun OfflineMapsSection(state: AppState) {
 
     fun go(o: MapOffer) = OfflineMaps.start(app, o) { state.message = it }
 
-    Text("Офлайн-карты", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Text("Карты без интернета", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
     Text("Работают без интернета. Скачай карту дома, потом включи её на карте кнопкой 🗺.", fontSize = 13.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MapKind.entries.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k; whole = false }, label = { Text(k.title) }) }
