@@ -111,6 +111,13 @@ class AppState(context: Context) {
     var chatOpen by mutableStateOf(false)
     /** A place the map is asked to show (sent in the chat, a companion picked from a list). */
     var lookAt by mutableStateOf<org.osmdroid.util.GeoPoint?>(null)
+    /** The search is open over everything else. */
+    var searchOpen by mutableStateOf(false)
+    /** A place picked in the search: the map goes there and keeps it until it is closed. */
+    var found by mutableStateOf<Found?>(null)
+    /** The map has yet to go to [found]; coming back to the map later must not move it again. */
+    var goFound by mutableStateOf(false)
+    fun show(f: Found) { found = f; goFound = true }
     /** GPX files shared to the app from OsmAnd or a file manager, waiting to be imported. */
     var incoming by mutableStateOf<List<android.net.Uri>>(emptyList())
 

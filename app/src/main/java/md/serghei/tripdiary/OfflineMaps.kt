@@ -81,20 +81,38 @@ object OfflineMaps {
     /** Megabytes already on the phone from a download that did not finish. */
     fun started(ctx: Context, o: MapOffer): Int = (part(ctx, o).length() / MB).toInt()
 
+    fun hasFind(ctx: Context, o: MapOffer) = SearchIndex.file(ctx, o.kind, o.local).exists()
+
+    private fun findPart(ctx: Context, o: MapOffer) =
+        File(dir(ctx, o.kind), o.file + (if (o.kind == MapKind.HIKING) ".poi.zip" else ".poi") + ".part")
+
     fun metered(ctx: Context) = ctx.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true
 
-    fun start(ctx: Context, o: MapOffer, done: (String) -> Unit) {
+    /** Downloads the map with its search, or only the search when [findOnly]. */
+    fun start(ctx: Context, o: MapOffer, findOnly: Boolean = false, done: (String) -> Unit) {
         if (current != null) return
         current = o; progress = 0f; stage = "Соединяюсь"
         MapDownloadService.start(ctx)
         job = scope.launch {
             val text = try {
-                withContext(Dispatchers.IO) { fetch(ctx, o) }
-                "Карта «${o.title}» готова. Включи её на карте: кнопка 🗺"
+                if (findOnly) {
+                    withContext(Dispatchers.IO) { fetchFind(ctx, o) }
+                    "Поиск без интернета готов: ${o.title}. Кнопка 🔍 на карте"
+                } else {
+                    withContext(Dispatchers.IO) { fetch(ctx, o) }
+                    version++
+                    val find = when {
+                        hasFind(ctx, o) || o.findMb > MapCatalog.FIND_WITH_MAP -> true
+                        else -> try { withContext(Dispatchers.IO) { fetchFind(ctx, o) }; true } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
+                    }
+                    if (find) "Карта «${o.title}» готова. Включи её на карте: кнопка 🗺"
+                    else "Карта «${o.title}» готова, а файл поиска не скачался. Его можно добавить отдельно"
+                }
             } catch (_: CancellationException) {
                 null
             } catch (e: Exception) {
-                "Карта не скачалась: ${e.message ?: e.javaClass.simpleName}"
+                if (findOnly) "Поиск не скачался: ${e.message ?: e.javaClass.simpleName}"
+                else "Карта не скачалась: ${e.message ?: e.javaClass.simpleName}"
             } finally {
                 current = null; progress = null; download = null; version++
             }
@@ -140,6 +158,36 @@ object OfflineMaps {
         }
     }
 
+    /** Downloads the file with places and makes the search out of it. */
+    private fun fetchFind(ctx: Context, o: MapOffer) {
+        val zip = o.kind == MapKind.HIKING
+        val part = findPart(ctx, o)
+        // The places unpacked from an archive take three times its size, the search itself about as much as the archive
+        val need = (o.findMb * MB - part.length()).coerceAtLeast(0) + o.findMb * MB * if (zip) 4 else 1
+        val free = root(ctx).usableSpace
+        if (free < need) throw IOException("не хватает места, нужно ещё ${(need - free) / MB + 1} МБ")
+        progress = 0f; stage = "Скачиваю поиск"
+        run(MapCatalog.findUrls(o), part)
+        val poi = if (zip) File(part.path + ".tmp") else part
+        try {
+            stage = "Готовлю поиск"
+            if (zip) unpack(part, poi, ".poi")
+            SearchIndex.build(poi, SearchIndex.file(ctx, o.kind, o.local)) { p ->
+                if (job?.isActive == false) throw CancellationException()
+                progress = p
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            if (e is java.util.zip.ZipException) Download.discard(part)
+            throw e
+        } catch (_: android.database.SQLException) {
+            Download.discard(part)
+            throw IOException("файл поиска повреждён, скачай его ещё раз")
+        } finally { if (zip) poi.delete() }
+        Download.discard(part)
+    }
+
     private fun replace(from: File, to: File) {
         to.delete()
         if (!from.renameTo(to)) throw IOException("не удалось сохранить файл")
@@ -165,8 +213,10 @@ object OfflineMaps {
         }
     }
 
-    private fun unpackMap(zip: File, to: File) = ZipFile(zip).use { z ->
-        val e = z.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".map", true) }.maxByOrNull { it.size }
+    private fun unpackMap(zip: File, to: File) = unpack(zip, to, ".map")
+
+    private fun unpack(zip: File, to: File, ext: String) = ZipFile(zip).use { z ->
+        val e = z.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(ext, true) }.maxByOrNull { it.size }
             ?: throw IOException("в архиве нет файла карты")
         if (e.size > to.parentFile!!.usableSpace) throw IOException("не хватает места, чтобы распаковать ${e.size / MB} МБ")
         z.getInputStream(e).use { i ->
@@ -205,7 +255,12 @@ object OfflineMaps {
         }
     }
 
-    fun delete(f: File) { f.delete(); version++ }
+    /** Deletes a map together with its search. */
+    fun delete(f: File) {
+        f.delete()
+        File(f.path.removeSuffix(".map") + SearchIndex.EXT).delete()
+        version++
+    }
 
     /** Copies a .map file picked on the phone (or a .zip with one inside) into the app. */
     suspend fun import(ctx: Context, uri: Uri, kind: MapKind): String = withContext(Dispatchers.IO) {
@@ -241,17 +296,19 @@ fun OfflineMapsSection(state: AppState) {
     val app = ctx.applicationContext
     var kind by remember { mutableStateOf(if (state.mapBase == MapBase.HIKING) MapKind.HIKING else MapKind.PLAIN) }
     var whole by remember { mutableStateOf(false) }
-    var ask by remember { mutableStateOf<MapOffer?>(null) }
+    // What waits for a yes on a paid connection: the map and whether only its search is wanted
+    var ask by remember { mutableStateOf<Pair<MapOffer, Boolean>?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) OfflineMaps.scope.launch { state.message = OfflineMaps.import(app, uri, kind) }
     }
     val files = remember(OfflineMaps.version, kind) { OfflineMaps.files(ctx, kind) }
     val now = OfflineMaps.current
 
-    fun go(o: MapOffer) = OfflineMaps.start(app, o) { state.message = it }
+    fun go(o: MapOffer, find: Boolean) = OfflineMaps.start(app, o, find) { state.message = it }
+    fun want(o: MapOffer, find: Boolean) { if (OfflineMaps.metered(ctx)) ask = o to find else go(o, find) }
 
     Text("Карты без интернета", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-    Text("Работают без интернета. Скачай карту дома, потом включи её на карте кнопкой 🗺.", fontSize = 13.sp)
+    Text("Работают без интернета. Скачай карту дома, потом включи её на карте кнопкой 🗺. Вместе с картой приходит поиск посёлков, веломагазинов и других мест: кнопка 🔍.", fontSize = 13.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MapKind.entries.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k; whole = false }, label = { Text(k.title) }) }
     }
@@ -273,6 +330,7 @@ fun OfflineMapsSection(state: AppState) {
             return@forEach
         }
         val have = files.firstOrNull { it.name == o.local }
+        val find = remember(OfflineMaps.version, o) { OfflineMaps.hasFind(ctx, o) }
         val part = if (have == null) remember(OfflineMaps.version, o, now) { OfflineMaps.started(ctx, o) } else 0
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -285,12 +343,15 @@ fun OfflineMapsSection(state: AppState) {
                     }, fontSize = 12.sp,
                 )
                 if (o.note != null) Text(o.note, fontSize = 12.sp)
+                if (find) Text("🔍 поиск на телефоне", fontSize = 12.sp)
+                else if (have != null) TextButton(enabled = now == null, onClick = { want(o, true) }) { Text("🔍 Добавить поиск, ${o.findMb} МБ") }
             }
             when {
                 have != null -> TextButton(onClick = { OfflineMaps.delete(have) }) { Text("Удалить") }
                 else -> {
                     if (part > 0) TextButton(enabled = now == null, onClick = { OfflineMaps.dropPart(ctx, o) }) { Text("✕") }
-                    Button(enabled = now == null, onClick = { if (OfflineMaps.metered(ctx)) ask = o else go(o) }) {
+                    if (find) TextButton(onClick = { OfflineMaps.delete(File(OfflineMaps.dir(ctx, kind), o.local)) }) { Text("Убрать поиск") }
+                    Button(enabled = now == null, onClick = { want(o, false) }) {
                         Text(if (part > 0) "Продолжить" else "Скачать")
                     }
                 }
@@ -313,12 +374,12 @@ fun OfflineMapsSection(state: AppState) {
         fontSize = 12.sp,
     )
 
-    ask?.let { o ->
+    ask?.let { (o, find) ->
         AlertDialog(
             onDismissRequest = { ask = null },
             title = { Text("Сейчас мобильный интернет") },
-            text = { Text("Карта «${o.title}» весит ${o.mb} МБ. Лучше скачать её по Wi-Fi.") },
-            confirmButton = { TextButton(onClick = { ask = null; go(o) }) { Text("Всё равно скачать") } },
+            text = { Text(if (find) "Поиск «${o.title}» весит ${o.findMb} МБ. Лучше скачать его по Wi-Fi." else "Карта «${o.title}» весит ${o.mb} МБ. Лучше скачать её по Wi-Fi.") },
+            confirmButton = { TextButton(onClick = { ask = null; go(o, find) }) { Text("Всё равно скачать") } },
             dismissButton = { TextButton(onClick = { ask = null }) { Text("Отмена") } },
         )
     }
