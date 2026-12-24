@@ -18,6 +18,7 @@ python3 tools/look/seed.py > /tmp/seed.sql; adb push /tmp/seed.sql /data/local/t
 adb shell "sqlite3 $D/databases/diary.db < /data/local/tmp/seed.sql; chown -R $U:$U $D/databases; restorecon -R $D"
 shot() { adb exec-out screencap -p > $OUT/$1.png; }
 tapt() { # tap the first node whose text contains $1 (nth = $2)
+  local k; for k in 1 2 3 4 5 6; do
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml /tmp/u.xml >/dev/null
   python3 - "$1" "${2:-0}" > /tmp/xy <<'PY'
 import sys,re,html
@@ -26,6 +27,7 @@ for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[
     if sys.argv[1] in html.unescape(m[1]): r.append(((int(m[2])+int(m[4]))//2,(int(m[3])+int(m[5]))//2))
 print(*(r[int(sys.argv[2])] if r else (0,0)))
 PY
+  [ "$(cat /tmp/xy)" != "0 0" ] && [ -s /tmp/xy ] && break; sleep 3; done
   echo "tap $1 at $(cat /tmp/xy)"; adb shell input tap $(cat /tmp/xy); sleep 2; }
 run() { adb shell am start -n $P/.MainActivity; sleep 8; }
 prefs() { adb shell cat $D/shared_prefs/*.xml | grep -iE "map_" ; }
@@ -34,7 +36,7 @@ tapt "Походная"; shot 02-hiking; tapt "Вся Европа"; adb shell i
 # "Andorra" is the smallest hiking map: press the button in its row
 tapt "Андорра"; Y=$(cut -d' ' -f2 /tmp/xy); adb shell input tap 930 $Y; sleep 2; shot 04-started
 adb shell svc wifi disable; adb shell svc data disable; sleep 6; shot 05-offline; adb shell svc wifi enable; adb shell svc data enable
-for i in $(seq 1 60); do adb shell ls $D/files/maps/hiking | grep -q 'Andorra.map$' && break; sleep 2; done; sleep 2; shot 06-done
+for i in $(seq 1 45); do adb shell ls $D/files/maps/hiking | grep -q 'Andorra.map$' && break; sleep 2; done; sleep 2; shot 06-done
 adb shell ls -lR $D/files/maps | grep -v svg | head -20
 adb shell am force-stop $P; adb emu geo fix 1.55 42.56
 adb shell "grep -l map_base $D/shared_prefs/*.xml; ls $D/shared_prefs"
