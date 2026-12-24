@@ -1,8 +1,5 @@
 package md.serghei.tripdiary
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -20,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,12 +51,19 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
     val unfolded = open && notes.size > 1
     // Long enough to read, and longer when there is something to take back
     val ms = if (last.undo != null) 7000 else (3200 + last.text.length * 45).coerceAtMost(8000)
-    val left = remember(last.id) { Animatable(1f) }
+    var left by remember(last.id) { mutableFloatStateOf(1f) }
     LaunchedEffect(last.id, unfolded) {
         // While the list is read nothing disappears
         if (unfolded) return@LaunchedEffect
-        left.snapTo(1f)
-        left.animateTo(0f, tween(ms, easing = LinearEasing))
+        // A plain clock, not an animation: with animations switched off on the phone (as battery savers do)
+        // an animated timer would end at once and the message would never be seen
+        val t0 = android.os.SystemClock.uptimeMillis()
+        while (true) {
+            val gone = (android.os.SystemClock.uptimeMillis() - t0).toFloat() / ms
+            if (gone >= 1f) break
+            left = 1f - gone
+            kotlinx.coroutines.delay(80)
+        }
         open = false
         state.seen(last.id)
     }
@@ -104,7 +109,7 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
         }
         // The thin line shows how long the message will stay
         Box(Modifier.padding(horizontal = 12.dp).padding(bottom = 5.dp).fillMaxWidth().height(2.dp).clip(RoundedCornerShape(1.dp)).background(Color(0x33FFFFFF))) {
-            Box(Modifier.fillMaxWidth(if (unfolded) 1f else left.value).height(2.dp).background(ink.copy(alpha = 0.85f)))
+            Box(Modifier.fillMaxWidth(if (unfolded) 1f else left).height(2.dp).background(ink.copy(alpha = 0.85f)))
         }
     }
 }

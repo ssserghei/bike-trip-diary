@@ -68,4 +68,65 @@ for name, emoji, cond in [('Палатка', '⛺', 90), ('Спальник', '�
 for name, emoji, cond in [('Пауэрбанк', '🔋', 80), ('Фонарь', '🔦', 64)]:
     item('ELECTRONICS', name, emoji, 'шт', None, 200, cond); move(1)
 item('CLOTHES', 'Кепка', '🧢', 'шт', None, 80, 90, slot='HEAD', equipped_since=now - H); move(1)
-print('BEGIN;'); print('\n'.join(o)); print('COMMIT;')
+
+# ---- A made-up party: companions on the map and a chat, as the app keeps them in its settings files
+import sys, json, hashlib
+from xml.sax.saxutils import escape
+def pid(secret): return hashlib.sha256(('id:' + secret).encode()).digest()[:8].hex()
+ME = 'me-secret-0001'; me = pid(ME)
+M = 60_000
+def mate(name, avatar, secret, lat=None, lon=None, seen=0, near=None):
+    d = {'repo': '', 'name': name, 'avatar': avatar, 'secret': secret, 'seen': seen, 'nearAt': 0}
+    if lat is not None: d.update(lat=lat, lon=lon)
+    if near: d.update(nearAt=near[2], nearLat=near[0], nearLon=near[1])
+    return d
+mates = [
+    mate('Ана Быстрая', '🚴‍♀️', 's-ana', 47.2011, 28.8570, now - 2 * M),
+    mate('Гергий, ХранительПалатки', '🧙', 's-gerg', 47.2150, 28.8750, now - 2 * H),
+    mate('Ион Велосипедист', '🏍', 's-ion', 47.1990, 28.8600, now - 40 * M),
+    mate('Оля', '🥾', 's-olya', 47.19910, 28.85700, now - 1 * M),
+    mate('Дан', '🧝', 's-dan', 47.19912, 28.85703, now - 3 * M),
+    mate('Нина', '🦊', 's-nina', 47.19908, 28.85696, now - 1 * M),
+    mate('Петя', '🐻', 's-petya', 47.19911, 28.85690, now - 5 * M),
+    mate('Вика', '🧗‍♀️', 's-vika', 47.4500, 28.6000, now - 20 * M),
+    mate('Раду', '🧙‍♀️', 's-radu', near=(47.2006, 28.8552, now - 3 * H)),
+]
+P = {m['name'].split()[0].strip(','): pid(m['secret']) for m in mates}
+def msg(t, frm, text, to='', name='', gift=None):
+    d = {'id': f'{t}-{len(chat)}', 'from': frm, 'fromName': name, 'to': to, 'text': text, 'time': t}
+    if gift: d['gift'] = dict(gift, id=d['id'], time=t)
+    chat.append(d); return t
+chat = []
+y = now - 26 * H
+msg(y, P['Ана'], 'Завтра выходим в 8, не проспите', name='Ана Быстрая')
+t_all = msg(y + 2 * M, me, 'Буду. Палатку беру я')
+msg(y + 15 * M, 'sys', '👋 🧙 Гергий, ХранительПалатки в отряде')
+msg(now - 3 * H, 'sys', '✏️ Ана Быстрая: отряд теперь называется «Поход на Днестр»')
+msg(now - 2 * H, P['Гергий'], 'Я у родника, вода есть', name='Гергий')
+msg(now - 2 * H + M, P['Гергий'], '📍 47.21500, 28.87500', name='Гергий')
+msg(now - 50 * M, P['Ана'], 'Захватишь мне батончик?', to=me, name='Ана Быстрая')
+msg(now - 45 * M, me, 'Да, отправляю', to=P['Ана'])
+msg(now - 40 * M, P['Ана'], 'Держи взамен', name='Ана Быстрая', gift={'to': '', 'from': 'p:' + P['Ана'], 'fromName': 'Ана Быстрая',
+    'name': 'Печенье', 'cat': 'FOOD', 'emoji': '🍪', 'unit': 'шт', 'kcalPer': 90, 'weightG': 20, 'qty': 2})
+t_some = msg(now - 10 * M, me, 'Привал через 2 км у моста')
+msg(now - 1 * M, me, 'Кто-нибудь видит Иона?')
+acks = {P['Ана']: t_some + 1, P['Гергий']: t_all + 1, P['Ион']: t_all + 1}
+
+def xml(d):
+    r = ['<?xml version="1.0" encoding="utf-8"?>', '<map>']
+    for k, v in d.items():
+        if isinstance(v, bool): r.append(f'<boolean name="{k}" value="{str(v).lower()}" />')
+        elif isinstance(v, int): r.append(f'<{"long" if abs(v) > 2**31 else "int"} name="{k}" value="{v}" />')
+        elif isinstance(v, (set, frozenset)): r.append(f'<set name="{k}">' + ''.join(f'<string>{escape(x)}</string>' for x in sorted(v)) + '</set>')
+        else: r.append(f'<string name="{k}">{escape(v)}</string>')
+    return '\n'.join(r + ['</map>'])
+
+what = sys.argv[1] if len(sys.argv) > 1 else 'sql'
+if what == 'party':
+    print(xml({'mates': json.dumps(mates, ensure_ascii=False), 'secret': ME, 'title': 'Поход на Днестр', 'near': False,
+               'confirmed': {pid(m['secret']) for m in mates}}))
+elif what == 'squad':
+    print(xml({'chat': json.dumps(chat, ensure_ascii=False), 'acks': json.dumps(acks), 'unread': 2, 'share_loc': True}))
+else:
+    print('BEGIN;'); print('\n'.join(o)); print('COMMIT;')
+

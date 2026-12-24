@@ -103,6 +103,21 @@ fun MapScreen(state: AppState) {
     var fitted by remember { mutableStateOf(state.mapLat != null) }
     var follow by remember { mutableStateOf(Recorder.active) }
     val scope = rememberCoroutineScope()
+    // Companions standing in one place (a touched bubble), a place asked to be shown, SOS of the clean map
+    var crowd by remember { mutableStateOf<List<MatePin>?>(null) }
+    var spot by remember { mutableStateOf<GeoPoint?>(null) }
+    var sos by remember { mutableStateOf(false) }
+    // A clean map: one touch on an empty place puts every button away, the next one brings them back
+    val clean = mapClean && !segMode
+    androidx.activity.compose.BackHandler(enabled = mapClean) { mapClean = false }
+    DisposableEffect(Unit) { onDispose { mapClean = false } }
+    fun toggleClean() {
+        mapClean = !mapClean
+        if (!mapClean) return
+        val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        val n = p.getInt("clean_hints", 0)
+        if (n < 3) { p.edit().putInt("clean_hints", n + 1).apply(); state.say("Коснись карты, и кнопки вернутся") }
+    }
     val liveLine = remember {
         Polyline().apply {
             outlinePaint.color = 0xFFE53935.toInt()
@@ -143,7 +158,43 @@ fun MapScreen(state: AppState) {
             }
         }
     }
-    val myLocation = remember { MyLocationNewOverlay(GpsMyLocationProvider(ctx), mapView) }
+    val myLocation = remember {
+        MyLocationNewOverlay(GpsMyLocationProvider(ctx), mapView).apply {
+            // Me: a blue dot, with a beak towards where I am going. The party's icons are for the others
+            setPersonIcon(meDot(ctx, false)); setPersonAnchor(0.5f, 0.5f)
+            setDirectionIcon(meDot(ctx, true)); setDirectionAnchor(0.5f, 0.5f)
+        }
+    }
+    fun whereAmI() = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 600_000 } ?: Locator.lastKnown(ctx)
+    val matesOverlay = remember {
+        MatesOverlay(
+            ctx,
+            onTap = { pins -> if (pins.size == 1) state.say(pinText(pins[0], whereAmI())) else crowd = pins },
+            onChip = { pins -> mapView.controller.animateTo(GeoPoint(pins[0].lat, pins[0].lon), maxOf(mapView.zoomLevelDouble, 14.0), 700L) },
+        )
+    }
+    // Companions move, come into reach and their places grow old: the icons follow
+    LaunchedEffect(Party.mates, Near.status) {
+        while (true) {
+            matesOverlay.pins = matePins()
+            matesOverlay.me = whereAmI()?.let { GeoPoint(it.latitude, it.longitude) }
+            mapView.invalidate()
+            kotlinx.coroutines.delay(30_000)
+        }
+    }
+    LaunchedEffect(freeTop, clean) {
+        val d = ctx.resources.displayMetrics.density
+        matesOverlay.keepOff = if (clean) android.graphics.RectF(0f, 46 * d, 0f, 0f) else android.graphics.RectF(0f, freeTop.toFloat(), 62 * d, 112 * d)
+        mapView.invalidate()
+    }
+    // A place sent in the chat: the map goes there and marks it until the next touch
+    LaunchedEffect(state.lookAt) {
+        val p = state.lookAt ?: return@LaunchedEffect
+        state.lookAt = null
+        spot = p
+        follow = false
+        mapView.controller.animateTo(p, maxOf(mapView.zoomLevelDouble, 15.0), 700L)
+    }
     val icons = remember { HashMap<EntryType, Drawable>() }
 
     fun pickSegment(p: GeoPoint) {
@@ -241,14 +292,19 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, Squad.meet, Squad.meets) {
+    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, Squad.meet, Squad.meets) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
         overlays += MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                 if (segMode && p != null) { pickSegment(p); return true }
-                selected = null; return false
+                when {
+                    selected != null -> selected = null
+                    spot != null -> spot = null
+                    else -> toggleClean()
+                }
+                return false
             }
             override fun longPressHelper(p: GeoPoint?): Boolean {
                 // A pin and a short menu; things are added with the big buttons, not here
@@ -337,7 +393,7 @@ fun MapScreen(state: AppState) {
             overlays += m
             if (!e.imported) allPoints += m.position
         }
-        pin?.let { p ->
+        listOfNotNull(pin, spot).forEach { p ->
             val m = Marker(mapView)
             m.position = p
             m.icon = avatarIcon(ctx, "📍", "", 0xFFC62828.toInt())
@@ -366,57 +422,20 @@ fun MapScreen(state: AppState) {
             m.setOnMarkerClickListener { _, _ -> dropSel = d; true }
             overlays += m
         }
-        // Companions: their recent track and an avatar where they were last seen
-        val mateColors = intArrayOf(0xFF8E24AA.toInt(), 0xFF00897B.toInt(), 0xFFD81B60.toInt(), 0xFF3949AB.toInt())
-        Party.mates.forEachIndexed { k, mate ->
-            if (mate.tail.size >= 2) {
-                val line = Polyline()
-                line.setPoints(mate.tail.map { GeoPoint(it[0], it[1]) })
-                line.outlinePaint.apply {
-                    color = mateColors[k % mateColors.size]
-                    strokeWidth = 5f * ctx.resources.displayMetrics.density
-                    strokeCap = Paint.Cap.ROUND
-                    pathEffect = DashPathEffect(floatArrayOf(14f, 10f), 0f)
-                }
-                line.infoWindow = null
-                line.setOnClickListener { _, _, _ -> false }
-                overlays += line
+        // Companions: the recent track of each in their own colour; the icons are drawn by their own layer
+        Party.mates.forEach { mate ->
+            if (mate.tail.size < 2) return@forEach
+            val line = Polyline()
+            line.setPoints(mate.tail.map { GeoPoint(it[0], it[1]) })
+            line.outlinePaint.apply {
+                color = mateColor(mate)
+                strokeWidth = 5f * ctx.resources.displayMetrics.density
+                strokeCap = Paint.Cap.ROUND
+                pathEffect = DashPathEffect(floatArrayOf(14f, 10f), 0f)
             }
-            // Where and when we last talked directly (offline contact)
-            val nLat = mate.nearLat; val nLon = mate.nearLon
-            if (mate.nearAt > 0 && nLat != null && nLon != null) {
-                val h = Marker(mapView)
-                h.position = GeoPoint(nLat, nLon)
-                h.icon = avatarIcon(ctx, "🤝", Fmt.time(mate.nearAt), 0xFF455A64.toInt())
-                h.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-                h.infoWindow = null
-                h.setOnMarkerClickListener { _, _ ->
-                    val ago = (System.currentTimeMillis() - mate.nearAt) / 60_000
-                    state.message = "🤝 Последний контакт с ${mate.avatar} ${mate.label}: " +
-                        (if (ago < 2) "прямо сейчас, рядом" else if (ago < 120) "$ago мин назад" else Fmt.dateTime(mate.nearAt)) + ", здесь"
-                    true
-                }
-                overlays += h
-            }
-            val lat = mate.lat ?: return@forEachIndexed
-            val lon = mate.lon ?: return@forEachIndexed
-            if (lat.isNaN() || lon.isNaN()) return@forEachIndexed
-            val m = Marker(mapView)
-            m.position = GeoPoint(lat, lon)
-            m.icon = avatarIcon(ctx, mate.avatar, mate.name, mateColors[k % mateColors.size])
-            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            m.infoWindow = null
-            m.setOnMarkerClickListener { _, _ ->
-                val ago = if (mate.seen > 0) (System.currentTimeMillis() - mate.seen) / 60_000 else -1
-                state.message = "${mate.avatar} ${mate.name}: " + when {
-                    ago < 0 -> "время неизвестно"
-                    ago < 2 -> "только что здесь"
-                    ago < 120 -> "был здесь $ago мин назад"
-                    else -> "был здесь ${Fmt.dateTime(mate.seen)}"
-                }
-                true
-            }
-            overlays += m
+            line.infoWindow = null
+            line.setOnClickListener { _, _, _ -> false }
+            overlays += line
         }
         overlays += segLine
         // Live tail starts at the newest saved point
@@ -427,6 +446,7 @@ fun MapScreen(state: AppState) {
         liveLine.outlinePaint.color = if (state.colorBySurface) Road.color(Recorder.surface) else 0xFFE53935.toInt()
         if (Recorder.active && !Recorder.paused) overlays += liveLine
         overlays += myLocation
+        overlays += matesOverlay
         overlays += CopyrightOverlay(ctx)
         mapView.overlays.clear()
         mapView.overlays.addAll(overlays)
@@ -467,12 +487,45 @@ fun MapScreen(state: AppState) {
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
-        RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart), onFreeTop = { freeTop = it })
+        if (!clean) RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart), onFreeTop = { freeTop = it })
+        else Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // What stays on a clean map: the recording in one red line and a small SOS
+            if (Recorder.active) {
+                val km = "%.1f".format(Recorder.distM / 1000)
+                val kmh = "%.0f".format(if (Recorder.paused) 0.0 else Recorder.speedKmh)
+                Text(
+                    if (Recorder.paused) "⏸ $km км" else "● $km км · $kmh км/ч", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    modifier = Modifier.shadow(3.dp, RoundedCornerShape(50)).clip(RoundedCornerShape(50))
+                        .background(if (Recorder.paused) Color(0xFF616161) else Color(0xFFD32F2F)).clickable { mapClean = false }.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            androidx.compose.material3.Text(
+                "SOS", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.shadow(3.dp, RoundedCornerShape(8.dp)).clip(RoundedCornerShape(8.dp)).background(Color(0xFFD32F2F))
+                    .clickable { sos = true }.padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
+        if (sos) SosDialog(state) { sos = false }
         dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
         pin?.let { p -> PinDialog(state, p) { pin = null } }
+        crowd?.let { list ->
+            CrowdSheet(
+                list, whereAmI(),
+                onPerson = { p -> crowd = null; follow = false; mapView.controller.animateTo(GeoPoint(p.lat, p.lon), 18.0, 700L) },
+                onAll = {
+                    crowd = null; follow = false
+                    val pts = matesOverlay.pins.map { GeoPoint(it.lat, it.lon) } + listOfNotNull(whereAmI()?.let { GeoPoint(it.latitude, it.longitude) })
+                    val box = BoundingBox.fromGeoPointsSafe(pts)
+                    if (box.latitudeSpan < 0.0005 && box.longitudeSpanWithDateLine < 0.0005) mapView.controller.animateTo(pts[0], 17.0, 700L)
+                    else mapView.zoomToBoundingBox(box, true, (90 * ctx.resources.displayMetrics.density).toInt())
+                },
+                onChat = { crowd = null; state.chatOpen = true },
+            ) { crowd = null }
+        }
 
         // Right side: only what is needed on the move; the rest is in the «Вид карты» sheet
-        Column(
+        if (!clean) Column(
             Modifier.align(Alignment.TopEnd).offset { androidx.compose.ui.unit.IntOffset(0, freeTop) }.padding(top = 10.dp, end = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -486,7 +539,16 @@ fun MapScreen(state: AppState) {
                 state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
             }
             MapButton("🗺") { viewSheet = true }
-            if (Party.mates.isNotEmpty()) MapButton(if (Squad.unread > 0) "💬" + Squad.unread else "💬", small = Squad.unread > 0) { state.chatOpen = true }
+            if (Party.mates.isNotEmpty()) Box {
+                MapButton("💬") { state.chatOpen = true }
+                // How many messages wait unread: a red number on the corner of the button
+                if (Squad.unread > 0) androidx.compose.material3.Text(
+                    if (Squad.unread > 99) "99+" else Squad.unread.toString(), color = Color.White, fontSize = 11.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-5).dp).clip(CircleShape).background(Color(0xFFD32F2F))
+                        .padding(horizontal = 5.dp, vertical = 2.dp),
+                )
+            }
             // Picking a stretch: the way out stays in sight
             if (segMode) MapButton("📏", on = true) {
                 segMode = false; segA = null; segPeriod = null
@@ -591,7 +653,7 @@ fun MapScreen(state: AppState) {
                     TextButton(onClick = { selected = null }) { Text("Закрыть") }
                 }
             }
-        } else {
+        } else if (!clean) {
             // Waze-style report button and a one-tap camera
             fun takePhoto() {
                 val uri = Photos.newGalleryUri(ctx)

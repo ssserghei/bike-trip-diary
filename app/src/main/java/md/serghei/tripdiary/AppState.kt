@@ -53,6 +53,11 @@ class Note(val id: Long, val text: String, val undo: Undo? = null)
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
+    companion object {
+        /** The state the screens are looking at, when the app is open: the recording service writes through it. */
+        @Volatile var live: AppState? = null
+    }
+    init { live = this }
     private val appContext = context.applicationContext
     val db: Db get() = Db.get(appContext)
 
@@ -102,6 +107,8 @@ class AppState(context: Context) {
         set(v) { if (!v.isNullOrBlank()) say(v) }
     /** The party chat is open over everything else. */
     var chatOpen by mutableStateOf(false)
+    /** A place the map is asked to show (sent in the chat, a companion picked from a list). */
+    var lookAt by mutableStateOf<org.osmdroid.util.GeoPoint?>(null)
     /** GPX files shared to the app from OsmAnd or a file manager, waiting to be imported. */
     var incoming by mutableStateOf<List<android.net.Uri>>(emptyList())
 

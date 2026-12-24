@@ -177,7 +177,11 @@ fun App(state: AppState) {
             e.undo?.let { state.unpick(it) }
             e.gift?.let { state.receive(it) }
             Drops.done(e)
-            state.message = e.text
+            val talk = e.text.startsWith("💬")
+            // What happened in the party stays in the chat as a line of its story; words are there already
+            if (!talk) Squad.note(ctx, e.text)
+            // With the chat open its messages are in sight: no strip over them
+            if (!(talk && state.chatOpen)) state.message = e.text
             Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else Sfx.Kind.GET)
         }
     }
@@ -216,6 +220,8 @@ fun App(state: AppState) {
             }
         }
     }
+    // A place asked to be shown is shown on the map, whatever tab was open
+    LaunchedEffect(state.lookAt) { if (state.lookAt != null) tab = 0 }
     MaterialTheme(colorScheme = scheme) {
         Box(Modifier.fillMaxSize()) {
             Screens(state, tab, scheme) { tab = it }

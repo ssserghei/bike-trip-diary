@@ -115,10 +115,18 @@ object Party {
     var mates by mutableStateOf<List<Mate>>(emptyList())
         private set
 
-    /** The party's name: travels in invitations, each member may rename it at home. */
+    /** The party's name, one for all its members: whoever changed it last decides. */
     var title by mutableStateOf("")
         private set
-    fun setTitle(ctx: Context, t: String) { title = t.trim().take(40); prefs(ctx).edit().putString("title", title).apply() }
+    /** When the name was changed last (0: before names were shared) and by whom. */
+    var titleAt = 0L
+        private set
+    var titleBy = ""
+        private set
+    fun rename(ctx: Context, t: String, at: Long, by: String) {
+        title = t.trim().take(40); titleAt = at; titleBy = by
+        prefs(ctx).edit().putString("title", title).putLong("title_at", at).putString("title_by", by).apply()
+    }
 
     /** People who accepted our invitation and ask to be let in (their phone told ours directly). */
     var joiners by mutableStateOf<List<Mate>>(emptyList())
@@ -143,6 +151,8 @@ object Party {
 
     fun load(ctx: Context) {
         title = prefs(ctx).getString("title", "") ?: ""
+        titleAt = prefs(ctx).getLong("title_at", 0L)
+        titleBy = prefs(ctx).getString("title_by", "") ?: ""
         confirmed = prefs(ctx).getStringSet("confirmed", emptySet())!!.toSet()
         val a = JSONArray(prefs(ctx).getString("mates", "[]"))
         mates = (0 until a.length()).map { a.getJSONObject(it) }.map {
@@ -265,7 +275,8 @@ object Party {
             return "${m.avatar} ${m.label}: приглашение обновлено"
         }
         store(ctx, mates + m)
-        if (title.isBlank() && invitedTo.isNotBlank()) setTitle(ctx, invitedTo)
+        if (title.isBlank() && invitedTo.isNotBlank()) rename(ctx, invitedTo, 0L, "")
+        Squad.note(ctx, "👋 ${m.avatar} ${m.label} в отряде")
         return "${m.avatar} ${m.label} вступает в отряд!"
     }
 

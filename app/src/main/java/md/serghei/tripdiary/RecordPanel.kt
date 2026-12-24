@@ -139,17 +139,11 @@ fun RecordPanel(
             androidx.compose.material3.Text("▲", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().clickable { toggle() }, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             if (!Recorder.active) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Button(onClick = {
-                        if (!Locator.hasPermission(ctx)) state.message = "Нужно разрешение на геолокацию (настройки телефона)"
-                        else { Recorder.start(ctx); onFollow(true) }
-                    }) { Text("⏺ Записать трек") }
-                    FilterChip(
-                        selected = eco,
-                        onClick = { eco = !eco; Recorder.setEco(ctx, eco) },
-                        label = { Text("🔋 Эконом") },
-                    )
-                }
+                Button(onClick = {
+                    if (!Locator.hasPermission(ctx)) state.message = "Нужно разрешение на геолокацию (настройки телефона)"
+                    else { Recorder.start(ctx); onFollow(true) }
+                }) { Text("⏺ Записать трек") }
+                SaveBattery(eco) { eco = it; Recorder.setEco(ctx, it) }
                 return@Column
             }
 
@@ -171,6 +165,7 @@ fun RecordPanel(
                 OutlinedButton(onClick = { confirmStop = true }) { Text("⏹ Стоп") }
                 FilterChip(selected = follow, onClick = { onFollow(!follow) }, label = { Text("За мной") })
             }
+            SaveBattery(eco) { eco = it; Recorder.setEco(ctx, it); Recorder.tune(ctx) }
             Text("Покрытие сейчас:", fontSize = 12.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Road.colors.keys.forEach { s ->
@@ -206,6 +201,19 @@ fun RecordPanel(
                 TextButton(onClick = { confirmStop = false; Recorder.stop(ctx); onFollow(false) }) { Text("Закончить") }
             },
             dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Отмена") } },
+        )
+    }
+}
+
+/** The switch that makes the recording easier on the battery, with what it costs in plain words. */
+@Composable
+private fun SaveBattery(on: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = on, onClick = { onChange(!on) }, label = { Text("🔋 Беречь батарею") })
+        Text(
+            if (on) "Точка раз в 10 с или 20 м: заряда хватает намного дольше, повороты чуть грубее"
+            else "Сейчас точка каждые 2 с или 5 м. Включи в долгом походе",
+            fontSize = 11.sp, lineHeight = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
         )
     }
 }
