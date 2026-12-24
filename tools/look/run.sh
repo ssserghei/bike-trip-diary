@@ -5,7 +5,9 @@ adb root; sleep 5; adb wait-for-device
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put global window_animation_scale 0; adb shell settings put global animator_duration_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell settings put global hide_error_dialogs 1   # «Pixel Launcher isn't responding» must not cover the app
 adb emu geo fix 28.857 47.2
+adb shell input keyevent 82; sleep 15   # the launcher finishes its own start first
 adb shell am start -n $P/.MainActivity; sleep 12; adb shell am force-stop $P
 U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
 D=/data/data/$P
@@ -24,10 +26,18 @@ python3 tools/look/seed.py > /tmp/seed.sql; adb push /tmp/seed.sql /data/local/t
 adb shell "rm -f $D/databases/diary.db*; sqlite3 $D/databases/diary.db < /data/local/tmp/seed.sql; chown -R $U:$U $D/databases; restorecon -R $D"
 shot() { adb exec-out screencap -p > $OUT/$1.png; }
 dump() { # the screen as uiautomator sees it → /tmp/u.xml; a busy screen is asked again
-  for k in 1 2 3; do
+  for k in 1 2 3 4; do
     adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-    adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1 && return 0
-    sleep 1
+    if adb pull /sdcard/u.xml /tmp/u.xml >/dev/null 2>&1; then
+      # A system window «… isn't responding» lies over the app: «Wait», and look again
+      grep -q "responding" /tmp/u.xml || return 0
+      W=$(python3 -c "
+import re
+s=open('/tmp/u.xml',encoding='utf-8').read()
+m=re.search(r'text=\"Wait\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',s)
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print(540,1240)")
+      echo "system dialog: Wait at $W"; adb shell input tap $W; sleep 2
+    else sleep 1; fi
   done; echo '<hierarchy/>' > /tmp/u.xml; }
 find() { # centre of the nth node whose text contains $1 → /tmp/xy ("0 0" when there is none)
   dump
@@ -126,14 +136,19 @@ adb shell input swipe 540 600 540 1500 300; sleep 1
 tapt "ОсновнаяПВД"; sleep 1; shot 47-layout-menu; tapt "Переименовать"; sleep 1; shot 48-rename; tapt "Отмена"
 tapt "ОсновнаяПВД"; sleep 1; tapt "Новая раскладка"; sleep 1; shot 49-new-layout; tapt "Отмена"
 tapt "Действия"; sleep 1; shot 50-actions; closeif "Сборы"
+# ---------- maps without the internet: the list of countries, the hiking kind, a download that goes on in its row
+tapt "Ещё"; sleep 2; tapt "Карты без интернета"; sleep 3; shot 51-maps
+tapt "Походная"; sleep 2; shot 52-maps-hiking
+tapt "Скачать"; sleep 2; has "Всё равно скачать" && tapt "Всё равно скачать"; sleep 8; shot 53-maps-downloading
+tapt "Пауза"; sleep 2; shot 54-maps-paused
 # ---------- another language and the night
 adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; sleep 4; shot 51-map-ro; tapt "◎"; sleep 3
-adb shell input tap 540 1313; sleep 2; shot 52-crowd-ro
-has "Chat" || find "Чат"; adb shell input tap $(cat /tmp/xy); sleep 3; shot 53-chat-ro
+run; sleep 4; shot 55-map-ro; tapt "◎"; sleep 3
+adb shell input tap 540 1313; sleep 2; shot 56-crowd-ro
+has "Chat" || find "Чат"; adb shell input tap $(cat /tmp/xy); sleep 3; shot 57-chat-ro
 has "←" && back
-tapt "Rucsac"; sleep 2; shot 54-bag-ro
-tapt "Biscuiți"; sleep 1; shot 55-card-ro
+tapt "Rucsac"; sleep 2; shot 58-bag-ro
+tapt "Biscuiți"; sleep 1; shot 59-card-ro
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
