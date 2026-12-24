@@ -41,6 +41,32 @@ import java.net.URL
  */
 object Updater {
     const val REPO = "ssserghei/bike-trip-diary"
+    /** The public download page: the newest build for those who have no token for the private repository. */
+    const val PUBLIC = "https://raw.githubusercontent.com/ssserghei/velo-live/main/app/version.json"
+
+    /** Looks at the public page. Returns true when a newer build lies there. */
+    private fun checkPublic(ctx: Context): Boolean = try {
+        val c = open(PUBLIC, null, "application/json")
+        c.instanceFollowRedirects = true
+        c.useCaches = false
+        val ok = c.responseCode == 200
+        val o = if (ok) JSONObject(c.inputStream.bufferedReader().use { it.readText() }) else JSONObject()
+        c.disconnect()
+        val build = o.optInt("build")
+        val mine = current(ctx)
+        if (ok && build > mine && o.optString("url").startsWith("https://")) {
+            found = Found(build, o.getString("url"), o.optLong("size"), "")
+            status = "Есть сборка $build (установлена $mine)"
+            true
+        } else {
+            found = null
+            status = if (ok) "Установлена последняя сборка: $mine" else "Нет связи для проверки обновлений"
+            false
+        }
+    } catch (e: Exception) {
+        status = "Нет связи для проверки обновлений"
+        false
+    }
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("update", Context.MODE_PRIVATE)
 
     /** A newer build found by the last check. */
@@ -75,13 +101,16 @@ object Updater {
     /** Looks at the latest release. Returns true when a newer build exists. */
     suspend fun check(ctx: Context): Boolean = withContext(Dispatchers.IO) {
         val token = token(ctx)
-        if (token.isBlank()) { status = "Нет токена для обновлений"; return@withContext false }
+        if (token.isBlank()) return@withContext checkPublic(ctx)
         try {
             val c = open("https://api.github.com/repos/$REPO/releases/latest", token, "application/vnd.github+json")
             val code = c.responseCode
             if (code != 200) {
                 status = if (code == 404 || code == 401 || code == 403) "Токен не видит репозиторий приложения (ответ $code)" else "Ошибка проверки: $code"
-                c.disconnect(); return@withContext false
+                c.disconnect()
+                // The token does not cover the app's repository (the one of the friends' page, say): the public page will do
+                if (code == 404 || code == 401 || code == 403) return@withContext checkPublic(ctx)
+                return@withContext false
             }
             val o = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             c.disconnect()
@@ -112,7 +141,7 @@ object Updater {
             dir.listFiles()?.forEach { it.delete() }
             val file = File(dir, "Rucksaga-${f.build}.apk")
             // The API answers with a redirect to a signed address, which must be fetched without the token
-            var c = open(f.assetUrl, token(ctx), "application/octet-stream")
+            var c = open(f.assetUrl, token(ctx).takeIf { f.assetUrl.startsWith("https://api.github.com/") }, "application/octet-stream")
             if (c.responseCode in 300..399) {
                 val next = c.getHeaderField("Location"); c.disconnect()
                 c = open(next, null, "application/octet-stream")

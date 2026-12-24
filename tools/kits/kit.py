@@ -11,8 +11,8 @@ KIT = [
   it("Ручка/бумага", "Pen / paper", "Pix / hârtie", "🖊", G)]),
  ("Документы и деньги", "Documents and money", "Documente și bani", [
   it("Техпаспорт", "Vehicle registration", "Talon auto", "📄", G), it("Права", "Driving licence", "Permis de conducere", "🪪", G),
-  it("Булетин", "ID card", "Buletin", "🪪", G), it("Карта Viktoriabank", "Viktoriabank card", "Card Viktoriabank", "💳", G),
-  it("Карта Moldindconbank", "Moldindconbank card", "Card Moldindconbank", "💳", G),
+  it("Булетин", "ID card", "Buletin", "🪪", G), it("Банковская карта", "Bank card", "Card bancar", "💳", G),
+  it("Запасная карта", "Spare bank card", "Card de rezervă", "💳", G),
   it("Наличка MDL", "Cash MDL", "Numerar MDL", "💵", G), it("Наличка RON", "Cash RON", "Numerar RON", "💵", G),
   it("Наличка EUR", "Cash EUR", "Numerar EUR", "💶", G)]),
  ("Под рукой", "At hand", "La îndemână", [

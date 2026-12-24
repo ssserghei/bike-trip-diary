@@ -20,8 +20,6 @@
 1459 | Vehicle registration | Talon auto
 1460 | Driving licence | Permis de conducere
 1461 | ID card | Buletin
-1462 | Viktoriabank card | Card Viktoriabank
-1463 | Moldindconbank card | Card Moldindconbank
 1464 | Cash MDL | Numerar MDL
 1465 | Cash RON | Numerar RON
 1466 | Cash EUR | Numerar EUR
@@ -143,3 +141,5 @@
 1582 | Disposable plates | Farfurii de unică folosință
 1583 | Forks / spoons | Furculițe / linguri
 1584 | Cups | Pahare
+1716 | Bank card | Card bancar
+1717 | Spare bank card | Card de rezervă
