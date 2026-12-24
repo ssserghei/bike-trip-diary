@@ -114,12 +114,15 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
     val today = LocalDate.now(Fmt.zone)
     val lines = remember(chat, today) {
         val out = ArrayList<Line>()
+        val keys = HashSet<String>()
         var day: LocalDate? = null; var from = ""; var at = 0L
         for (m in chat) {
             val d = Fmt.day(m.time)
-            if (d != day) { out += Line("d" + d.toEpochDay(), d, null, false); day = d; from = "" }
+            // A list must not meet the same key twice: a day that comes again or two messages with one id get a tail
+            fun key(k: String): String { var x = k; while (!keys.add(x)) x += "'"; return x }
+            if (d != day) { out += Line(key("d" + d.toEpochDay()), d, null, false); day = d; from = "" }
             val who = if (m.system) "" else m.from + "|" + m.to
-            out += Line(m.id, null, m, m.system || who != from || m.time - at > 10 * 60_000)
+            out += Line(key(m.id), null, m, m.system || who != from || m.time - at > 10 * 60_000)
             from = who; at = m.time
         }
         out.asReversed().toList()
