@@ -1,0 +1,91 @@
+ответ сервера {}	server replied {}	serverul a răspuns {}
+сервер не сообщил размер файла	the server did not tell the file size	serverul nu a comunicat mărimea fișierului
+не хватает места	not enough space	nu este destul spațiu
+связь оборвалась	the connection was lost	conexiunea s-a întrerupt
+Дороги, посёлки, магазины. Небольшие файлы, есть вся Европа.	Roads, settlements, shops. Small files, all of Europe.	Drumuri, localități, magazine. Fișiere mici, toată Europa.
+Походная	Hiking	Drumeție
+Размеченные тропы и веломаршруты, сложность троп, линии высот, родники. Файлы больше.	Marked trails and cycle routes, trail difficulty, contour lines, springs. Larger files.	Poteci marcate și trasee de bicicletă, dificultatea potecilor, curbe de nivel, izvoare. Fișiere mai mari.
+Сербия	Serbia	Serbia
+Словакия	Slovakia	Slovacia
+Австрия	Austria	Austria
+Азорские острова	Azores	Azore
+Албания	Albania	Albania
+Андорра	Andorra	Andorra
+Беларусь	Belarus	Belarus
+Бельгия	Belgium	Belgia
+Босния и Герцеговина	Bosnia and Herzegovina	Bosnia și Herțegovina
+Великобритания	Great Britain	Marea Britanie
+Германия	Germany	Germania
+Греция	Greece	Grecia
+Грузия	Georgia	Georgia
+Дания	Denmark	Danemarca
+Ирландия	Ireland	Irlanda
+Исландия	Iceland	Islanda
+Испания	Spain	Spania
+Италия	Italy	Italia
+Кипр	Cyprus	Cipru
+Косово	Kosovo	Kosovo
+Латвия	Latvia	Letonia
+Литва	Lithuania	Lituania
+Лихтенштейн	Liechtenstein	Liechtenstein
+Люксембург	Luxembourg	Luxemburg
+Мальта	Malta	Malta
+Нидерланды	Netherlands	Țările de Jos
+Норвегия	Norway	Norvegia
+Польша	Poland	Polonia
+Португалия	Portugal	Portugalia
+Северная Македония	North Macedonia	Macedonia de Nord
+Словения	Slovenia	Slovenia
+Турция	Turkey	Turcia
+Финляндия	Finland	Finlanda
+Франция	France	Franța
+Хорватия	Croatia	Croația
+Черногория	Montenegro	Muntenegru
+Чехия	Czechia	Cehia
+Швейцария	Switzerland	Elveția
+Швеция	Sweden	Suedia
+Эстония	Estonia	Estonia
+Румыния и Молдова	Romania and Moldova	România și Moldova
+Балканы	Balkans	Balcani
+Хорватия, Босния, Сербия, Албания, Северная Македония, Черногория	Croatia, Bosnia, Serbia, Albania, North Macedonia, Montenegro	Croația, Bosnia, Serbia, Albania, Macedonia de Nord, Muntenegru
+Альпы: восток	Alps: east	Alpi: est
+Альпы: запад	Alps: west	Alpi: vest
+Испания и Португалия	Spain and Portugal	Spania și Portugalia
+Италия: север	Italy: north	Italia: nord
+Италия: юг	Italy: south	Italia: sud
+Корсика	Corsica	Corsica
+Пиренеи	Pyrenees	Pirinei
+Сардиния	Sardinia	Sardinia
+Сицилия	Sicily	Sicilia
+Франция: север	France: north	Franța: nord
+Франция: юг	France: south	Franța: sud
+Скачивание карт	Map downloads	Descărcarea hărților
+Карта: {}	Map: {}	Harta: {}
+Походная карта без интернета	Offline hiking map	Hartă de drumeție fără internet
+Походной карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»	No hiking map yet: download it in “More” → “Offline maps”	Încă nu ai harta de drumeție: descarc-o în „Mai mult” → „Hărți offline”
+Соединяюсь	Connecting	Mă conectez
+Карта «{}» готова. Включи её на карте: кнопка 🗺	The map “{}” is ready. Turn it on on the map: button 🗺	Harta „{}” e gata. Activeaz-o pe hartă: butonul 🗺
+Карта не скачалась: {}	The map was not downloaded: {}	Harta nu s-a descărcat: {}
+не хватает места, нужно ещё {} МБ	not enough space, {} MB more needed	nu este destul spațiu, mai trebuie {} MB
+Распаковываю	Unpacking	Dezarhivez
+архив пришёл повреждённым, скачай его ещё раз	the archive arrived damaged, download it again	arhiva a sosit deteriorată, descarc-o din nou
+не удалось сохранить файл	could not save the file	fișierul nu a putut fi salvat
+Жду связь, скачано {} МБ	Waiting for a connection, {} MB downloaded	Aștept conexiunea, {} MB descărcați
+{} из {} МБ	{} of {} MB	{} din {} MB
+файл карты повреждён, скачай его ещё раз	the map file is damaged, download it again	fișierul hărții e deteriorat, descarcă-l din nou
+в архиве нет файла карты	there is no map file in the archive	în arhivă nu este niciun fișier de hartă
+не хватает места, чтобы распаковать {} МБ	not enough space to unpack {} MB	nu este destul spațiu pentru a dezarhiva {} MB
+не удалось сохранить стиль походной карты	could not save the hiking map style	stilul hărții de drumeție nu a putut fi salvat
+Это не карта: нужен файл .map или .zip	This is not a map: a .map or .zip file is needed	Aceasta nu e o hartă: e nevoie de un fișier .map sau .zip
+Работают без интернета. Скачай карту дома, потом включи её на карте кнопкой 🗺.	They work without the internet. Download a map at home, then turn it on on the map with the 🗺 button.	Funcționează fără internet. Descarcă harta acasă, apoi activeaz-o pe hartă cu butonul 🗺.
+✓ на телефоне, {} МБ	✓ on the phone, {} MB	✓ pe telefon, {} MB
+скачано {} из {} МБ	{} of {} MB downloaded	{} din {} MB descărcați
+{} МБ	{} MB	{} MB
+Свернуть список	Fold the list	Restrânge lista
+Вся Европа: ещё {}	All of Europe: {} more	Toată Europa: încă {}
+{} · {} МБ	{} · {} MB	{} · {} MB
+Карты: OpenAndroMaps.org (CC BY-NC-ND 4.0). Стиль: Elevate, Tobias Kuehn (CC BY-NC-SA 4.0). Данные © участники OpenStreetMap.	Maps: OpenAndroMaps.org (CC BY-NC-ND 4.0). Style: Elevate, Tobias Kuehn (CC BY-NC-SA 4.0). Data © OpenStreetMap contributors.	Hărți: OpenAndroMaps.org (CC BY-NC-ND 4.0). Stil: Elevate, Tobias Kuehn (CC BY-NC-SA 4.0). Date © contribuitorii OpenStreetMap.
+Карты: mapsforge.org. Данные © участники OpenStreetMap.	Maps: mapsforge.org. Data © OpenStreetMap contributors.	Hărți: mapsforge.org. Date © contribuitorii OpenStreetMap.
+Сейчас мобильный интернет	You are on mobile data	Folosești internetul mobil
+Карта «{}» весит {} МБ. Лучше скачать её по Wi-Fi.	The map “{}” is {} MB. Better download it over Wi-Fi.	Harta „{}” are {} MB. Mai bine o descarci prin Wi-Fi.
+Всё равно скачать	Download anyway	Descarcă oricum

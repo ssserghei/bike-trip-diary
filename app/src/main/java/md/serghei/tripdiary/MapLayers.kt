@@ -15,6 +15,10 @@ enum class MapBase(val emoji: String, val title: String) {
     OSM("🗺", "Карта OpenStreetMap"),
     SAT("🛰", "Спутник Sentinel-2 (10 м на точку)"),
     OFFLINE("📴", "Офлайн-карта (файл страны)"),
+    HIKING("🥾", "Походная карта без интернета");
+
+    /** Drawn from files on the phone; null for the online ones. */
+    val kind: MapKind? get() = when (this) { OFFLINE -> MapKind.PLAIN; HIKING -> MapKind.HIKING; else -> null }
 }
 
 /** Elevation tint over the base map: off, or a colour scale up to the given height. */
@@ -59,12 +63,17 @@ object MapLayers {
      * the online ones share the standard downloading provider. Returns an error text, or null.
      */
     fun apply(map: org.osmdroid.views.MapView, b: MapBase, ctx: Context): String? {
-        if (b == MapBase.OFFLINE) {
-            val files = OfflineMaps.files(ctx)
-            if (files.isEmpty()) return "Офлайн-карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
+        val kind = b.kind
+        if (kind != null) {
+            val files = OfflineMaps.files(ctx, kind)
+            if (files.isEmpty()) return if (kind == MapKind.HIKING) "Походной карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
+                else "Офлайн-карты ещё нет: скачай её в «Ещё» → «Офлайн-карты»"
             return try {
-                org.mapsforge.map.model.DisplayModel.setDeviceScaleFactor(1f)
-                val src = org.osmdroid.mapsforge.MapsForgeTileSource.createFromFiles(files.toTypedArray())
+                val sharp = kind == MapKind.HIKING
+                org.mapsforge.map.model.DisplayModel.setDeviceScaleFactor(if (sharp) 2f else 1f)
+                val name = cacheName(kind, files)
+                val src = if (sharp) SharpTileSource(name, files, theme(ctx, kind))
+                    else org.osmdroid.mapsforge.MapsForgeTileSource.createFromFiles(files.toTypedArray(), theme(ctx, kind), name)
                 // Labels a little larger than the lines, to stay readable on the move
                 src.setUserScaleFactor(1.25f)
                 map.setTileProvider(org.osmdroid.mapsforge.MapsForgeTileProvider(
@@ -78,6 +87,25 @@ object MapLayers {
             map.setTileProvider(MapTileProviderBasic(ctx.applicationContext, base(b)))
         } else map.setTileSource(base(b))
         return null
+    }
+
+    /** Drawn tiles are cached under this name, so a new or updated file does not show old tiles. */
+    private fun cacheName(kind: MapKind, files: List<java.io.File>) =
+        "$kind-" + Integer.toHexString(files.map { it.name + it.length() + it.lastModified() }.hashCode())
+
+    private fun theme(ctx: Context, kind: MapKind): org.mapsforge.map.rendertheme.XmlRenderTheme {
+        val file = if (kind == MapKind.HIKING) OfflineMaps.theme(ctx) else null
+        if (file == null) return org.mapsforge.map.rendertheme.InternalRenderTheme.OSMARENDER
+        return org.mapsforge.map.rendertheme.ExternalRenderTheme(file) { menu -> hikingStyle(menu) }
+    }
+
+    /** The «Hiking» variant of Elevate with its usual overlays, plus cycle routes, waymarks of the trails and shops. */
+    private fun hikingStyle(menu: org.mapsforge.map.rendertheme.XmlRenderThemeStyleMenu): Set<String> {
+        val style = menu.getLayer("elv-hiking") ?: menu.getLayer(menu.defaultValue) ?: return emptySet()
+        val out = LinkedHashSet(style.categories)
+        style.overlays.filter { it.isEnabled }.forEach { out += it.categories }
+        for (id in listOf("elv-c_routes", "elv-waymarks", "elv-shops-h")) menu.getLayer(id)?.let { out += it.categories }
+        return out
     }
 
     /**
