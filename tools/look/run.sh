@@ -91,24 +91,15 @@ tapt "Румыния и Молдова"; sleep 6; shot 02-search-downloading
 for k in $(seq 1 40); do adb shell "ls $D/files/maps/hiking" | grep -q "Romania.find$" && break; sleep 5; done
 adb shell "ls -l $D/files/maps/hiking"; sleep 3; shot 03-search-ready
 adb logcat -d | grep -i "tripdiary" | grep -iE "sqlite| E " | head
-# Cyrillic can not be typed by adb: the Latin spelling here, the Cyrillic one is set through the clipboard of the test below
-tapt "Посёлок"; adb shell input text "Putna"; sleep 3; shot 04-putna
+tapt "Посёлок"; adb shell input text "Putna"; sleep 3
 hidekb; sleep 1; tapt "Suceava"; sleep 6; shot 05-putna-map
-tapt "Отметить"; sleep 2; shot 06-putna-mark; tapt "Закрыть"
-tapt "В чат отряда"; sleep 2; shot 07-to-chat
 tapt "К списку"; sleep 3; shot 08-list-again
 tapt "Вело"; sleep 3; shot 09-bike-near-putna
-tapt "Рядом со мной"; sleep 3; shot 10-bike-near-me
-find "Веломагазин"; adb shell input tap $(cat /tmp/xy); sleep 6; shot 11-shop-map
-tapt "💬"; sleep 3; shot 12-chat-place; tapt "←"; sleep 1
-tapt "К списку"; sleep 2; tapt "Вода"; sleep 3; shot 13-water
-tapt "Посёлок"; adb shell input text "Chisinau"; sleep 3; hidekb; sleep 1; shot 14-chisinau
-tapt "Искать в интернете"; sleep 8; shot 15-online
-tapt "←"; sleep 2; tapt "✕"; sleep 2; shot 16-map-plain
-tapt "Ещё"; sleep 2; tapt "Карты без интернета"; sleep 3; tapt "Походная"; sleep 2; shot 17-maps
-adb shell am force-stop $P; put lang '<string name="lang">ro</string>'; run; sleep 3
-tapt "🔍"; sleep 3; adb shell input text "Radauti"; sleep 3; hidekb; sleep 1; shot 18-ro
-tapt "✕"; adb shell input text "biciclet"; sleep 3; shot 19-ro-bike
+tapt "В интернете"; sleep 15; shot 10-bike-online
+tapt "Аптека" || true; adb shell input swipe 900 373 200 373 300; sleep 1; tapt "Аптека"; sleep 3; shot 11-pharmacy
+tapt "Посёлок"; adb shell input text "Heidelberg"; sleep 3; hidekb; sleep 1; shot 14-nothing
+tapt "Искать в интернете"; sleep 10; shot 15-online
+find "Heidelberg" 1; adb shell input tap $(cat /tmp/xy); sleep 6; shot 16-online-map
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
