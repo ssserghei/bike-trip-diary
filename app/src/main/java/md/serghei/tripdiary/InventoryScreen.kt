@@ -539,11 +539,13 @@ fun InventoryScreen(state: AppState) {
             Button(
                 onClick = { picking = BagMode.ADD }, modifier = Modifier.weight(1f).height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
-            ) { Text("🛒 Пополнить", fontSize = 16.sp) }
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+            ) { Text("🛒 Пополнить", fontSize = 16.sp, maxLines = 1) }
             Button(
                 onClick = { picking = BagMode.TAKE }, modifier = Modifier.weight(1f).height(56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1565C0), contentColor = Color.White),
-            ) { Text("😋 Потратить", fontSize = 16.sp) }
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp),
+            ) { Text("😋 Потратить", fontSize = 16.sp, maxLines = 1) }
             OutlinedButton(onClick = { editing = Item() }, modifier = Modifier.height(56.dp)) { Text("＋") }
         }
 

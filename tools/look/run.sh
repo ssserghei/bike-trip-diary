@@ -10,6 +10,7 @@ U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
 D=/data/data/$P
 put() { printf '<?xml version="1.0" encoding="utf-8"?>\n<map>%s</map>' "$2" > /tmp/x.xml; adb push /tmp/x.xml $D/shared_prefs/$1.xml; adb shell "chown $U:$U $D/shared_prefs/$1.xml; chmod 660 $D/shared_prefs/$1.xml"; }
 put hero '<string name="name">Герой</string><string name="avatar">🧝</string>'
+put update '<boolean name="auto" value="false" />'
 put tour '<boolean name="offered" value="true" />'
 put night '<string name="mode">DAY</string>'
 put lang '<string name="lang">ru</string>'
@@ -27,7 +28,8 @@ print(*(r[int(sys.argv[2])] if r else (0,0)))
 PY
   echo "tap $1 at $(cat /tmp/xy)"; adb shell input tap $(cat /tmp/xy); sleep 2; }
 run() { adb shell am start -n $P/.MainActivity; sleep 8; }
-run; shot 01-map; tapt "🗺"; shot 02-view; adb shell input keyevent 4; sleep 1
+run; sleep 6; shot 01-map; tapt "🗺"; sleep 4; shot 02-view; tapt "Скорость"; sleep 1; adb shell input tap 500 200; sleep 2; shot 02b
+adb shell am start -n $P/.MainActivity; sleep 3
 tapt "⏺"; tapt "Записать"; sleep 2; tapt "▲"
 for i in $(seq 1 15); do adb emu geo fix 28.857 $(python3 -c "print(47.2+$i*0.00005)"); sleep 1; done; shot 03-rec
 tapt "Рюкзак"; sleep 2; shot 04-bag; tapt "Дела"; tapt "▾" 3; shot 05-bag-open; tapt "Действия"; shot 06-actions; adb shell input keyevent 4; sleep 1

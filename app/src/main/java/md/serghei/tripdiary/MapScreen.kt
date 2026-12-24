@@ -672,7 +672,7 @@ private fun MapViewSheet(
             Text("Какая карта", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 MapBase.entries.forEach { b ->
-                    val name = when (b) { MapBase.OSM -> "Обычная"; MapBase.SAT -> "Спутник"; MapBase.OFFLINE -> "Без интернета" }
+                    val name = when (b) { MapBase.OSM -> "Обычная"; MapBase.SAT -> "Со спутника"; MapBase.OFFLINE -> "Без интернета" }
                     Pick(b.emoji, name, state.mapBase == b) { onBase(b) }
                 }
             }

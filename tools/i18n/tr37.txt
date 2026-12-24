@@ -61,3 +61,4 @@
 1840 | none yet | încă nu a fost
 1842 | build {} available | există versiunea {}
 1843 | build {} | versiunea {}
+1844 | Satellite | Din satelit
