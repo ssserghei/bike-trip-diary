@@ -718,13 +718,21 @@ class AppState(context: Context) {
         get() = prefs.getLong("sip_item", 0L)
         set(v) { prefs.edit().putLong("sip_item", v).apply() }
 
-    /** The usual helping of a thing for one-touch actions: a piece, a sip, a handful. */
-    fun portion(i: Item): Double = when (i.unit) {
-        "мл" -> if (i.cat == ItemCat.WATER) sipMl.toDouble() else 50.0
-        "л" -> if (i.cat == ItemCat.WATER) sipMl / 1000.0 else 0.05
-        "г" -> 50.0
-        "кг" -> 0.05
-        else -> 1.0
+    /**
+     * The usual helping of a thing for one-touch actions: a piece, a sip, a handful. Of what is kept by weight or
+     * volume it is a part of what was taken along: a pinch of pepper from 20 g is not a handful of nuts from 300 g.
+     */
+    fun portion(i: Item): Double {
+        val water = i.cat == ItemCat.WATER
+        val full = fullOf(i) ?: 0.0
+        fun part(cap: Double, step: Double) = if (full <= 0.0001) cap else (Math.round(full / 4 / step) * step).coerceIn(step, cap)
+        return when (i.unit) {
+            "мл" -> if (water) sipMl.toDouble() else part(50.0, 5.0)
+            "л" -> if (water) sipMl / 1000.0 else part(0.05, 0.005)
+            "г" -> part(50.0, 5.0)
+            "кг" -> part(0.05, 0.005)
+            else -> 1.0
+        }
     }
 
     /** Drinks that can be sipped: the amount in millilitres is known and there is some in the open bag. */
