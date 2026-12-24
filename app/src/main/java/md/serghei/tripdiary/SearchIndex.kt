@@ -192,14 +192,18 @@ object SearchOnline {
             val f = SearchText.read(tags, la, lo)
             val name = tags["name"].orEmpty().ifEmpty { o.optString("display_name").substringBefore(',') }
             Found(f?.kind ?: FindKind.OTHER, f?.sub ?: "Место", name, tags["name:ru"].orEmpty(), la, lo, area, f?.rank ?: 0, f?.keys.orEmpty())
-        }.distinctBy { Triple(it.name, it.sub, it.area) }.sortedBy { SearchText.near(lat, lon, it.lat, it.lon) }
+        }.distinctBy { Triple(it.name, it.sub, it.area) }.let { SearchText.sort(SearchText.key(text), it, lat, lon) }
     }
 
     /** Places of one kind within [km] kilometres. */
-    fun byKind(kind: FindKind, lat: Double, lon: Double, km: Int = 15): List<Found> {
+    fun byKind(kind: FindKind, lat: Double, lon: Double, km: Int = 30): List<Found> {
         val around = "(around:${km * 1000},%.4f,%.4f)".format(Locale.US, lat, lon)
         val q = "[out:json][timeout:40];(" + kind.osm.joinToString("") { "nwr$around$it;" } + ");out center 300;"
-        val els = JSONObject(ask("https://overpass-api.de/api/interpreter", "data=" + URLEncoder.encode(q, "UTF-8"))).getJSONArray("elements")
+        val body = "data=" + URLEncoder.encode(q, "UTF-8")
+        // The main server is often too busy to answer; the second one has the same data
+        val text = try { ask("https://overpass-api.de/api/interpreter", body) } catch (e: java.net.UnknownHostException) { throw e }
+            catch (_: IOException) { ask("https://overpass.private.coffee/api/interpreter", body) }
+        val els = JSONObject(text).getJSONArray("elements")
         return (0 until els.length()).mapNotNull { i ->
             val e = els.getJSONObject(i); val at = e.optJSONObject("center") ?: e
             val o = e.optJSONObject("tags") ?: return@mapNotNull null

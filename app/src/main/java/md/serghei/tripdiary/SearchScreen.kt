@@ -260,7 +260,7 @@ fun FoundCard(state: AppState, f: Found, dist: Double?, onMore: () -> Unit, onLi
             val about = f.about()
             if (about.isNotEmpty()) androidx.compose.material3.Text(about, fontSize = 14.sp)
             if (dist != null) Text("${Fmt.km(dist)} от тебя по прямой", fontSize = 14.sp)
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Button(onClick = onMore) { Text("📍 Отметить") }
                 if (Party.mates.isNotEmpty()) OutlinedButton(onClick = {
                     Squad.send(ctx, "", f.title() + "\n📍 %.5f, %.5f".format(java.util.Locale.US, f.lat, f.lon)); Near.flush()
