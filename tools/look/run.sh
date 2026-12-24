@@ -83,72 +83,32 @@ drag() { # holds the cell named $1, carries it to the node named $2 (nth $3, shi
   adb shell input motionevent UP $TX $TY; sleep 2; }
 run() { adb shell am start -n $P/.MainActivity; sleep 8; }
 
-# ---------- the map and the party
-run; sleep 6; shot 01-map-far
-tapt "◎"; sleep 4; shot 02-map-mates
-adb shell input tap 540 870; sleep 1; shot 03-mate-touched; sleep 5
-adb shell input tap 540 1313; sleep 2; shot 04-crowd
-tapt "Чат"; sleep 2; shot 05-chat
-tapt "Сообщение"; sleep 3; adb shell input text "Privet"; sleep 2; shot 06-chat-keyboard
-tapt "➤"; sleep 1; shot 07-chat-sent
-hidekb; sleep 1
-tapt "＋"; sleep 1; shot 08-chat-plus
-tapt "Вещь из рюкзака"; sleep 2; shot 09-chat-things
-tapt "Батончик"; sleep 1; tapt "＋" 0; shot 10-chat-thing-picked
-tapt "➤"; sleep 2; shot 11-chat-gift-sent
-tapt "⚙"; sleep 2; shot 12-chat-settings; closeif "Настройки отряда"
-tapt "Видят"; sleep 1; shot 13-chat-hidden; tapt "Скрыт"; sleep 1
-adb shell input swipe 540 900 540 1500 300; sleep 1; shot 14-chat-older
-tapt "Показать на карте"; sleep 4; shot 15-place-shown
-adb shell input tap 300 700; sleep 2
-adb shell input tap 300 700; sleep 2; shot 16-map-clean
-adb shell input tap 300 700; sleep 2; shot 17-map-back
-# ---------- recording: battery switch, the sip from the notification, the clean map while recording
-tapt "⏺"; sleep 1; shot 18-rec-closed
-tapt "Беречь батарею"; sleep 1; shot 19-rec-battery
-tapt "Записать трек"; sleep 4; shot 20-recording
-adb shell cmd statusbar expand-notifications; sleep 2; shot 21-notification
-tapt "Глоток"; sleep 2; shot 22-notification-sip
-adb shell cmd statusbar collapse; sleep 2; shot 23-after-sip
-adb shell input tap 300 1560; sleep 2; shot 24-clean-recording
-adb shell input tap 300 1560; sleep 2
-find "км/ч"; adb shell input tap $(cat /tmp/xy); sleep 2; shot 25-rec-open
-tapt "Стоп"; tapt "Закончить"; sleep 2
-# ---------- the map buttons: one-touch sip, the stop
-tapt "Глоток"; sleep 1; shot 26-sip
-tapt "Отменить"; sleep 2; shot 27-sip-undone; sleep 4
-tapt "Привал"; sleep 2; shot 28-rest; slide 0 1.0 0.4; slide 1 1.0 0.5; shot 29-rest-moved; tapt "Готово"; sleep 1; shot 30-rest-done; sleep 6
-# ---------- the bag
-tapt "Рюкзак"; sleep 3; shot 31-bag
-tapt "Печенье"; sleep 1; shot 32-card
-tapt "Съел 1"; sleep 1; shot 33-ate-toast
-tapt "Отменить"; sleep 2; shot 34-undone; sleep 4
-tapt "Печенье"; sleep 1; slide 0 0.66 0.3; shot 35-card-slid; closeif "Изменить"
-tapt "Кофе"; sleep 1; shot 36-card-coffee; closeif "Изменить"
-drag "Орехи" "Съесть" 0 0 37-drag-zones; shot 38-ate-by-drag; sleep 6
-drag "Чай" "Выбросить"; shot 39-ended-removed; sleep 6
-adb shell input swipe 540 1700 540 1000 400; sleep 1; shot 40-bag-lower
-tapt "Нож"; sleep 1; shot 41-card-gear; closeif "Изменить"
-drag "Трусы" "Выбросить"; shot 42-ghost-removed; sleep 6
-drag "Нож" "Горелка" 0 40 43-drag-reorder; shot 44-reordered
-tapt "＋"; sleep 1; shot 45-plus-sheet; tapt "Из готового набора"; sleep 3; shot 46-kit
-adb shell input swipe 540 600 540 1500 300; sleep 1
-tapt "ОсновнаяПВД"; sleep 1; shot 47-layout-menu; tapt "Переименовать"; sleep 1; shot 48-rename; tapt "Отмена"
-tapt "ОсновнаяПВД"; sleep 1; tapt "Новая раскладка"; sleep 1; shot 49-new-layout; tapt "Отмена"
-tapt "Действия"; sleep 1; shot 50-actions; closeif "Сборы"
-# ---------- maps without the internet: the list of countries, the hiking kind, a download that goes on in its row
-tapt "Ещё"; sleep 2; tapt "Карты без интернета"; sleep 3; shot 51-maps
-tapt "Походная"; sleep 2; shot 52-maps-hiking
-tapt "Скачать"; sleep 2; has "Всё равно скачать" && tapt "Всё равно скачать"; sleep 8; shot 53-maps-downloading
-tapt "Пауза"; sleep 2; shot 54-maps-paused
-# ---------- another language and the night
-adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; sleep 4; shot 55-map-ro; tapt "◎"; sleep 3
-adb shell input tap 540 1313; sleep 2; shot 56-crowd-ro
-has "Chat" || find "Чат"; adb shell input tap $(cat /tmp/xy); sleep 3; shot 57-chat-ro
-has "←" && back
-tapt "Rucsac"; sleep 2; shot 58-bag-ro
-tapt "Biscuiți"; sleep 1; shot 59-card-ro
+# ---------- search
+run; sleep 6
+tapt "🔍"; sleep 3; hidekb; sleep 1; shot 01-search-empty
+tapt "Молдова: "; sleep 3
+tapt "Румыния и Молдова"; sleep 6; shot 02-search-downloading
+for k in $(seq 1 40); do adb shell "ls $D/files/maps/hiking" | grep -q "Romania.find$" && break; sleep 5; done
+adb shell "ls -l $D/files/maps/hiking"; sleep 3; shot 03-search-ready
+adb logcat -d | grep -i "tripdiary" | grep -iE "sqlite| E " | head
+# Cyrillic can not be typed by adb: the Latin spelling here, the Cyrillic one is set through the clipboard of the test below
+tapt "Посёлок"; adb shell input text "Putna"; sleep 3; shot 04-putna
+hidekb; sleep 1; tapt "Suceava"; sleep 6; shot 05-putna-map
+tapt "Отметить"; sleep 2; shot 06-putna-mark; tapt "Закрыть"
+tapt "В чат отряда"; sleep 2; shot 07-to-chat
+tapt "К списку"; sleep 3; shot 08-list-again
+tapt "Вело"; sleep 3; shot 09-bike-near-putna
+tapt "Рядом со мной"; sleep 3; shot 10-bike-near-me
+find "Веломагазин"; adb shell input tap $(cat /tmp/xy); sleep 6; shot 11-shop-map
+tapt "💬"; sleep 3; shot 12-chat-place; tapt "←"; sleep 1
+tapt "К списку"; sleep 2; tapt "Вода"; sleep 3; shot 13-water
+tapt "Посёлок"; adb shell input text "Chisinau"; sleep 3; hidekb; sleep 1; shot 14-chisinau
+tapt "Искать в интернете"; sleep 8; shot 15-online
+tapt "←"; sleep 2; tapt "✕"; sleep 2; shot 16-map-plain
+tapt "Ещё"; sleep 2; tapt "Карты без интернета"; sleep 3; tapt "Походная"; sleep 2; shot 17-maps
+adb shell am force-stop $P; put lang '<string name="lang">ro</string>'; run; sleep 3
+tapt "🔍"; sleep 3; adb shell input text "Radauti"; sleep 3; hidekb; sleep 1; shot 18-ro
+tapt "✕"; adb shell input text "biciclet"; sleep 3; shot 19-ro-bike
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
