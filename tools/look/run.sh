@@ -84,6 +84,7 @@ drag() { # holds the cell named $1, carries it to the node named $2 (nth $3, shi
 run() { adb shell am start -n $P/.MainActivity; sleep 8; }
 
 # ---------- search
+for h in overpass-api.de overpass.private.coffee; do curl -s -m 40 -A Rucksaga-trip-diary -w "\n@@ $h %{http_code} %{time_total}\n" --data-urlencode 'data=[out:json][timeout:40];(nwr(around:30000,47.0100,28.8600)[shop=bicycle];);out center 300;' https://$h/api/interpreter | tail -c 200; done
 run; sleep 6
 tapt "🔍"; sleep 3; hidekb; sleep 1; shot 01-search-empty
 tapt "Молдова: "; sleep 3
@@ -92,10 +93,10 @@ for k in $(seq 1 40); do adb shell "ls $D/files/maps/hiking" | grep -q "Romania.
 adb shell "ls -l $D/files/maps/hiking"; sleep 3; shot 03-search-ready
 adb logcat -d | grep -i "tripdiary" | grep -iE "sqlite| E " | head
 tapt "Посёлок"; adb shell input text "Putna"; sleep 3
-hidekb; sleep 1; tapt "Suceava"; sleep 6; shot 05-putna-map
+hidekb; sleep 1; tapt "Suceava"; sleep 4; shot 05-putna-map
 tapt "К списку"; sleep 3; shot 08-list-again
 tapt "Вело"; sleep 3; shot 09-bike-near-putna
-tapt "В интернете"; sleep 15; shot 10-bike-online
+tapt "В интернете"; sleep 4; shot 10-bike-online; sleep 25; shot 10b-bike-online
 tapt "Аптека" || true; adb shell input swipe 900 373 200 373 300; sleep 1; tapt "Аптека"; sleep 3; shot 11-pharmacy
 tapt "Посёлок"; adb shell input text "Heidelberg"; sleep 3; hidekb; sleep 1; shot 14-nothing
 tapt "Искать в интернете"; sleep 10; shot 15-online
