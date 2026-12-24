@@ -304,6 +304,7 @@ fun MapScreen(state: AppState) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
+        matesOverlay.arrows = state.found == null
         overlays += MapEventsOverlay(object : MapEventsReceiver {
             override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
                 if (segMode && p != null) { pickSegment(p); return true }
@@ -556,7 +557,7 @@ fun MapScreen(state: AppState) {
                 state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
             }
             MapButton("🔍") {
-                SearchMemory.lat = mapView.mapCenter.latitude; SearchMemory.lon = mapView.mapCenter.longitude
+                SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); SearchMemory.move()
                 state.searchOpen = true
             }
             MapButton("🗺") { viewSheet = true }
@@ -679,6 +680,7 @@ fun MapScreen(state: AppState) {
             FoundCard(
                 state, f, whereAmI()?.let { Geo.dist(it.latitude, it.longitude, f.lat, f.lon) },
                 onMore = { pin = GeoPoint(f.lat, f.lon) }, modifier = Modifier.align(Alignment.BottomCenter),
+                onList = { SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); state.searchOpen = true },
             ) { state.found = null }
         } else if (!clean) {
             // Waze-style report button and a one-tap camera
@@ -887,7 +889,7 @@ private fun PinDialog(state: AppState, p: GeoPoint, name: String = "", onClose: 
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (dist != null) Text(
-                    if (dist < 1000) "До точки по прямой: ${dist.toInt()} м" else "До точки по прямой: ${Money.fmt(Math.round(dist / 100.0) / 10.0)} км",
+                    "До точки по прямой: ${Fmt.km(dist)}",
                     fontWeight = FontWeight.Medium,
                 )
                 Text("Отметить место:", fontSize = 13.sp)

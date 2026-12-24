@@ -99,6 +99,8 @@ class MatesOverlay(ctx: Context, private val onTap: (List<MatePin>) -> Unit, pri
     var pins: List<MatePin> = emptyList()
     /** Parts of the screen under the app's own buttons, pixels from each edge: arrows keep off them. */
     var keepOff = RectF(0f, 0f, 0f, 0f)
+    /** Arrows to those outside the screen; put away while a found place is shown, they would lie on it. */
+    var arrows = true
     /** Where I am, for the distance on the arrows. */
     var me: GeoPoint? = null
 
@@ -163,7 +165,7 @@ class MatesOverlay(ctx: Context, private val onTap: (List<MatePin>) -> Unit, pri
         val here = me
         fun far(g: Group) = here?.let { Geo.dist(it.latitude, it.longitude, g.pins[0].lat, g.pins[0].lon) }
         val placed = ArrayList<RectF>()
-        for (g in chips.sortedBy { far(it) ?: Double.MAX_VALUE }.take(4)) out += Hit(drawChip(c, g, w, h, far(g), placed, now), g.pins, true)
+        if (arrows) for (g in chips.sortedBy { far(it) ?: Double.MAX_VALUE }.take(4)) out += Hit(drawChip(c, g, w, h, far(g), placed, now), g.pins, true)
         pj.restore(c, false)
         hits = out
     }

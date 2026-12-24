@@ -13,7 +13,8 @@
 Нет интернета	No internet	Nu este internet
 Поиск в интернете не удался: {}	The internet search failed: {}	Căutarea pe internet nu a reușit: {}
 Посёлок, веломагазин, вода…	Village, bike shop, water…	Sat, magazin de biciclete, apă…
-Где открыта карта	Where the map is	Unde e deschisă harta
+Где карта	Where the map is	Unde e harta
+🌐 В интернете	🌐 Internet	🌐 Pe internet
 Рядом со мной	Near me	Lângă mine
 В интернете ничего не нашлось	Nothing found on the internet	Nu s-a găsit nimic pe internet
 В скачанных картах ничего не нашлось	Nothing found in the downloaded maps	Nu s-a găsit nimic în hărțile descărcate
@@ -29,7 +30,7 @@
 {} от тебя по прямой	{} from you in a straight line	{} de la tine în linie dreaptă
 📍 Отметить	📍 Mark	📍 Marchează
 Место отправлено в чат отряда	The place is sent to the party chat	Locul a fost trimis în chatul echipei
-💬 В чат отряда	💬 To the party chat	💬 În chatul echipei
+💬 В чат	💬 To chat	💬 În chat
 🔍 К списку	🔍 To the list	🔍 La listă
 Населённый пункт	Settlement	Localitate
 Вело: магазин, ремонт	Bike: shop, repair	Bicicletă: magazin, reparații
@@ -57,3 +58,4 @@
 Автовокзал	Bus station	Autogară
 Церковь	Church	Biserică
 Гора, перевал	Mountain, pass	Munte, pas
+До точки по прямой: {}	Straight-line distance: {}	Distanța în linie dreaptă: {}

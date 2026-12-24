@@ -60,8 +60,13 @@ object SearchMemory {
     var text by mutableStateOf("")
     var kind by mutableStateOf<FindKind?>(null)
     /** The place the search opened over; the distances are counted from it or from me. */
-    var lat = 47.01
-    var lon = 28.86
+    var lat by mutableStateOf(47.01)
+    var lon by mutableStateOf(28.86)
+    private var nextLat = 47.01
+    private var nextLon = 28.86
+    /** Where the map stands now. The old list keeps its order; the next question is asked about here, see [move]. */
+    fun over(la: Double, lo: Double) { nextLat = la; nextLon = lo }
+    fun move() { lat = nextLat; lon = nextLon }
     /** What the internet answered, and to which question. */
     var online by mutableStateOf<List<Found>?>(null)
     var asked by mutableStateOf("")
@@ -95,7 +100,7 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
     var list by remember { mutableStateOf<List<Found>>(emptyList()) }
     var ready by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<Job?>(null) }
-    val question = "${mem.kind?.name}|${mem.text.trim()}|$byMap"
+    val question = "${mem.kind?.name}|${mem.text.trim()}|$lat|$lon"
     BackHandler { onClose() }
     LaunchedEffect(Unit) { if (mem.text.isEmpty() && mem.kind == null) focus.requestFocus() }
 
@@ -141,7 +146,7 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { keys?.hide(); onClose() }) { androidx.compose.material3.Text("←", fontSize = 22.sp) }
             OutlinedTextField(
-                value = mem.text, onValueChange = { mem.text = it; mem.kind = null }, singleLine = true,
+                value = mem.text, onValueChange = { if (it.trim() != mem.text.trim()) mem.move(); mem.text = it; mem.kind = null }, singleLine = true,
                 placeholder = { Text("Посёлок, веломагазин, вода…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 trailingIcon = if (mem.text.isEmpty()) null else ({ TextButton(onClick = { mem.text = ""; focus.requestFocus() }) { androidx.compose.material3.Text("✕") } }),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keys?.hide() }),
@@ -151,19 +156,23 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FindKind.entries.filter { it.osm.isNotEmpty() }.forEach { k ->
                 FilterChip(selected = mem.kind == k, onClick = {
-                    keys?.hide(); mem.text = ""; mem.kind = if (mem.kind == k) null else k
+                    keys?.hide(); mem.move(); mem.text = ""; mem.kind = if (mem.kind == k) null else k
                 }, label = { Text("${k.emoji} ${k.title}") })
             }
         }
-        if (apart) Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = byMap, onClick = { byMap = true }, label = { Text("Где открыта карта") })
-            FilterChip(selected = !byMap, onClick = { byMap = false }, label = { Text("Рядом со мной") })
+        val online = mem.online.takeIf { mem.asked == question }
+        val asking = mem.kind != null || mem.text.trim().length >= 2
+        if (apart || asking) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (apart) {
+                FilterChip(selected = byMap, onClick = { byMap = true }, label = { Text("Где карта") })
+                FilterChip(selected = !byMap, onClick = { byMap = false }, label = { Text("Рядом со мной") })
+            }
+            if (asking) FilterChip(selected = online != null, enabled = busy == null, label = { Text("🌐 В интернете") },
+                onClick = { if (online != null) mem.online = null else ask() })
         }
         if (busy != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
 
-        val online = mem.online.takeIf { mem.asked == question }
         val shown = online ?: list
-        val asking = mem.kind != null || mem.text.trim().length >= 2
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
             if (!packs) item { FindOffer(state) }
             items(shown) { f -> FoundRow(f, SearchText.near(lat, lon, f.lat, f.lon)) { open(f) } }
@@ -173,7 +182,7 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
                     fontSize = 15.sp, modifier = Modifier.padding(16.dp),
                 )
             }
-            if (asking && online == null) item {
+            if (asking && shown.isEmpty() && online == null) item {
                 OutlinedButton(onClick = { ask() }, enabled = busy == null, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(if (busy != null) "Ищу…" else "🌐 Искать в интернете")
                 }
@@ -239,7 +248,7 @@ private fun FindOffer(state: AppState) {
 
 /** The found place at the bottom of the map: what it is, how far, and what to do with it. */
 @Composable
-fun FoundCard(state: AppState, f: Found, dist: Double?, onMore: () -> Unit, modifier: Modifier = Modifier, onClose: () -> Unit) {
+fun FoundCard(state: AppState, f: Found, dist: Double?, onMore: () -> Unit, onList: () -> Unit, modifier: Modifier = Modifier, onClose: () -> Unit) {
     val ctx = LocalContext.current
     Card(modifier.fillMaxWidth().padding(10.dp).testTag("found")) {
         Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)) {
@@ -256,8 +265,8 @@ fun FoundCard(state: AppState, f: Found, dist: Double?, onMore: () -> Unit, modi
                 if (Party.mates.isNotEmpty()) OutlinedButton(onClick = {
                     Squad.send(ctx, "", f.title() + "\n📍 %.5f, %.5f".format(java.util.Locale.US, f.lat, f.lon)); Near.flush()
                     state.say("Место отправлено в чат отряда")
-                }) { Text("💬 В чат отряда") }
-                OutlinedButton(onClick = { state.searchOpen = true }) { Text("🔍 К списку") }
+                }) { Text("💬 В чат") }
+                OutlinedButton(onClick = { onList() }) { Text("🔍 К списку") }
             }
         }
     }
