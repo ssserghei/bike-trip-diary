@@ -186,6 +186,7 @@ fun TracksScreen(state: AppState) {
             Text("📚 База знаний: узлы, ремонт, первая помощь, лагерь")
         }
 
+        OutlinedButton(onClick = { Tour.open = true }) { Text("🎓 Быстрый тур по приложению") }
         PartySection(state) { Hero.editing = true }
 
         SensorSection()

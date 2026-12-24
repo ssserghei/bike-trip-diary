@@ -238,6 +238,7 @@ fun App(state: AppState) {
             return@MaterialTheme
         }
         UpdatePrompt(state)
+        TourHost()
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = {

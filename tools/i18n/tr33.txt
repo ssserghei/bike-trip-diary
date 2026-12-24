@@ -1,0 +1,27 @@
+1718 | What Rucksaga is | Ce este Rucksaga
+1719 | A trip diary and a bit of a game. On foot, by bicycle or by motorcycle: the app records your way, remembers what you ate, drank and spent, and looks after your gear and yourself. It works without the internet. | Un jurnal de drumeție și puțin joc. Pe jos, cu bicicleta sau cu motocicleta: aplicația îți înregistrează drumul, ține minte ce ai mâncat, ai băut și cât ai cheltuit, are grijă de echipament și de tine. Funcționează fără internet.
+1720 | Map and track recording | Harta și înregistrarea traseului
+1721 | The red button on the map starts recording the track. On the move you mark the road surface, and the travelled way is coloured by speed, surface, pulse, elevation or days. A ready route can be loaded from a GPX file and followed. | Butonul roșu de pe hartă pornește înregistrarea traseului. Din mers marchezi tipul drumului, iar drumul parcurs se colorează după viteză, suprafață, puls, altitudine sau zile. Un traseu gata făcut se poate încărca dintr-un fișier GPX.
+1722 | Notes on the move | Notițe din mers
+1723 | The big buttons on the right are made for a gloved thumb: “Refill”, “Use” and “⚡” for an event: weather, danger, spring, lodging, photo. A long press on the map puts a point: mark the place, call the party to meet or see the distance. | Butoanele mari din dreapta sunt făcute pentru degetul în mănușă: „Adaugă”, „Consumă” și „⚡” pentru un eveniment: vreme, pericol, izvor, cazare, foto. O apăsare lungă pe hartă pune un punct: marchezi locul, chemi grupul la întâlnire sau afli distanța.
+1724 | The hero's state | Starea eroului
+1725 | The bars at the top of the map: pulse from a chest strap, water, satiety and stamina. Eat, drink, rest, and the bars grow. Pulse limits give a signal when the heart goes too high or you stop working. | Barele din partea de sus a hărții: pulsul de la centura de piept, apa, sațietatea și rezistența. Mănânci, bei, te odihnești, iar barele cresc. Limitele de puls dau semnal când inima urcă prea sus sau ai încetat să lucrezi.
+1726 | A packing list and an inventory in one. Things are dragged: onto the hero to wear, onto “eat”, “throw away” or “hand over”. Every thing has a state bar: clothes get dirty and wear out, food spoils faster in the heat. There are ready kits and several layouts for different trips. | Listă de bagaje și inventar într-unul. Lucrurile se trag: pe erou ca să le îmbraci, pe „mănâncă”, „aruncă” sau „predă”. Fiecare lucru are o bară de stare: hainele se murdăresc și se uzează, mâncarea se strică mai repede la căldură. Există truse gata făcute și mai multe seturi pentru drumeții diferite.
+1727 | Totals and the hero | Totaluri și eroul
+1728 | For a day, a stage and the whole trip: kilometres, climb, calories, water, spending by currency, pulse and temperature charts. The hero earns experience and levels, achievements, daily quests and “bosses” on the climbs. | Pe zi, pe etapă și pe toată călătoria: kilometri, urcare, calorii, apă, cheltuieli pe valute, grafice de puls și temperatură. Eroul primește experiență și niveluri, realizări, misiuni zilnice și „boși” pe urcări.
+1729 | Call companions with an invitation. You see each other on the map, write in the chat, hand things over or leave them on the ground. Phones that are near link by themselves, without the internet. Everything is encrypted with your pair key. | Cheamă însoțitori cu o invitație. Vă vedeți pe hartă, scrieți în chat, vă dați lucruri din mână în mână sau le lăsați pe jos. Telefoanele apropiate se leagă singure, fără internet. Totul este criptat cu cheia perechii voastre.
+1730 | When there is no network | Când nu este rețea
+1731 | An offline map of the country, water and shops ahead on the route, a forecast of how long the supplies will last. The SOS button prepares a message with coordinates. The knowledge base has knots, repair, first aid and camp. | Harta offline a țării, apă și magazine înainte pe traseu, prognoza pentru cât ajung proviziile. Butonul SOS pregătește un mesaj cu coordonate. În baza de cunoștințe sunt noduri, reparații, prim ajutor și tabără.
+1732 | Your data | Datele tale
+1733 | Everything is kept on the phone, a backup goes to “Downloads” once a day. The page for friends is switched on separately and shows the way with a delay and without the home zone. The bag never gets there. The tour can be opened again: “More” → “Quick tour”. | Totul se păstrează pe telefon, o copie de rezervă ajunge în „Descărcări” o dată pe zi. Pagina pentru prieteni se pornește separat și arată drumul cu întârziere și fără zona de acasă. Rucsacul nu ajunge acolo. Turul se poate deschide din nou: „Mai mult” → „Tur rapid”.
+1734 | 🎓 A quick tour? | 🎓 Un tur rapid?
+1735 | In a minute I will show what this app is for and what it can do. The tour's data are not real and are not written anywhere. | Într-un minut îți arăt la ce folosește aplicația și ce poate face. Datele din tur nu sunt reale și nu se salvează nicăieri.
+1736 | Show | Arată
+1737 | Not now | Nu acum
+1738 | 12.4 km · 1:05 moving | 12,4 km · 1:05 în mișcare
+1739 | Socks ×6 | Șosete ×6
+1740 | Power bank 87 % | Baterie externă 87 %
+1741 | Next | Mai departe
+1742 | Back | Înapoi
+1743 | Skip | Sari peste
+1744 | 🎓 Quick tour of the app | 🎓 Tur rapid al aplicației
