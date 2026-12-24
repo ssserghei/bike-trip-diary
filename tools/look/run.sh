@@ -4,6 +4,7 @@ sudo apt-get install -y imagemagick >/dev/null 2>&1
 adb root; sleep 5; adb wait-for-device
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put global window_animation_scale 0; adb shell settings put global animator_duration_scale 0; adb shell settings put global transition_animation_scale 0
+adb shell settings put global hide_error_dialogs 1
 adb emu geo fix 28.857 47.2
 adb shell am start -n $P/.MainActivity; sleep 12; adb shell am force-stop $P
 U=$(adb shell stat -c %u /data/data/$P | tr -d '\r')
