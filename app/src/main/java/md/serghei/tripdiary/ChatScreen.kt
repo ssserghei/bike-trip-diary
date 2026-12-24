@@ -72,8 +72,8 @@ fun mateColor(mate: Mate): Int {
     return palette[(if (i < 0) Math.floorMod(mate.key.hashCode(), palette.size) else i) % palette.size].toInt()
 }
 
-/** A place sent as a message: "📍 47.01234, 28.86543" on a line of its own. */
-private val placeLine = Regex("""📍 (-?\d{1,2}\.\d{3,7}), (-?\d{1,3}\.\d{3,7})""")
+/** A place sent as a message: "📍 47.01234, 28.86543" on a line of its own, maybe under the name of the place. */
+private val placeLine = Regex("""(?:.*\n)?📍 (-?\d{1,2}\.\d{3,7}), (-?\d{1,3}\.\d{3,7})""")
 
 fun people(n: Int): String = if (n % 10 in 2..4 && n % 100 !in 12..14) "$n человека" else "$n человек"
 

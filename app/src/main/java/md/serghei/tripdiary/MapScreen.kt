@@ -195,6 +195,14 @@ fun MapScreen(state: AppState) {
         follow = false
         mapView.controller.animateTo(p, maxOf(mapView.zoomLevelDouble, 15.0), 700L)
     }
+    // A place from the search: a town is shown whole, a shop with the streets around it
+    LaunchedEffect(state.goFound) {
+        val f = state.found
+        if (!state.goFound || f == null) return@LaunchedEffect
+        state.goFound = false
+        follow = false; selected = null; spot = null
+        mapView.controller.animateTo(GeoPoint(f.lat, f.lon), when (f.rank) { 5 -> 12.0; 4 -> 13.0; 0 -> 17.0; else -> 14.5 }, 700L)
+    }
     val icons = remember { HashMap<EntryType, Drawable>() }
 
     fun pickSegment(p: GeoPoint) {
@@ -292,7 +300,7 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, Squad.meet, Squad.meets) {
+    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
@@ -302,6 +310,7 @@ fun MapScreen(state: AppState) {
                 when {
                     selected != null -> selected = null
                     spot != null -> spot = null
+                    state.found != null -> state.found = null
                     else -> toggleClean()
                 }
                 return false
@@ -392,6 +401,14 @@ fun MapScreen(state: AppState) {
             m.setOnMarkerClickListener { _, _ -> selected = e; true }
             overlays += m
             if (!e.imported) allPoints += m.position
+        }
+        state.found?.let { f ->
+            val m = Marker(mapView)
+            m.position = GeoPoint(f.lat, f.lon)
+            m.icon = avatarIcon(ctx, f.kind.emoji, f.name.ifBlank { f.ru }.take(22), 0xFFC62828.toInt())
+            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            m.infoWindow = null
+            overlays += m
         }
         listOfNotNull(pin, spot).forEach { p ->
             val m = Marker(mapView)
@@ -508,7 +525,7 @@ fun MapScreen(state: AppState) {
         }
         if (sos) SosDialog(state) { sos = false }
         dropSel?.let { d -> DropDialog(state, d) { dropSel = null } }
-        pin?.let { p -> PinDialog(state, p) { pin = null } }
+        pin?.let { p -> PinDialog(state, p, state.found?.takeIf { it.lat == p.latitude && it.lon == p.longitude }?.title().orEmpty()) { pin = null } }
         crowd?.let { list ->
             CrowdSheet(
                 list, whereAmI(),
@@ -537,6 +554,10 @@ fun MapScreen(state: AppState) {
             MapButton(if (state.headingUp) "🧭" else "N", on = state.headingUp) {
                 state.pickHeadingUp(!state.headingUp)
                 state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
+            }
+            MapButton("🔍") {
+                SearchMemory.lat = mapView.mapCenter.latitude; SearchMemory.lon = mapView.mapCenter.longitude
+                state.searchOpen = true
             }
             MapButton("🗺") { viewSheet = true }
             if (Party.mates.isNotEmpty()) Box {
@@ -653,6 +674,12 @@ fun MapScreen(state: AppState) {
                     TextButton(onClick = { selected = null }) { Text("Закрыть") }
                 }
             }
+        } else if (state.found != null) {
+            val f = state.found!!
+            FoundCard(
+                state, f, whereAmI()?.let { Geo.dist(it.latitude, it.longitude, f.lat, f.lon) },
+                onMore = { pin = GeoPoint(f.lat, f.lon) }, modifier = Modifier.align(Alignment.BottomCenter),
+            ) { state.found = null }
         } else if (!clean) {
             // Waze-style report button and a one-tap camera
             fun takePhoto() {
@@ -850,13 +877,13 @@ private fun avatarIcon(ctx: Context, avatar: String, name: String, color: Int): 
 /** Long press on the map: what to do with this point. Closed without a choice, the pin is gone. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun PinDialog(state: AppState, p: GeoPoint, onClose: () -> Unit) {
+private fun PinDialog(state: AppState, p: GeoPoint, name: String = "", onClose: () -> Unit) {
     val ctx = LocalContext.current
     val loc = Recorder.lastLocation ?: Locator.lastKnown(ctx)
     val dist = loc?.let { Geo.dist(it.latitude, it.longitude, p.latitude, p.longitude) }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("📍 Точка на карте") },
+        title = { if (name.isEmpty()) Text("📍 Точка на карте") else androidx.compose.material3.Text("📍 $name") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (dist != null) Text(
@@ -867,7 +894,7 @@ private fun PinDialog(state: AppState, p: GeoPoint, onClose: () -> Unit) {
                 androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(EntryType.SPRING, EntryType.SHOP, EntryType.CAMP, EntryType.DANGER, EntryType.POI).forEach { t ->
                         androidx.compose.material3.AssistChip(
-                            onClick = { state.editing = Entry(type = t, lat = p.latitude, lon = p.longitude); onClose() },
+                            onClick = { state.editing = Entry(type = t, lat = p.latitude, lon = p.longitude, title = name); onClose() },
                             label = { Text("${t.emoji} ${t.label}") },
                         )
                     }
@@ -881,7 +908,7 @@ private fun PinDialog(state: AppState, p: GeoPoint, onClose: () -> Unit) {
                     if (Squad.meet != null) TextButton(onClick = { Squad.setMeet(ctx, null, null); Near.flush(); onClose() }) { Text("Убрать мой флажок встречи") }
                 }
                 OutlinedButton(onClick = {
-                    val text = "📍 %.5f, %.5f\nhttps://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=16/%.5f/%.5f".format(
+                    val text = (if (name.isEmpty()) "" else "$name\n") + "📍 %.5f, %.5f\nhttps://www.openstreetmap.org/?mlat=%.5f&mlon=%.5f#map=16/%.5f/%.5f".format(
                         java.util.Locale.US, p.latitude, p.longitude, p.latitude, p.longitude, p.latitude, p.longitude)
                     ctx.startActivity(android.content.Intent.createChooser(
                         android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text), null))

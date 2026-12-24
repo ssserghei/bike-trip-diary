@@ -227,6 +227,7 @@ fun App(state: AppState) {
             Screens(state, tab, scheme) { tab = it }
             // The party chat takes the whole screen, over any tab
             if (state.chatOpen && Hero.isSet && !Hero.editing && state.editing == null) ChatScreen(state) { state.chatOpen = false }
+            if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
             // Messages of the app: a strip at the top, over every screen
             TopNotes(state, Modifier.align(Alignment.TopCenter))
         }

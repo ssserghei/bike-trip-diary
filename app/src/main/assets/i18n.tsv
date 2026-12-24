@@ -1975,3 +1975,62 @@ SOS всегда отправляет точные координаты, даж�
 Название одно на всех: кто изменил последним, того и видят все спутники после ближайшей связи.	The name is one for all: the last change is what every companion sees after the next contact.	Numele e unul pentru toți: ultima schimbare o văd toți însoțitorii după următoarea legătură.
 ↩️ Отменил: всё как было	↩️ Taken back: everything is as it was	↩️ Anulat: totul e ca înainte
 ещё {}	{} more	încă {}
+Поиск без интернета готов: {}. Кнопка 🔍 на карте	Search without internet is ready: {}. The 🔍 button on the map	Căutarea fără internet e gata: {}. Butonul 🔍 de pe hartă
+Карта «{}» готова, а файл поиска не скачался. Его можно добавить отдельно	The map “{}” is ready, but the search file did not download. You can add it separately	Harta „{}” e gata, dar fișierul de căutare nu s-a descărcat. Îl poți adăuga separat
+Поиск не скачался: {}	The search did not download: {}	Căutarea nu s-a descărcat: {}
+Скачиваю поиск	Downloading the search	Descarc căutarea
+Готовлю поиск	Preparing the search	Pregătesc căutarea
+файл поиска повреждён, скачай его ещё раз	the search file is damaged, download it again	fișierul de căutare e deteriorat, descarcă-l din nou
+Работают без интернета. Скачай карту дома, потом включи её на карте кнопкой 🗺. Вместе с картой приходит поиск посёлков, веломагазинов и других мест: кнопка 🔍.	They work without internet. Download a map at home, then turn it on with the 🗺 button on the map. The map comes with a search for settlements, bike shops and other places: the 🔍 button.	Merg fără internet. Descarcă harta acasă, apoi pornește-o cu butonul 🗺 de pe hartă. Împreună cu harta vine căutarea de localități, magazine de biciclete și alte locuri: butonul 🔍.
+🔍 поиск на телефоне	🔍 search on the phone	🔍 căutarea e pe telefon
+🔍 Добавить поиск, {} МБ	🔍 Add search, {} MB	🔍 Adaugă căutarea, {} MB
+Убрать поиск	Remove search	Șterge căutarea
+Поиск «{}» весит {} МБ. Лучше скачать его по Wi-Fi.	The search for “{}” is {} MB. Better download it over Wi-Fi.	Căutarea pentru „{}” are {} MB. Mai bine o descarci prin Wi-Fi.
+Место	Place	Loc
+Нет интернета	No internet	Nu este internet
+Поиск в интернете не удался: {}	The internet search failed: {}	Căutarea pe internet nu a reușit: {}
+Посёлок, веломагазин, вода…	Village, bike shop, water…	Sat, magazin de biciclete, apă…
+Где открыта карта	Where the map is	Unde e deschisă harta
+Рядом со мной	Near me	Lângă mine
+В интернете ничего не нашлось	Nothing found on the internet	Nu s-a găsit nimic pe internet
+В скачанных картах ничего не нашлось	Nothing found in the downloaded maps	Nu s-a găsit nimic în hărțile descărcate
+Без файла поиска ищу только в интернете	Without the search file I can only look on the internet	Fără fișierul de căutare caut doar pe internet
+🌐 Искать в интернете	🌐 Search the internet	🌐 Caută pe internet
+Расстояние по прямой от середины карты.	Straight-line distance from the middle of the map.	Distanța în linie dreaptă de la mijlocul hărții.
+Расстояние по прямой от тебя.	Straight-line distance from you.	Distanța în linie dreaptă de la tine.
+ Данные © участники OpenStreetMap	  Data © OpenStreetMap contributors	  Date © contribuitorii OpenStreetMap
+Поиск без интернета	Search without internet	Căutare fără internet
+Скачай файл с посёлками, магазинами, водой и ночлегом, и поиск будет работать без связи.	Download the file with settlements, shops, water and lodging, and the search will work offline.	Descarcă fișierul cu localități, magazine, apă și cazare, și căutarea va merge fără semnal.
+{}: {} МБ	{}: {} MB	{}: {} MB
+Другие страны: «Ещё» → «Карты без интернета»	Other countries: “More” → “Offline maps”	Alte țări: „Mai mult” → „Hărți fără internet”
+{} от тебя по прямой	{} from you in a straight line	{} de la tine în linie dreaptă
+📍 Отметить	📍 Mark	📍 Marchează
+Место отправлено в чат отряда	The place is sent to the party chat	Locul a fost trimis în chatul echipei
+💬 В чат отряда	💬 To the party chat	💬 În chatul echipei
+🔍 К списку	🔍 To the list	🔍 La listă
+Населённый пункт	Settlement	Localitate
+Вело: магазин, ремонт	Bike: shop, repair	Bicicletă: magazin, reparații
+Больница	Hospital	Spital
+Банкомат	ATM	Bancomat
+Посмотреть	Sights	De văzut
+Вокзал	Station	Gară
+Город	Town	Oraș
+Село	Village	Sat
+Хутор	Hamlet	Cătun
+Район города	Town district	Cartier
+Урочище	Locality	Loc numit
+Остров	Island	Insulă
+Веломагазин	Bike shop	Magazin de biciclete
+Стойка для ремонта велосипеда	Bicycle repair stand	Stand pentru reparat bicicleta
+Приют в горах	Mountain hut	Cabană montană
+Банк	Bank	Bancă
+Снаряжение и спорт	Outdoor and sports	Echipament și sport
+Инструменты и хозтовары	Tools and hardware	Scule și feronerie
+Монастырь	Monastery	Mănăstire
+Крепость, замок	Fortress, castle	Cetate, castel
+Музей	Museum	Muzeu
+Достопримечательность	Sight	Obiectiv turistic
+Станция	Railway station	Gară
+Автовокзал	Bus station	Autogară
+Церковь	Church	Biserică
+Гора, перевал	Mountain, pass	Munte, pas
