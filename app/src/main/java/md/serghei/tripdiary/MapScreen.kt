@@ -514,10 +514,11 @@ fun MapScreen(state: AppState) {
         ) { viewSheet = false }
 
         if (showLegend) {
-            Card(Modifier.align(Alignment.CenterStart).padding(10.dp)) {
+            // A tap on the key puts it away
+            Card(Modifier.align(Alignment.CenterStart).padding(10.dp).clip(RoundedCornerShape(12.dp)).clickable { showLegend = false }) {
                 Column(Modifier.padding(10.dp)) {
                     val style = state.trackStyle
-                    Text("${style.emoji} ${style.title}", fontWeight = FontWeight.Bold)
+                    Text("${style.emoji} ${style.title}   ✕", fontWeight = FontWeight.Bold)
                     val rows: List<Pair<Int, String>> = when (style) {
                         TrackStyle.SURFACE -> Road.colors.map { (name, c) -> c to name }
                         TrackStyle.SPEED -> Geo.speedBands.map { it.color to it.label }

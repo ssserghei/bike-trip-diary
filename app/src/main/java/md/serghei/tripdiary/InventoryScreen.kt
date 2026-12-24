@@ -762,17 +762,16 @@ private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boole
         active -> color.copy(alpha = 0.18f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
-    Row(
-        modifier.height(if (active) 76.dp else 56.dp).clip(RoundedCornerShape(16.dp)).background(bg)
+    // Sign above the words: four zones fit in a row without cutting the words
+    Column(
+        modifier.height(76.dp).clip(RoundedCornerShape(16.dp)).background(bg)
             .border(if (hover) 3.dp else 1.dp, color.copy(alpha = if (active) 1f else 0.4f), RoundedCornerShape(16.dp))
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+            .padding(horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text(emoji, fontSize = if (hover) 30.sp else 24.sp)
-        // One word never breaks in the middle: it shrinks to one line instead
-        val one = ' ' !in label
-        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = if (one) 1 else 2, softWrap = !one,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp))
+        Text(emoji, fontSize = if (hover) 26.sp else 22.sp, lineHeight = 28.sp)
+        Text(label, fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, maxLines = 2, textAlign = TextAlign.Center,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
