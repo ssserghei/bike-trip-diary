@@ -1,20 +1,21 @@
 package md.serghei.tripdiary
 
 import android.content.Context
-import android.content.Intent
+import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,115 +25,300 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
+import java.io.IOException
+import java.util.zip.ZipFile
 
 /**
  * Whole-country vector maps in the Mapsforge format (.map), drawn on the phone without any network.
- * The files are made from OpenStreetMap data for offline use and are free to download and keep.
+ * Plain maps come from mapsforge.org, hiking ones (marked trails, contour lines) from OpenAndroMaps,
+ * which are drawn with their own style, Elevate.
  */
 object OfflineMaps {
-    const val SITE = "https://download.mapsforge.org/maps/v5/europe/"
-    val presets = listOf("Молдова" to "moldova", "Румыния" to "romania", "Украина" to "ukraine", "Болгария" to "bulgaria", "Венгрия" to "hungary")
-
     /** Outlives the settings page, so a download goes on when the page is closed. */
     val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
 
     /** Changes when the set of files changes, so screens redraw. */
     var version by mutableStateOf(0)
+        private set
     /** Download progress 0..1, or null when idle. */
     var progress by mutableStateOf<Float?>(null)
+        private set
+    /** What is being downloaded now, and what is happening to it. */
+    var current by mutableStateOf<MapOffer?>(null)
+        private set
+    var stage by mutableStateOf("")
+        private set
+    private var job: Job? = null
+    private var download: Download? = null
 
-    fun dir(ctx: Context) = File(ctx.filesDir, "maps").apply { mkdirs() }
-    fun files(ctx: Context): List<File> = dir(ctx).listFiles { f -> f.name.endsWith(".map") }?.sortedBy { it.name } ?: emptyList()
+    private fun root(ctx: Context) = File(ctx.filesDir, "maps").apply { mkdirs() }
+    fun dir(ctx: Context, kind: MapKind) = if (kind == MapKind.PLAIN) root(ctx) else File(root(ctx), "hiking").apply { mkdirs() }
 
-    suspend fun download(ctx: Context, url: String): String = withContext(Dispatchers.IO) {
-        val name = url.substringAfterLast('/').substringBefore('?').ifBlank { "map.map" }.let { if (it.endsWith(".map")) it else "$it.map" }
-        val tmp = File(dir(ctx), "$name.part")
-        try {
-            progress = 0f
-            val c = URL(url).openConnection() as HttpURLConnection
-            c.connectTimeout = 20_000; c.readTimeout = 60_000
-            c.setRequestProperty("User-Agent", "Rucksaga (${ctx.packageName})")
-            if (c.responseCode != 200) { val code = c.responseCode; c.disconnect(); return@withContext "Не удалось скачать карту: ответ $code. Проверь адрес или скачай файл браузером." }
-            val total = c.contentLengthLong
-            c.inputStream.use { input ->
-                tmp.outputStream().use { out ->
-                    val buf = ByteArray(128 * 1024); var done = 0L
-                    while (true) {
-                        val n = input.read(buf); if (n < 0) break
-                        out.write(buf, 0, n); done += n
-                        if (total > 0) progress = (done.toFloat() / total).coerceIn(0f, 1f)
-                    }
-                }
+    fun files(ctx: Context, kind: MapKind): List<File> =
+        dir(ctx, kind).listFiles { f -> f.isFile && f.name.endsWith(".map") }?.sortedBy { it.name } ?: emptyList()
+
+    fun all(ctx: Context): List<File> = MapKind.entries.flatMap { files(ctx, it) }
+
+    private fun themeDir(ctx: Context) = File(root(ctx), "elevate")
+
+    /** The style file of the hiking maps, or null when it has not been downloaded. */
+    fun theme(ctx: Context): File? = themeDir(ctx).walkTopDown().maxDepth(3)
+        .filter { it.isFile && it.extension.equals("xml", true) }
+        .firstOrNull { it.name.equals("Elevate.xml", true) }
+
+    private fun part(ctx: Context, o: MapOffer) =
+        File(dir(ctx, o.kind), o.file + (if (o.kind == MapKind.HIKING) ".zip" else ".map") + ".part")
+
+    /** Megabytes already on the phone from a download that did not finish. */
+    fun started(ctx: Context, o: MapOffer): Int = (part(ctx, o).length() / MB).toInt()
+
+    fun metered(ctx: Context) = ctx.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true
+
+    fun start(ctx: Context, o: MapOffer, done: (String) -> Unit) {
+        if (current != null) return
+        current = o; progress = 0f; stage = "Соединяюсь"
+        MapDownloadService.start(ctx)
+        job = scope.launch {
+            val text = try {
+                withContext(Dispatchers.IO) { fetch(ctx, o) }
+                "Карта «${o.title}» готова. Включи её на карте: кнопка 🗺"
+            } catch (_: CancellationException) {
+                null
+            } catch (e: Exception) {
+                "Карта не скачалась: ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                current = null; progress = null; download = null; version++
             }
-            c.disconnect()
-            val dst = File(dir(ctx), name); dst.delete(); tmp.renameTo(dst)
-            version++
-            "Карта $name скачана: ${dst.length() / 1_000_000} МБ"
-        } catch (e: Exception) {
-            tmp.delete()
-            "Не удалось скачать карту: ${e.message ?: e.javaClass.simpleName}"
-        } finally { progress = null }
+            if (text != null) done(text)
+        }
     }
 
-    /** Copies a .map file picked on the phone into the app. */
-    suspend fun import(ctx: Context, uri: Uri): String = withContext(Dispatchers.IO) {
+    /** Stops the download; what has arrived stays and is used next time. */
+    fun pause() {
+        val d = download
+        job?.cancel()
+        if (d != null) scope.launch(Dispatchers.IO) { d.stop() }
+    }
+
+    fun dropPart(ctx: Context, o: MapOffer) { Download.discard(part(ctx, o)); version++ }
+
+    private fun fetch(ctx: Context, o: MapOffer) {
+        val zip = o.kind == MapKind.HIKING
+        val part = part(ctx, o)
+        // A hiking map needs room for the archive and for the map unpacked from it
+        val need = (o.mb * MB - part.length()).coerceAtLeast(0) + if (zip) o.mb * MB * 3 / 2 else 0
+        val free = root(ctx).usableSpace
+        if (free < need) throw IOException("не хватает места, нужно ещё ${(need - free) / MB + 1} МБ")
+        if (zip && theme(ctx) == null) loadTheme(ctx)
+        run(MapCatalog.urls(o), part)
+        val dst = File(dir(ctx, o.kind), o.local)
+        if (!zip) {
+            check(part)
+            replace(part, dst)
+            Download.discard(part)
+        } else {
+            stage = "Распаковываю"
+            val tmp = File(dst.path + ".tmp")
+            try {
+                unpackMap(part, tmp)
+                check(tmp)
+                replace(tmp, dst)
+            } catch (e: java.util.zip.ZipException) {
+                Download.discard(part)
+                throw IOException("архив пришёл повреждённым, скачай его ещё раз")
+            } finally { tmp.delete() }
+            Download.discard(part)
+        }
+    }
+
+    private fun replace(from: File, to: File) {
+        to.delete()
+        if (!from.renameTo(to)) throw IOException("не удалось сохранить файл")
+    }
+
+    private fun run(urls: List<String>, part: File) {
+        val d = Download(urls, part) { done, total, waiting ->
+            if (total > 0) progress = (done.toFloat() / total).coerceIn(0f, 1f)
+            stage = if (waiting) "Жду связь, скачано ${done / MB} МБ" else "${done / MB} из ${total / MB} МБ"
+        }
+        download = d
+        if (job?.isActive == false) d.stop()
+        d.run()
+    }
+
+    /** Throws when the file is not a readable map; the file is then deleted. */
+    private fun check(f: File) {
+        try {
+            org.mapsforge.map.reader.MapFile(f).close()
+        } catch (_: Exception) {
+            Download.discard(f)
+            throw IOException("файл карты повреждён, скачай его ещё раз")
+        }
+    }
+
+    private fun unpackMap(zip: File, to: File) = ZipFile(zip).use { z ->
+        val e = z.entries().asSequence().filter { !it.isDirectory && it.name.endsWith(".map", true) }.maxByOrNull { it.size }
+            ?: throw IOException("в архиве нет файла карты")
+        if (e.size > to.parentFile!!.usableSpace) throw IOException("не хватает места, чтобы распаковать ${e.size / MB} МБ")
+        z.getInputStream(e).use { i ->
+            to.outputStream().use { o ->
+                val buf = ByteArray(256 * 1024); var done = 0L
+                while (true) {
+                    if (job?.isActive == false) throw CancellationException()
+                    val n = i.read(buf); if (n < 0) break
+                    o.write(buf, 0, n); done += n
+                    if (e.size > 0) progress = (done.toFloat() / e.size).coerceIn(0f, 1f)
+                }
+            }
+        }
+    }
+
+    /** Downloads the Elevate style and unpacks it as it is. */
+    private fun loadTheme(ctx: Context) {
+        val part = File(root(ctx), "elevate.zip.part")
+        run(MapCatalog.themeUrls, part)
+        val tmp = File(root(ctx), "elevate.tmp").apply { deleteRecursively(); mkdirs() }
+        try {
+            ZipFile(part).use { z ->
+                for (e in z.entries()) {
+                    val f = File(tmp, e.name)
+                    if (!f.canonicalPath.startsWith(tmp.canonicalPath + File.separator)) continue
+                    if (e.isDirectory) { f.mkdirs(); continue }
+                    f.parentFile?.mkdirs()
+                    z.getInputStream(e).use { i -> f.outputStream().use { i.copyTo(it) } }
+                }
+            }
+            themeDir(ctx).deleteRecursively()
+            if (!tmp.renameTo(themeDir(ctx)) || theme(ctx) == null) throw IOException("не удалось сохранить стиль походной карты")
+        } finally {
+            tmp.deleteRecursively()
+            Download.discard(part)
+        }
+    }
+
+    fun delete(f: File) { f.delete(); version++ }
+
+    /** Copies a .map file picked on the phone (or a .zip with one inside) into the app. */
+    suspend fun import(ctx: Context, uri: Uri, kind: MapKind): String = withContext(Dispatchers.IO) {
+        val tmp = File(dir(ctx, kind), "import.tmp")
+        val raw = File(dir(ctx, kind), "import.zip.tmp")
         try {
             var name = "map-${System.currentTimeMillis()}.map"
             ctx.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
-                if (it.moveToFirst()) it.getString(0)?.let { n -> name = n }
+                if (it.moveToFirst()) it.getString(0)?.let { n -> name = File(n).name }
             }
-            if (!name.endsWith(".map")) return@withContext "Это не файл карты .map"
-            val dst = File(dir(ctx), name)
-            ctx.contentResolver.openInputStream(uri)!!.use { input -> dst.outputStream().use { input.copyTo(it, 128 * 1024) } }
-            version++
-            "Карта $name добавлена: ${dst.length() / 1_000_000} МБ"
+            val zip = name.endsWith(".zip", true)
+            if (!zip && !name.endsWith(".map", true)) return@withContext "Это не карта: нужен файл .map или .zip"
+            ctx.contentResolver.openInputStream(uri)!!.use { input -> (if (zip) raw else tmp).outputStream().use { input.copyTo(it, 128 * 1024) } }
+            if (zip) unpackMap(raw, tmp)
+            check(tmp)
+            val dst = File(dir(ctx, kind), name.substringBeforeLast('.') + ".map")
+            replace(tmp, dst)
+            "Карта ${dst.name} добавлена: ${dst.length() / MB} МБ"
         } catch (e: Exception) {
             "Не удалось добавить карту: ${e.message ?: e.javaClass.simpleName}"
+        } finally {
+            tmp.delete(); raw.delete()
+            progress = null; version++
         }
     }
+
+    const val MB = 1024L * 1024
 }
 
 @Composable
 fun OfflineMapsSection(state: AppState) {
     val ctx = LocalContext.current
-    val scope = OfflineMaps.scope
-    var url by remember { mutableStateOf(OfflineMaps.SITE + "moldova.map") }
+    val app = ctx.applicationContext
+    var kind by remember { mutableStateOf(if (state.mapBase == MapBase.HIKING) MapKind.HIKING else MapKind.PLAIN) }
+    var whole by remember { mutableStateOf(false) }
+    var ask by remember { mutableStateOf<MapOffer?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch { state.message = OfflineMaps.import(ctx.applicationContext, uri) }
+        if (uri != null) OfflineMaps.scope.launch { state.message = OfflineMaps.import(app, uri, kind) }
     }
-    val files = remember(OfflineMaps.version) { OfflineMaps.files(ctx) }
-    Text("Офлайн-карты", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-    Text("Карта целой страны одним файлом, рисуется на телефоне без интернета. После скачивания включи на карте слой «📴 Офлайн-карта» (кнопка слоёв).", fontSize = 13.sp)
-    if (files.isEmpty()) Text("Карт пока нет.", fontSize = 13.sp)
-    files.forEach { f ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("📴 ${f.name} · ${f.length() / 1_000_000} МБ", modifier = Modifier.weight(1f), fontSize = 14.sp)
-            TextButton(onClick = { f.delete(); OfflineMaps.version++ }) { Text("Удалить") }
-        }
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OfflineMaps.presets.forEach { (title, file) ->
-            AssistChip(onClick = { url = OfflineMaps.SITE + "$file.map" }, label = { Text(title) })
-        }
-    }
-    OutlinedTextField(value = url, onValueChange = { url = it.trim() }, label = { Text("Адрес файла .map") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    val files = remember(OfflineMaps.version, kind) { OfflineMaps.files(ctx, kind) }
+    val now = OfflineMaps.current
+
+    fun go(o: MapOffer) = OfflineMaps.start(app, o) { state.message = it }
+
+    Text("Карты без интернета", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
+    Text("Работают без интернета. Скачай карту дома, потом включи её на карте кнопкой 🗺.", fontSize = 13.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(enabled = OfflineMaps.progress == null && url.startsWith("http"), onClick = {
-            scope.launch { state.message = OfflineMaps.download(ctx.applicationContext, url) }
-        }) { Text("Скачать") }
-        OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Добавить файл с телефона") }
+        MapKind.entries.forEach { k -> FilterChip(selected = kind == k, onClick = { kind = k; whole = false }, label = { Text(k.title) }) }
     }
-    OfflineMaps.progress?.let { LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) }
-    TextButton(onClick = {
-        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(OfflineMaps.SITE))) } catch (_: Exception) { }
-    }) { Text("Список всех карт на сайте Mapsforge") }
-    Text("Качай по Wi-Fi: Молдова около 50 МБ, Румыния несколько сотен. Данные © участники OpenStreetMap.", fontSize = 12.sp)
+    Text(kind.about, fontSize = 13.sp)
+
+    if (now != null) Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(now.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(OfflineMaps.stage, fontSize = 13.sp)
+            }
+            OutlinedButton(onClick = { OfflineMaps.pause() }) { Text("Пауза") }
+        }
+        LinearProgressIndicator(progress = { OfflineMaps.progress ?: 0f }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+    }
+
+    val offers = MapCatalog.of(kind)
+    (if (whole) offers else offers.take(MapCatalog.NEAR)).forEach { o ->
+        val have = files.firstOrNull { it.name == o.local }
+        val part = if (have == null) remember(OfflineMaps.version, o, now) { OfflineMaps.started(ctx, o) } else 0
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(o.title, fontSize = 15.sp)
+                Text(
+                    when {
+                        have != null -> "✓ на телефоне, ${have.length() / OfflineMaps.MB} МБ"
+                        part > 0 -> "скачано $part из ${o.mb} МБ"
+                        else -> "${o.mb} МБ"
+                    }, fontSize = 12.sp,
+                )
+                if (o.note != null) Text(o.note, fontSize = 12.sp)
+            }
+            when {
+                have != null -> TextButton(onClick = { OfflineMaps.delete(have) }) { Text("Удалить") }
+                now === o -> {}
+                else -> {
+                    if (part > 0) TextButton(enabled = now == null, onClick = { OfflineMaps.dropPart(ctx, o) }) { Text("✕") }
+                    Button(enabled = now == null, onClick = { if (OfflineMaps.metered(ctx)) ask = o else go(o) }) {
+                        Text(if (part > 0) "Продолжить" else "Скачать")
+                    }
+                }
+            }
+        }
+    }
+    TextButton(onClick = { whole = !whole }) { Text(if (whole) "Свернуть список" else "Вся Европа: ещё ${offers.size - MapCatalog.NEAR}") }
+
+    // Files added by hand or left from an older list
+    files.filter { f -> offers.none { it.local == f.name } }.forEach { f ->
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${f.name} · ${f.length() / OfflineMaps.MB} МБ", modifier = Modifier.weight(1f), fontSize = 14.sp)
+            TextButton(onClick = { OfflineMaps.delete(f) }) { Text("Удалить") }
+        }
+    }
+    OutlinedButton(enabled = now == null, onClick = { picker.launch(arrayOf("*/*")) }) { Text("Добавить файл с телефона") }
+    Text(
+        if (kind == MapKind.HIKING) "Карты: OpenAndroMaps.org (CC BY-NC-ND 4.0). Стиль: Elevate, Tobias Kuehn (CC BY-NC-SA 4.0). Данные © участники OpenStreetMap."
+        else "Карты: mapsforge.org. Данные © участники OpenStreetMap.",
+        fontSize = 12.sp,
+    )
+
+    ask?.let { o ->
+        AlertDialog(
+            onDismissRequest = { ask = null },
+            title = { Text("Сейчас мобильный интернет") },
+            text = { Text("Карта «${o.title}» весит ${o.mb} МБ. Лучше скачать её по Wi-Fi.") },
+            confirmButton = { TextButton(onClick = { ask = null; go(o) }) { Text("Всё равно скачать") } },
+            dismissButton = { TextButton(onClick = { ask = null }) { Text("Отмена") } },
+        )
+    }
 }

@@ -73,7 +73,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
     val ctx = LocalContext.current
     val published = remember { Publisher.settings(ctx).enabled }
     val copied = remember(state.version) { Backup.lastAutoBackup(ctx) }
-    val maps = remember(OfflineMaps.version) { OfflineMaps.files(ctx).size }
+    val maps = remember(OfflineMaps.version) { OfflineMaps.all(ctx).size }
     // Somebody waits for an answer: the line turns red
     val waits = Party.joiners.isNotEmpty() || Squad.requests.isNotEmpty()
     fun status(m: More): String = when (m) {

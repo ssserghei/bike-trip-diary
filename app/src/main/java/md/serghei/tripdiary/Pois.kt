@@ -52,8 +52,13 @@ object Pois {
 
     /** Reads the offline map files: zoom-14 tiles around the route, with everything visible down to zoom 17. */
     fun offline(ctx: Context, p: TrackPoints): List<Poi>? {
-        val files = OfflineMaps.files(ctx)
-        if (files.isEmpty() || p.size < 2) return null
+        if (p.size < 2) return null
+        // Hiking maps come first: they also know wells and village shops, which the plain ones leave out
+        return read(OfflineMaps.files(ctx, MapKind.HIKING), p) ?: read(OfflineMaps.files(ctx, MapKind.PLAIN), p)
+    }
+
+    private fun read(files: List<java.io.File>, p: TrackPoints): List<Poi>? {
+        if (files.isEmpty()) return null
         val tiles = HashSet<Long>()
         var i = 0
         while (i < p.size) {

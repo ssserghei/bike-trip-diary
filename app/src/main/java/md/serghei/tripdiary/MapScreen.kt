@@ -141,7 +141,7 @@ fun MapScreen(state: AppState) {
     val mapView = remember {
         MapView(ctx).apply {
             setTileSource(MapLayers.base(state.mapBase))
-            if (state.mapBase == MapBase.OFFLINE) MapLayers.apply(this, MapBase.OFFLINE, ctx)
+            if (state.mapBase.kind != null) MapLayers.apply(this, state.mapBase, ctx)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
             isTilesScaledToDpi = true
@@ -746,7 +746,7 @@ private fun MapViewSheet(
             Text("Какая карта", fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 MapBase.entries.forEach { b ->
-                    val name = when (b) { MapBase.OSM -> "Обычная"; MapBase.SAT -> "Со спутника"; MapBase.OFFLINE -> "Без интернета" }
+                    val name = when (b) { MapBase.OSM -> "Обычная"; MapBase.SAT -> "Со спутника"; MapBase.OFFLINE -> "Без интернета"; MapBase.HIKING -> "Походная" }
                     Pick(b.emoji, name, state.mapBase == b) { onBase(b) }
                 }
             }
