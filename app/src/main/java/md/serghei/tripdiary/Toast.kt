@@ -50,7 +50,7 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     val unfolded = open && notes.size > 1
     // Long enough to read, and longer when there is something to take back
-    val ms = if (last.undo != null) 7000 else (3200 + last.text.length * 45).coerceAtMost(8000)
+    val ms = if (last.undo != null) 10_000 else (3200 + last.text.length * 45).coerceAtMost(8000)
     var left by remember(last.id) { mutableFloatStateOf(1f) }
     LaunchedEffect(last.id, unfolded) {
         // While the list is read nothing disappears

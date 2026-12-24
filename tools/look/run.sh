@@ -83,12 +83,24 @@ drag() { # holds the cell named $1, carries it to the node named $2 (nth $3, shi
   adb shell input motionevent UP $TX $TY; sleep 2; }
 run() { adb shell am start -n $P/.MainActivity; sleep 8; }
 
+gps() { # the emulator's GPS has to tell its place before «◎» can take the map there
+  for k in $(seq 1 12); do
+    adb emu geo fix 28.857 47.2 >/dev/null
+    adb shell dumpsys location 2>/dev/null | grep -q "Location\[gps" && { echo "gps: a fix after $k"; return 0; }
+    sleep 2
+  done; echo "gps: no fix"; adb shell dumpsys location | grep -iE "Location\[|enabled" | head -6; }
+buttons() { has "◎" || { adb shell input tap 300 600; sleep 2; }; }   # the map with its buttons, not the clean one
+
 # ---------- the map and the party
-run; sleep 6; shot 01-map-far
-tapt "◎"; sleep 4; shot 02-map-mates
-adb shell input tap 540 870; sleep 1; shot 03-mate-touched; sleep 5
+adb shell cmd location set-location-enabled true
+run; gps; sleep 4; shot 01-map-far
+tapt "◎"; sleep 5; shot 02-map-mates
+adb shell input tap 540 870; sleep 1; shot 03-mate-touched
+has "Ана Быстрая" || { echo "the map is not on me yet"; sleep 5; buttons; gps; tapt "◎"; sleep 6; shot 02-map-mates; adb shell input tap 540 870; sleep 1; shot 03-mate-touched; }
+sleep 5
 adb shell input tap 540 1313; sleep 2; shot 04-crowd
-tapt "Чат"; sleep 2; shot 05-chat
+if has "Чат"; then tapt "Чат"; else buttons; tapt "💬"; fi
+sleep 2; shot 05-chat
 tapt "Сообщение"; sleep 3; adb shell input text "Privet"; sleep 2; shot 06-chat-keyboard
 tapt "➤"; sleep 1; shot 07-chat-sent
 hidekb; sleep 1
@@ -103,6 +115,7 @@ tapt "Показать на карте"; sleep 9; shot 15-place-shown
 adb shell input tap 300 700; sleep 2
 adb shell input tap 300 700; sleep 2; shot 16-map-clean
 adb shell input tap 300 700; sleep 2; shot 17-map-back
+buttons
 # ---------- recording: battery switch, the sip from the notification, the clean map while recording
 tapt "⏺"; sleep 1; shot 18-rec-closed
 tapt "Беречь батарею"; sleep 1; shot 19-rec-battery
@@ -112,25 +125,27 @@ tapt "Глоток"; sleep 2; shot 22-notification-sip
 adb shell cmd statusbar collapse; sleep 2; shot 23-after-sip
 adb shell input tap 300 1560; sleep 2; shot 24-clean-recording
 adb shell input tap 300 1560; sleep 2
-find "км/ч"; adb shell input tap $(cat /tmp/xy); sleep 2; shot 25-rec-open
+find "км/ч"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy); sleep 2; shot 25-rec-open
 tapt "Стоп"; tapt "Закончить" 1; sleep 2; shot 25a-stopped   # the first match is the title of the question
-# ---------- the map buttons: one-touch sip, the stop
-tapt "Глоток"; sleep 1; shot 26-sip
-tapt "Отменить"; sleep 2; shot 27-sip-undone; sleep 4
-tapt "Привал"; sleep 2; shot 28-rest; slide 0 1.0 0.4; slide 1 1.0 0.5; shot 29-rest-moved; tapt "Готово"; sleep 1; shot 30-rest-done; sleep 6
+find "▲"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy); sleep 1
+# ---------- the map buttons: one-touch sip with «Отменить» (the message stays ten seconds), the stop
+sleep 8; buttons
+tapt "Глоток"; shot 26-sip
+tapt "Отменить"; sleep 2; shot 27-sip-undone; sleep 5
+tapt "Привал"; sleep 2; shot 28-rest; slide 0 0.97 0.4; slide 1 0.97 0.5; shot 29-rest-moved; tapt "Готово"; sleep 1; shot 30-rest-done; sleep 6
+closeif "Сдвинь ползунок"
 # ---------- the bag
 tapt "Рюкзак"; sleep 3; shot 31-bag
 tapt "Печенье"; sleep 1; shot 32-card
-tapt "Съел 1"; sleep 1; shot 33-ate-toast
-tapt "Отменить"; sleep 2; shot 34-undone; sleep 4
+tapt "Съел 1"; tapt "Отменить"; sleep 2; shot 33-undone; sleep 4
 tapt "Печенье"; sleep 1; slide 0 0.66 0.3; shot 35-card-slid; closeif "Изменить"
 tapt "Кофе"; sleep 1; shot 36-card-coffee; closeif "Изменить"
-drag "Орехи" "Съесть" 0 0 37-drag-zones; shot 38-ate-by-drag; sleep 6
-drag "Чай" "Выбросить"; shot 39-ended-removed; sleep 6
+drag "Орехи" "Съесть" 0 0 37-drag-zones; shot 38-ate-by-drag; sleep 9
+drag "Чай" "Выбросить"; shot 39-ended-removed; sleep 9
 adb shell input swipe 540 1700 540 1000 400; sleep 1; shot 40-bag-lower
-tapt "Нож"; sleep 1; shot 41-card-gear; closeif "Изменить"
-drag "Трусы" "Выбросить"; shot 42-ghost-removed; sleep 6
-drag "Нож" "Горелка" 0 40 43-drag-reorder; shot 44-reordered
+tapt "Горелка"; sleep 1; shot 41-card-gear; closeif "Изменить"
+drag "Трусы" "Выбросить"; shot 42-ghost-removed; sleep 9
+drag "Нож" "Горелка" 0 40 43-drag-reorder; shot 44-reordered; sleep 4; shot 44a-reordered-later
 tapt "＋"; sleep 1; shot 45-plus-sheet; tapt "Из готового набора"; sleep 3; shot 46-kit
 adb shell input swipe 540 600 540 1500 300; sleep 1
 tapt "ОсновнаяПВД"; sleep 1; shot 47-layout-menu; tapt "Переименовать"; sleep 1; shot 48-rename; tapt "Отмена"
@@ -145,7 +160,8 @@ tapt "Пауза"; sleep 2; shot 54-maps-paused
 adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
 run; sleep 4; shot 55-map-ro; tapt "◎"; sleep 3
 adb shell input tap 540 1313; sleep 2; shot 56-crowd-ro
-has "Chat" || find "Чат"; adb shell input tap $(cat /tmp/xy); sleep 3; shot 57-chat-ro
+if has "Chat"; then tapt "Chat"; else buttons; tapt "💬"; fi
+sleep 3; shot 57-chat-ro
 has "←" && back
 tapt "Rucsac"; sleep 2; shot 58-bag-ro
 tapt "Biscuiți"; sleep 1; shot 59-card-ro
