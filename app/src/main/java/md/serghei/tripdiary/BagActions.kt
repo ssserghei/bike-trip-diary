@@ -342,7 +342,7 @@ fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
                                 name = e.title; kcal = e.kcal?.takeIf { !e.kcalEst }?.toString() ?: ""
                                 source = if (e.sub in Forage.free) 1 else 0
                                 if (e.price != null) { price = Money.fmt(e.price); currency = e.currency }
-                            }, label = { Text(e.title + (e.kcal?.let { " · $it" } ?: "")) })
+                            }, label = { Text(e.title + (e.kcalText()?.let { " · $it" } ?: "")) })
                         }
                     }
                 }

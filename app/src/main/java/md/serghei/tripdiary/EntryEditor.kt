@@ -161,9 +161,10 @@ fun EntryEditor(state: AppState, initial: Entry) {
                         recent.forEach { f ->
                             AssistChip(onClick = {
                                 title = f.title
-                                kcal = f.kcal?.toString() ?: ""
+                                // A number the app guessed is not copied as if it were given: it is guessed again
+                                kcal = f.kcal?.takeIf { !f.kcalEst }?.toString() ?: ""
                                 if (place.isBlank()) place = f.place
-                            }, label = { Text(f.title + (f.kcal?.let { " · $it" } ?: "")) })
+                            }, label = { Text(f.title + (f.kcalText()?.let { " · $it" } ?: "")) })
                         }
                     }
                 }
