@@ -135,7 +135,7 @@ object Gpx {
             out.write("    <name>${esc(e.type.emoji + " " + e.displayTitle())}</name>\n")
             val desc = buildList {
                 if (e.sub.isNotBlank() && e.sub != e.title) add(e.sub)
-                e.kcal?.let { add("$it ккал") }
+                e.kcalText()?.let { add("$it ккал") }
                 e.waterMl?.let { add("$it мл воды") }
                 if (e.place.isNotBlank()) add(e.place)
                 if (e.note.isNotBlank()) add(e.note)

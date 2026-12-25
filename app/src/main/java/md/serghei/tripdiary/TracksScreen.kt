@@ -567,6 +567,10 @@ private fun SensorSection() {
     HeartRate.found.forEach { f ->
         TextButton(onClick = { HeartRate.choose(ctx, f); saved = f.name }) { Text("➕ ${f.name}  (${f.address})") }
     }
+    // The limits are also reached from the pulse row on the map, but that row is there only while the strap sends beats
+    var limits by remember { mutableStateOf(false) }
+    if (saved != null) OutlinedButton(onClick = { limits = true }) { Text("❤️ Пороги пульса") }
+    if (limits) HrLimitsDialog { limits = false }
     if (HeartRate.scanning.not() && HeartRate.found.isEmpty() && HeartRate.status == "не подключён" && saved == null) {
         Text("Если датчик не находится: он должен быть на теле и не подключён к другому телефону или часам.", fontSize = 12.sp)
     }

@@ -241,7 +241,7 @@ class RecordService : Service() {
         updateNotification()
     }
 
-    /** «Глоток» pressed in the notification: the same usual sip as the button on the map, without opening the app. */
+    /** «Глоток» pressed in the notification: the usual sip is written down without opening the app. */
     private fun sipNow() {
         val state = AppState.live ?: AppState(applicationContext)
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Main).launch {

@@ -228,7 +228,7 @@ fun PeriodCard(p: Period, highlight: Boolean = false, startOpen: Boolean = false
 @Composable
 private fun Line(e: Entry, withDate: Boolean) {
     val parts = buildList {
-        e.kcal?.let { add("$it ккал") }
+        e.kcalText()?.let { add("$it ккал") }
         e.waterMl?.let { add("$it мл") }
         e.qty?.let { add("×" + Money.fmt(it)) }
         e.price?.let { add(Money.fmt(it) + " " + e.currency) }

@@ -99,7 +99,7 @@ fun JournalScreen(state: AppState) {
                     ) {
                         // The main number stands on the right, so that a column of them is easy to compare
                         val main: Pair<String, String>? = when {
-                            e.kcal != null -> "${e.kcal}" to "ккал"
+                            e.kcal != null -> (e.kcalText() ?: "") to "ккал"
                             e.waterMl != null -> "${e.waterMl}" to "мл"
                             e.qty != null -> "×" + Money.fmt(e.qty) to ""
                             e.price != null -> Money.fmt(e.price) to e.currency

@@ -46,6 +46,8 @@ object HeartRate {
     class Found(val name: String, val address: String)
 
     var bpm by mutableStateOf<Int?>(null)
+    /** When the last beat came. A strap taken off stays connected but silent: the map puts its pulse row away after a minute. */
+    @Volatile var beatAt = 0L
     var status by mutableStateOf("не подключён")
     var scanning by mutableStateOf(false)
     val found = mutableStateListOf<Found>()
@@ -230,6 +232,7 @@ object HeartRate {
         val value = if (v[0].toInt() and 1 == 0) v[1].toInt() and 0xFF
         else if (v.size >= 3) (v[1].toInt() and 0xFF) or ((v[2].toInt() and 0xFF) shl 8) else return
         if (value !in 25..240) return
+        beatAt = System.currentTimeMillis()
         main.post { bpm = value }
         check(value)
         zone(ctx, value)

@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 /** Start/pause/stop of track recording, live numbers and one-tap surface switching. */
 @Composable
 fun RecordPanel(
-    state: AppState, follow: Boolean, onFollow: (Boolean) -> Unit, modifier: Modifier = Modifier,
+    state: AppState, onFollow: (Boolean) -> Unit, modifier: Modifier = Modifier,
     /** Where the free space on the right begins, pixels from the top. */
     onFreeTop: (Int) -> Unit = {},
 ) {
@@ -77,17 +77,25 @@ fun RecordPanel(
     var sos by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { HeartRate.loadLimits(ctx) }
     val tick by produceState(0) { while (true) { delay(300_000); value++ } }
+    var hot by remember { mutableStateOf(false) }
     LaunchedEffect(state.version, tick) {
         Recorder.trackId?.let { state.forget(it) }
         val done = state.donePoints()
         val own = state.entries.filter { !it.imported }
         val from = java.time.LocalDate.now().atStartOfDay(Fmt.zone).toInstant().toEpochMilli()
         val rates = state.rates
-        bars = withContext(Dispatchers.Default) {
+        val (b, h) = withContext(Dispatchers.Default) {
             val p = segmentPeriod(own, done, from, System.currentTimeMillis(), rates)
-            Game.bars(own, done, (p.temp?.second ?: 20.0) > 25)
+            val h = (p.temp?.second ?: 20.0) > 25
+            Game.bars(own, done, h) to h
         }
+        bars = b; hot = h
     }
+    // The pulse row lives while the strap sends beats; a minute of silence puts it away
+    fun beats() = HeartRate.bpm != null && System.currentTimeMillis() - HeartRate.beatAt < 60_000
+    val pulse by produceState(beats(), HeartRate.bpm) { while (true) { value = beats(); delay(5_000) } }
+    // What stands in its place: how long the water and food of the open bag will last. A bag that never held any says nothing
+    val stock = remember(state.version) { state.carriedSupply() }
 
     var strip by remember { mutableStateOf(Recorder.prefs(ctx).getBoolean("strip_open", true)) }
     fun toggle() { open = !open; Recorder.prefs(ctx).edit().putBoolean("rec_open", open).apply() }
@@ -97,7 +105,13 @@ fun RecordPanel(
     LaunchedEffect(stripH, cardH, wide) { onFreeTop(stripH + if (wide) cardH else 0) }
     Column(modifier) {
     Row(Modifier.onSizeChanged { stripH = it.height }.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { HealthStrip(bars, strip, onToggle = { strip = !strip; Recorder.prefs(ctx).edit().putBoolean("strip_open", strip).apply() }, onLimits = { limits = true }) }
+        Box(Modifier.weight(1f)) {
+            HealthStrip(
+                bars, strip, pulse, stock?.let { (ml, kcal) -> Triple(ml, kcal, Game.supply(ml, kcal, state.kind, hot, null)) },
+                onToggle = { strip = !strip; Recorder.prefs(ctx).edit().putBoolean("strip_open", strip).apply() },
+                onLimits = { limits = true }, onBag = { state.openBag = true },
+            )
+        }
         // Opens a ready SMS with coordinates; nothing is sent by the tap itself
         androidx.compose.material3.Text("🆘", fontSize = 22.sp, modifier = Modifier.clickable { sos = true }.padding(horizontal = 8.dp, vertical = 6.dp))
     }
@@ -163,7 +177,6 @@ fun RecordPanel(
                 if (Recorder.paused) Button(onClick = { Recorder.resume(ctx) }) { Text("▶ Дальше") }
                 else OutlinedButton(onClick = { Recorder.pause(ctx) }) { Text("⏸ Пауза") }
                 OutlinedButton(onClick = { confirmStop = true }) { Text("⏹ Стоп") }
-                FilterChip(selected = follow, onClick = { onFollow(!follow) }, label = { Text("За мной") })
             }
             SaveBattery(eco) { eco = it; Recorder.setEco(ctx, it); Recorder.tune(ctx) }
             Text("Покрытие сейчас:", fontSize = 12.sp)
@@ -226,9 +239,25 @@ private fun BigNumber(value: String, unit: String, modifier: Modifier) {
     }
 }
 
-/** Hero's state across the whole screen: a thick pulse bar and three thinner ones, icons on the left. */
+/** «На сколько хватит» in a few characters: minutes under an hour, halves up to three hours, then whole hours. */
+private fun lasts(h: Double): String {
+    if (h >= 48) return "2+ дн"
+    if (h < 0.96) return "${(Math.round(h * 12) * 5).toInt().coerceIn(5, 55)} мин"
+    val x = if (h >= 3) Math.round(h).toDouble() else Math.round(h * 2) / 2.0
+    val n = if (x == Math.floor(x)) x.toLong().toString() else String.format("%.1f", x)
+    return "$n ч"
+}
+
+/**
+ * Hero's state across the whole screen: three thin bars and one row above them. With a strap that sends beats the row
+ * is the pulse; without one (most people have none) it tells how long the water and the food in the bag will last,
+ * and a touch on it opens the bag. [supply]: millilitres, calories and the forecast; null — the bag never held any.
+ */
 @Composable
-private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimits: () -> Unit) {
+private fun HealthStrip(
+    bars: Bars?, open: Boolean, pulse: Boolean, supply: Triple<Double, Double, Game.Supply>?,
+    onToggle: () -> Unit, onLimits: () -> Unit, onBag: () -> Unit,
+) {
     val alarm = HeartRate.alarm
     val blink = if (alarm == 0) 1f else {
         val t = rememberInfiniteTransition(label = "blink")
@@ -239,9 +268,7 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
             .padding(horizontal = 6.dp, vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        // No strap added: no pulse bar. Folded, one thin bar stays to unfold the strip by.
-        val sensor = HeartRate.savedAddress(LocalContext.current) != null
-        if (sensor) {
+        if (pulse) {
         val hr = HeartRate.bpm
         // Pulse on a scale of 40–200 beats; the white marks are the limits
         fun pos(v: Int) = ((v - 40) / 160f).coerceIn(0f, 1f)
@@ -262,8 +289,28 @@ private fun HealthStrip(bars: Bars?, open: Boolean, onToggle: () -> Unit, onLimi
                 textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp).clickable { onLimits() },
                 color = if (alarm != 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
+        } else if (supply != null) {
+            val (ml, kcal, left) = supply
+            val bad = MaterialTheme.colorScheme.error; val ok = MaterialTheme.colorScheme.onSurface
+            // «💧 1.2 л ≈ 3 ч · 🍞 ≈ 6 ч»: how much water there is and for how long; for how long the food will do. Red when little is left
+            val text = androidx.compose.ui.text.buildAnnotatedString {
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = if (ml < 1 || left.waterH < 1) bad else ok))
+                append("💧 " + Lang.tr(if (ml < 1) "воды нет" else Fmt.liters(ml.toInt()) + " ≈ " + lasts(left.waterH))); pop()
+                append("  ·  ")
+                pushStyle(androidx.compose.ui.text.SpanStyle(color = if (kcal < 1 || left.foodH < 1) bad else ok))
+                append("🍞 " + Lang.tr(if (kcal < 1) "еды нет" else "≈ " + lasts(left.foodH))); pop()
+            }
+            // The words open the bag; the arrow on the right folds and unfolds the bars, like the bars themselves
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.Text("🎒", fontSize = 12.sp, lineHeight = 14.sp, modifier = Modifier.width(20.dp).clickable { onBag() })
+                androidx.compose.material3.Text(text, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).clickable { onBag() })
+                androidx.compose.material3.Text(if (open) "▴" else "▾", fontSize = 12.sp, lineHeight = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(34.dp))
+            }
         }
-        if (!sensor && !open) Thin("⚡", bars?.stamina, Color(0xFF43A047), 25)
+        // Nothing to show in the row: folded, one thin bar stays to unfold the strip by
+        if (!pulse && supply == null && !open) Thin("⚡", bars?.stamina, Color(0xFF43A047), 25)
         if (open) {
             Thin("💧", bars?.water, Color(0xFF1E88E5), 30)
             Thin("🍗", bars?.food, Color(0xFFEF6C00), 30)
@@ -287,9 +334,9 @@ private fun Thin(emoji: String, level: Int?, color: Color, lowAt: Int) {
     }
 }
 
-/** Lower and upper pulse limits; an empty field switches the limit off. */
+/** Lower and upper pulse limits; an empty field switches the limit off. Opened from the pulse row and from the strap's settings. */
 @Composable
-private fun HrLimitsDialog(onClose: () -> Unit) {
+internal fun HrLimitsDialog(onClose: () -> Unit) {
     val ctx = LocalContext.current
     var lo by remember { mutableStateOf(HeartRate.low.takeIf { it > 0 }?.toString() ?: "") }
     var hi by remember { mutableStateOf(HeartRate.high.takeIf { it > 0 }?.toString() ?: "") }

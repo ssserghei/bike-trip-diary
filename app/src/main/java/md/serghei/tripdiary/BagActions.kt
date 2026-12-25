@@ -91,7 +91,7 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, preset: Double? = n
     var place by remember { mutableStateOf("") }
     var why by remember { mutableStateOf("") }
     var mate by remember { mutableStateOf(Party.mates.firstOrNull()) }
-    // Where an added thing comes from: 0 bought, 1 from home, 2 found / picked / treated
+    // Where an added thing comes from: 0 bought, 1 from home, 2 for nothing (found, picked, a treat)
     var source by remember { mutableStateOf(1) }
     var eatNow by remember { mutableStateOf(false) }
     val typed = amount.replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }
@@ -128,13 +128,14 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, preset: Double? = n
                     Text("В рюкзаке только ${Money.fmt(Math.round(inBag * 100) / 100.0)} ${item.unit}: возьму всё, что есть.", fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.error)
                 }
-                if (mode == BagMode.TAKE && item.kcalPer != null && q != null) {
-                    Text("≈ ${(item.kcalPer * q).toInt()} ккал — запишу в дневник", fontSize = 13.sp)
+                val per = Kcal.per(item)
+                if (mode == BagMode.TAKE && per != null && q != null) {
+                    Text("≈ ${(per * q).toInt()} ккал — запишу в дневник", fontSize = 13.sp)
                 }
                 if (mode == BagMode.ADD) {
                     Text("Откуда:", fontSize = 13.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("🛒 Купил", "🏠 Из дома", "🥒 Нашёл / угостили").forEachIndexed { i, l ->
+                        listOf("🛒 Купил", "🏠 Из дома", "🎁 Бесплатно").forEachIndexed { i, l ->
                             FilterChip(selected = source == i, onClick = { source = i }, label = { Text(l) })
                         }
                     }
@@ -186,7 +187,7 @@ fun AmountDialog(state: AppState, item: Item, mode: BagMode, preset: Double? = n
                             val p = if (source == 0) price.replace(',', '.').toDoubleOrNull() else null
                             val from = when (source) { 0 -> place.trim(); 2 -> Forage.PLACE; else -> "" }
                             val u = state.putIn(item, n, p, currency, from)
-                            val how = when (source) { 0 -> "Купил"; 2 -> "Нашёл"; else -> "Положил" }
+                            val how = when (source) { 0 -> "Купил"; 2 -> "Бесплатно"; else -> "Положил" }
                             if (eatNow && item.cat.consumable) {
                                 u += state.take(item, n)
                                 state.say("😋 $how и ${takeVerb(item.cat).lowercase()} сразу: ${item.name} $nice", u)
@@ -304,7 +305,7 @@ fun ItemPicker(state: AppState, mode: BagMode, onPick: (Item) -> Unit, onNewItem
     }
 }
 
-/** Food that never went through the bag: a café meal, a treat, something picked on the way. */
+/** Food that never went through the bag: bought ready and eaten at once, or got for nothing (a treat, picked, found). */
 @Composable
 fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -312,13 +313,14 @@ fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
     var kcal by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var currency by remember { mutableStateOf(state.lastCurrency) }
-    // 0 café / bought ready, 1 treated, 2 found
+    // 0 bought, 1 for nothing. «Угостили» and «Нашёл» used to be two buttons that differed in nothing the owner could see
     var source by remember { mutableStateOf(0) }
-    val subs = listOf("Кафе", "Угостили", Forage.MARK)
-    // What was eaten this way before, newest first
+    // What was eaten this way before, newest first. A source once typed as a name («Угостили») is not food
     val past = remember(state.version) {
-        state.entries.filter { it.type == EntryType.FOOD && it.sub in subs && it.title.isNotBlank() }
-            .sortedByDescending { it.time }.distinctBy { it.title.lowercase() }.take(8)
+        state.entries.filter {
+            it.type == EntryType.FOOD && (it.sub in Forage.bought || it.sub in Forage.free) && it.title.isNotBlank() &&
+                it.title.trim().lowercase() !in Forage.notFood
+        }.sortedByDescending { it.time }.distinctBy { it.title.lowercase() }.take(8)
     }
     AlertDialog(
         onDismissRequest = onCancel,
@@ -326,18 +328,19 @@ fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("☕ Кафе / купил готовое", "🎁 Угостили", "🥒 Нашёл").forEachIndexed { i, l ->
+                    listOf("🛒 Купил", "🎁 Бесплатно").forEachIndexed { i, l ->
                         FilterChip(selected = source == i, onClick = { source = i }, label = { Text(l) })
                     }
                 }
+                if (source == 1) Text("Угостили, сорвал, нашёл: цену не спрашиваю.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Что съел или выпил") }, singleLine = true)
                 if (past.isNotEmpty()) {
                     Text("Уже было:", fontSize = 12.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         past.forEach { e ->
                             AssistChip(onClick = {
-                                name = e.title; kcal = e.kcal?.toString() ?: ""
-                                source = subs.indexOf(e.sub).coerceAtLeast(0)
+                                name = e.title; kcal = e.kcal?.takeIf { !e.kcalEst }?.toString() ?: ""
+                                source = if (e.sub in Forage.free) 1 else 0
                                 if (e.price != null) { price = Money.fmt(e.price); currency = e.currency }
                             }, label = { Text(e.title + (e.kcal?.let { " · $it" } ?: "")) })
                         }
@@ -348,6 +351,10 @@ fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
                     label = { Text("Примерно ккал (можно пусто)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
+                // Left empty, the food still counts: by a rough guess from its name
+                if (kcal.isBlank() && name.isNotBlank()) Kcal.helping(name).takeIf { it > 0 }?.let {
+                    Text("Пусто: посчитаю примерно $it ккал", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(100, 300, 500, 800).forEach { k -> AssistChip(onClick = { kcal = k.toString() }, label = { Text("$k") }) }
                 }
@@ -366,9 +373,10 @@ fun SnackDialog(state: AppState, onDone: () -> Unit, onCancel: () -> Unit) {
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
                 scope.launch {
-                    val k = kcal.toIntOrNull()
+                    val typed = kcal.toIntOrNull()
+                    val k = typed ?: Kcal.helping(name).takeIf { it > 0 }
                     val p = if (source == 0) price.replace(',', '.').toDoubleOrNull() else null
-                    state.snack(name.trim(), k, p, currency, subs[source])
+                    state.snack(name.trim(), typed, p, currency, if (source == 0) Forage.BOUGHT else Forage.FREE)
                     state.message = "🍽 ${name.trim()}" + (k?.let { " · ~$it ккал" } ?: "") + (p?.let { " · ${Money.fmt(it)} $currency" } ?: "")
                     Sfx.play(Sfx.Kind.EAT)
                     onDone()

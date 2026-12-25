@@ -22,6 +22,12 @@ object Catalog {
         f("Картошка", "🥔", "г", 0.8), f("Помидор", "🍅", "шт", 25.0, 120.0), f("Огурец", "🥒", "шт", 15.0, 100.0),
         f("Лук", "🧅", "шт", 40.0, 100.0), f("Масло", "🧈", "г", 7.5), f("Изюм", "🍇", "г", 3.0), f("Финики", "🌴", "г", 2.9),
         Preset("Соль", "🧂", ItemCat.FOOD, "г", 0.0), Preset("Чай", "🫖", ItemCat.FOOD, "шт", 0.0), Preset("Кофе", "☕", ItemCat.FOOD, "шт", 5.0),
+        // ready food bought on the road: kcal in one piece
+        f("Пирожок", "🥟", "шт", 250.0, 90.0), f("Булочка", "🥯", "шт", 250.0, 80.0), f("Плацинда", "🫓", "шт", 400.0, 150.0),
+        f("Бутерброд", "🥪", "шт", 300.0, 130.0), f("Шаурма", "🌯", "шт", 550.0, 300.0), f("Хот-дог", "🌭", "шт", 300.0, 130.0),
+        f("Бургер", "🍔", "шт", 500.0, 200.0), f("Пицца, кусок", "🍕", "шт", 270.0, 100.0), f("Чебурек", "🥟", "шт", 400.0, 140.0),
+        f("Круассан", "🥐", "шт", 230.0, 60.0), f("Пончик", "🍩", "шт", 250.0, 60.0), f("Мороженое", "🍦", "шт", 200.0, 80.0),
+        f("Йогурт", "🥛", "шт", 120.0, 150.0),
         // drinks
         Preset("Вода", "💧", ItemCat.WATER, "мл", 0.0), Preset("Изотоник", "🧃", ItemCat.WATER, "мл", 0.25),
         Preset("Сок", "🧃", ItemCat.WATER, "мл", 0.45), Preset("Кола", "🥤", ItemCat.WATER, "мл", 0.42),
@@ -79,6 +85,8 @@ object Catalog {
     val shelfDays = mapOf(
         "Хлеб" to 4.0, "Банан" to 5.0, "Яблоко" to 20.0, "Сыр" to 4.0, "Колбаса" to 3.0, "Яйца" to 10.0, "Сало" to 14.0,
         "Картошка" to 30.0, "Помидор" to 5.0, "Огурец" to 5.0, "Лук" to 45.0, "Масло" to 2.0, "Кефир" to 1.0, "Молоко" to 1.0,
+        "Пирожок" to 2.0, "Булочка" to 3.0, "Плацинда" to 2.0, "Бутерброд" to 1.0, "Шаурма" to 0.5, "Хот-дог" to 0.5, "Бургер" to 0.5,
+        "Пицца, кусок" to 1.0, "Чебурек" to 1.0, "Круассан" to 3.0, "Пончик" to 2.0, "Йогурт" to 1.0,
         // from Serghei's own lists
         "Мясо" to 1.0, "Скумбрия" to 1.0, "Помидоры" to 5.0, "Баклажаны" to 7.0, "Огурцы" to 5.0, "Лук/Зелень" to 4.0, "Бананы" to 5.0,
         "Майонез" to 20.0, "Кетчуп" to 60.0, "Молоко ультрапастеризованное" to 90.0,
@@ -163,5 +171,85 @@ object Catalog {
         if (t.length < 3) return null
         val list = all + Kits.presets
         return list.firstOrNull { it.name.lowercase() == t } ?: list.firstOrNull { it.name.lowercase().startsWith(t) }
+    }
+}
+
+/**
+ * Rough calories for food whose calories nobody gave. Without them the satiety bar and the day's sum stood still
+ * after a pie that was simply named «Пирожок». Game estimates, not a diet: shown with «≈» and open to a correction.
+ */
+object Kcal {
+    /**
+     * Ready food and whole meals by a part of the name: kcal in one piece or helping. The more exact names go first;
+     * the last line is what a companion may type in Romanian or English.
+     * A raw string and not a list of pairs: the translation tool takes every quoted Russian word for a text of the app.
+     */
+    private val ready: List<Pair<String, Int>> = """
+        бутерброд 300, сэндвич 300, сендвич 300, хот-дог 300, хотдог 300, хот дог 300, пирож 250, булоч 250, булк 250,
+        плацинд 400, шаурм 550, шаверм 550, бургер 500, пицц 270, чебурек 400, беляш 350, самс 350, круассан 230,
+        пончик 250, вафл 150, пряник 150, блин 150, морожен 200, йогурт 120, сникерс 250, сосиск 150, котлет 200,
+        завтрак 450, обед 700, ужин 650, суп 250, борщ 250, зама 250, каш 300, плов 500, пельмен 450, вареник 400,
+        мамалыг 350, яичниц 300, омлет 300, салат 200,
+        plăcint 400, placint 400, covrig 250, pizza 270, burger 500, hot dog 300, sandwich 300, kebab 550, șaorm 550,
+        shaorm 550, saorm 550
+    """.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map { it.substringBeforeLast(' ') to it.substringAfterLast(' ').toInt() }
+    private val measured = setOf("г", "мл", "кг", "л")
+
+    /** Grams or millilitres in one unit: the unit tells it, or the weight the owner gave. */
+    private fun amount(unit: String, weightG: Double?): Double? = when (unit) {
+        "г", "мл" -> 1.0
+        "кг", "л" -> 1000.0
+        else -> weightG?.takeIf { it > 0 }
+    }
+
+    private fun known(name: String): Preset? {
+        val n = name.trim().lowercase()
+        return Catalog.all.filter { (it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER) && it.kcal != null }
+            .filter { p -> p.name.lowercase().let { n == it || n.startsWith("$it ") } }.maxByOrNull { it.name.length }
+    }
+
+    /**
+     * Calories in one unit of a thing without a number of its own: a name from the built-in list (also «Хлеб белый»),
+     * then ready food by a part of its name, then by weight as bread and pastry. A piece of unknown weight is a small snack.
+     */
+    fun guessPer(name: String, unit: String, weightG: Double?): Double {
+        val g = amount(unit, weightG)
+        val piece = unit !in measured
+        known(name)?.let { p ->
+            val k = p.kcal ?: 0.0
+            return when {
+                p.unit in measured -> k * (g ?: 100.0)
+                piece -> if (g != null && p.weightG != null) k * g / p.weightG else k
+                else -> p.weightG?.let { k / it * (g ?: 1.0) } ?: (2.5 * (g ?: 1.0))
+            }
+        }
+        val n = name.lowercase()
+        ready.firstOrNull { it.first in n }?.let { (_, k) -> return if (piece) k.toDouble() else 2.5 * (g ?: 1.0) }
+        return when {
+            unit == "мл" || unit == "л" -> 0.6 * (g ?: 1.0)
+            g != null -> 2.5 * g
+            unit == "порция" -> 350.0
+            else -> 200.0
+        }
+    }
+
+    /** Calories in one unit of food from the bag: the owner's number, else the guess. Drinks and other things are not guessed. */
+    fun per(i: Item): Double? = i.kcalPer ?: if (i.cat == ItemCat.FOOD) guessPer(i.name, i.unit, i.weightG) else null
+
+    /** One helping eaten past the bag, when only its name is known. */
+    fun helping(title: String): Int {
+        val t = title.trim()
+        Forage.kcal(t)?.let { return it }
+        known(t)?.let { p -> return ((p.kcal ?: 0.0) * (if (p.unit in measured) 100.0 else 1.0)).toInt() }
+        val n = t.lowercase()
+        return ready.firstOrNull { it.first in n }?.second ?: 300
+    }
+
+    /** A food entry saved without calories gets the guess and its mark; a number that was given is left alone. */
+    fun fill(e: Entry): Entry {
+        if (e.type != EntryType.FOOD || e.kcal != null || e.imported) return e
+        // Tea and salt have none: nothing to mark
+        val k = helping(e.title).takeIf { it > 0 } ?: return e
+        return e.copy(kcal = k, kcalEst = true)
     }
 }

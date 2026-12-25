@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -107,6 +108,8 @@ fun EntryEditor(state: AppState, initial: Entry) {
     fun build() = initial.copy(
         type = type, sub = sub, title = title.trim(),
         kcal = if (type == EntryType.FOOD) kcal.trim().toIntOrNull() else null,
+        // A guess stays a guess only while nobody touched the number
+        kcalEst = type == EntryType.FOOD && initial.kcalEst && kcal.trim().toIntOrNull() == initial.kcal,
         waterMl = if (type == EntryType.WATER || type == EntryType.FOOD) water.trim().toIntOrNull() else null,
         place = place.trim(), note = note.trim(), time = time,
         lat = lat, lon = lon, photos = photos.toList(),
@@ -190,6 +193,13 @@ fun EntryEditor(state: AppState, initial: Entry) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Food never stays without calories: the satiety bar would not notice it
+                val hint = when {
+                    kcal.isBlank() -> Kcal.helping(title).takeIf { it > 0 }?.let { "Пусто: посчитаю примерно $it ккал" }
+                    initial.kcalEst && kcal.trim().toIntOrNull() == initial.kcal -> "Это примерная оценка. Знаешь точнее: поправь"
+                    else -> null
+                }
+                if (hint != null) Text(hint, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (type == EntryType.WATER || type == EntryType.FOOD) {
                 OutlinedTextField(
