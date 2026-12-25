@@ -387,7 +387,7 @@ fun InventoryScreen(state: AppState) {
                 // Amounts are those of the open layout: a shared thing may be taken only in part
                 val grams = state.stacks().sumOf { weightOf(it, state.carried(state.pieces(it))) ?: 0.0 }
                 val kcal = state.items.filter { it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER }
-                    .sumOf { (it.kcalPer ?: 0.0) * state.carried(listOf(it)) }
+                    .sumOf { (Kcal.per(it) ?: 0.0) * state.carried(listOf(it)) }
                 val water = state.items.filter { it.cat == ItemCat.WATER }
                     .sumOf { weightOf(it.copy(weightG = null), state.carried(listOf(it))) ?: 0.0 }
                 // How far the water and food in the bag will take the hero
@@ -1073,7 +1073,7 @@ private fun AmountBlock(state: AppState, item: Item, onBuy: (Double) -> Unit, on
                     onClick = { eat(-diff) }, modifier = Modifier.fillMaxWidth().height(52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = Color.White),
                 ) { Text("😋 ${takeVerb(item.cat)} ${qtyText(-diff, item.unit)}", fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
-                item.kcalPer?.takeIf { item.cat == ItemCat.FOOD || item.cat == ItemCat.WATER }?.let {
+                Kcal.per(item)?.takeIf { item.cat == ItemCat.FOOD || item.cat == ItemCat.WATER }?.let {
                     Text("≈ ${(it * -diff).toInt()} ккал — запишу в дневник", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 TextButton(onClick = {
@@ -1157,7 +1157,10 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     Text(item.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     val facts = buildList {
                         add(Lang.tr(item.cat.label))
-                        item.kcalPer?.let { add("${Money.fmt(it)} ${Lang.tr("ккал")}/${Lang.tr(item.unit)}") }
+                        // A number nobody gave is the app's guess: marked, and «Изменить» takes the real one
+                        Kcal.per(item)?.takeIf { it > 0 || item.kcalPer != null }?.let {
+                            add((if (item.kcalPer == null) "≈" else "") + "${Money.fmt(Math.round(it * 100) / 100.0)} ${Lang.tr("ккал")}/${Lang.tr(item.unit)}")
+                        }
                         item.weightG?.let { add("${Money.fmt(it)} ${Lang.tr("г")}/${Lang.tr(item.unit)}") }
                         state.expiryNote(item)?.let { add("⏳ " + Lang.tr(it)) }
                         item.expires?.let { add(Lang.tr("годно до ${Fmt.date(Fmt.day(it))}")) }
@@ -1387,6 +1390,11 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                     OutlinedTextField(value = kcal, onValueChange = { v -> kcal = v.filter { it.isDigit() || it == '.' || it == ',' } },
                         label = { Text("Ккал в 1 $unit") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    if (cat == ItemCat.FOOD && kcal.isBlank() && name.isNotBlank()) {
+                        val guess = Kcal.guessPer(name, unit, weight.replace(',', '.').toDoubleOrNull())
+                        if (guess > 0) Text("Пусто: считаю примерно ${Money.fmt(Math.round(guess * 100) / 100.0)} ккал в 1 $unit", fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 OutlinedTextField(value = weight, onValueChange = { v -> weight = v.filter { it.isDigit() || it == '.' || it == ',' } },
                     label = { Text("Вес 1 $unit, г (необязательно)") }, singleLine = true,

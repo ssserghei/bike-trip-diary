@@ -66,8 +66,13 @@ data class Entry(
     /** Waypoints that came from an imported GPX file, not from the diary. */
     val imported: Boolean = false,
     val trackId: Long? = null,
+    /** The calories are the app's own rough guess (nobody gave a number): shown with «≈». */
+    val kcalEst: Boolean = false,
 ) {
     val hasLocation get() = lat != null && lon != null
+
+    /** Calories as the diary shows them: a guessed number is marked. */
+    fun kcalText(): String? = kcal?.let { (if (kcalEst) "≈" else "") + it }
 
     fun displayTitle(): String = when {
         title.isNotBlank() -> title
@@ -300,6 +305,15 @@ object Forage {
     fun kcal(name: String) = table.firstOrNull { it.first == name }?.third
     const val MARK = "Находка"
     const val PLACE = "нашёл по пути"
+    /** Eaten past the bag for nothing: a treat, picked, found. One word instead of the old «Угостили» and «Находка». */
+    const val FREE = "Бесплатно"
+    /** Bought ready and eaten at once. */
+    const val BOUGHT = "Купил"
+    /** Every mark food got for nothing was ever written with, and the same for bought food. */
+    val free = setOf(FREE, MARK, "Угостили")
+    val bought = setOf(BOUGHT, "Кафе")
+    /** Words of a source that once got into the name of the food itself (lower case). */
+    val notFood = """угостили нашёл нашел находка бесплатно купил""".split(' ').toSet()
 }
 
 val subEmoji = Forage.table.associate { it.first to it.second } + mapOf(

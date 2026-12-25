@@ -78,6 +78,13 @@ import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 
+/**
+ * The map keeps the owner in the middle: «◎» or the start of a recording switches it on, a finger that drags the map
+ * lets it go. Kept past the screen, so that coming back from another tab does not undo the choice; null = not chosen
+ * yet, the map follows while a recording runs.
+ */
+private var followMe by mutableStateOf<Boolean?>(null)
+
 @Composable
 fun MapScreen(state: AppState) {
     val ctx = LocalContext.current
@@ -92,16 +99,15 @@ fun MapScreen(state: AppState) {
     var bagPick by remember { mutableStateOf<BagMode?>(null) }
     var bagAction by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
     var bagNew by remember { mutableStateOf(false) }
-    // A stop (what was eaten and drunk), the usual sip and a snack past the bag
+    // A stop (what was eaten and drunk) and a snack past the bag
     var rest by remember { mutableStateOf(false) }
-    var sipSet by remember { mutableStateOf(false) }
     var snack by remember { mutableStateOf(false) }
     // Stretch A–B picked on a recorded track
     var segMode by remember { mutableStateOf(false) }
     var segA by remember { mutableStateOf<Pick?>(null) }
     var segPeriod by remember { mutableStateOf<Period?>(null) }
     var fitted by remember { mutableStateOf(state.mapLat != null) }
-    var follow by remember { mutableStateOf(Recorder.active) }
+    val follow = followMe ?: Recorder.active
     val scope = rememberCoroutineScope()
     // Companions standing in one place (a touched bubble), a place asked to be shown, SOS of the clean map
     var crowd by remember { mutableStateOf<List<MatePin>?>(null) }
@@ -192,7 +198,7 @@ fun MapScreen(state: AppState) {
         val p = state.lookAt ?: return@LaunchedEffect
         state.lookAt = null
         spot = p
-        follow = false
+        followMe = false
         mapView.controller.animateTo(p, maxOf(mapView.zoomLevelDouble, 15.0), 700L)
     }
     // A place from the search: a town is shown whole, a shop with the streets around it
@@ -200,7 +206,7 @@ fun MapScreen(state: AppState) {
         val f = state.found
         if (!state.goFound || f == null) return@LaunchedEffect
         state.goFound = false
-        follow = false; selected = null; spot = null
+        followMe = false; selected = null; spot = null
         mapView.controller.animateTo(GeoPoint(f.lat, f.lon), when (f.rank) { 5 -> 12.0; 4 -> 13.0; 0 -> 17.0; else -> 14.5 }, 700L)
     }
     val icons = remember { HashMap<EntryType, Drawable>() }
@@ -498,14 +504,44 @@ fun MapScreen(state: AppState) {
         if (live.size < liveDrawn) liveDrawn = 0
         for (i in liveDrawn until live.size) liveLine.addPoint(live[i])
         liveDrawn = live.size
-        if (follow && live.isNotEmpty()) mapView.controller.animateTo(live.last())
         mapView.invalidate()
+    }
+
+    // A finger that drags the map lets it go. A tap and a two-finger zoom do not: the map stays on the owner
+    val finger = remember { BooleanArray(1) }
+    DisposableEffect(mapView) {
+        val slop = android.view.ViewConfiguration.get(ctx).scaledTouchSlop
+        var x = 0f; var y = 0f; var two = false
+        mapView.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> { x = ev.x; y = ev.y; two = false; finger[0] = true }
+                android.view.MotionEvent.ACTION_POINTER_DOWN -> two = true
+                android.view.MotionEvent.ACTION_MOVE ->
+                    if (!two && (followMe ?: Recorder.active) && Math.hypot((ev.x - x).toDouble(), (ev.y - y).toDouble()) > slop) followMe = false
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> finger[0] = false
+            }
+            false
+        }
+        onDispose { mapView.setOnTouchListener(null) }
+    }
+    // Following: once a second the map comes back to where the owner is now, recording or not
+    LaunchedEffect(follow) {
+        while (follow) {
+            val at = listOfNotNull(myLocation.lastFix, Recorder.lastLocation).maxByOrNull { it.time }
+            if (at != null && !finger[0] && !mapView.isAnimating && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                val c = mapView.mapCenter
+                // A step of a few pixels is not worth moving the map for
+                val px = org.osmdroid.util.TileSystem.GroundResolution(at.latitude, mapView.zoomLevelDouble)
+                if (Geo.dist(c.latitude, c.longitude, at.latitude, at.longitude) > 4 * px) mapView.controller.animateTo(GeoPoint(at.latitude, at.longitude))
+            }
+            kotlinx.coroutines.delay(1000)
+        }
     }
 
     Box(Modifier.fillMaxSize()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
 
-        if (!clean) RecordPanel(state, follow, onFollow = { follow = it }, modifier = Modifier.align(Alignment.TopStart), onFreeTop = { freeTop = it })
+        if (!clean) RecordPanel(state, onFollow = { followMe = it }, modifier = Modifier.align(Alignment.TopStart), onFreeTop = { freeTop = it })
         else Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             // What stays on a clean map: the recording in one red line and a small SOS
             if (Recorder.active) {
@@ -530,9 +566,9 @@ fun MapScreen(state: AppState) {
         crowd?.let { list ->
             CrowdSheet(
                 list, whereAmI(),
-                onPerson = { p -> crowd = null; follow = false; mapView.controller.animateTo(GeoPoint(p.lat, p.lon), 18.0, 700L) },
+                onPerson = { p -> crowd = null; followMe = false; mapView.controller.animateTo(GeoPoint(p.lat, p.lon), 18.0, 700L) },
                 onAll = {
-                    crowd = null; follow = false
+                    crowd = null; followMe = false
                     val pts = matesOverlay.pins.map { GeoPoint(it.lat, it.lon) } + listOfNotNull(whereAmI()?.let { GeoPoint(it.latitude, it.longitude) })
                     val box = BoundingBox.fromGeoPointsSafe(pts)
                     if (box.latitudeSpan < 0.0005 && box.longitudeSpanWithDateLine < 0.0005) mapView.controller.animateTo(pts[0], 17.0, 700L)
@@ -547,10 +583,15 @@ fun MapScreen(state: AppState) {
             Modifier.align(Alignment.TopEnd).offset { androidx.compose.ui.unit.IntOffset(0, freeTop) }.padding(top = 10.dp, end = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            MapButton("◎") {
+            // «◎» brings the map to the owner and keeps it there; yellow while it follows
+            MapButton("◎", on = follow) {
                 val me = myLocation.myLocation
-                if (me != null) mapView.controller.animateTo(me, 16.0, 600L)
+                if (me != null) mapView.controller.animateTo(me, maxOf(mapView.zoomLevelDouble, 16.0), 600L)
                 else state.message = "Жду сигнал GPS…"
+                followMe = true
+                val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+                val n = p.getInt("follow_hints", 0)
+                if (me != null && n < 3) { p.edit().putInt("follow_hints", n + 1).apply(); state.say("◎ Карта идёт за тобой. Сдвинь её пальцем, и она отпустит") }
             }
             MapButton(if (state.headingUp) "🧭" else "N", on = state.headingUp) {
                 state.pickHeadingUp(!state.headingUp)
@@ -689,16 +730,13 @@ fun MapScreen(state: AppState) {
                 if (uri == null) state.message = "Не удалось создать файл для фото"
                 else { pendingCamera = uri; camera.launch(uri) }
             }
-            // The four things done on the move, in one row under the thumb, big enough for a glove
+            // What is done on the move, in one row under the thumb, big enough for a glove.
+            // A sip is not here any more: it is written down in the bag, at a stop, or from the recording's notification
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom,
             ) {
                 BigRound("📷", "Фото", Color(0xFF6A1B9A)) { takePhoto() }
-                // One touch on the move: the usual sip is written down at once and can be taken back from the message
-                BigRound("💧", "Глоток", Color(0xFF1565C0), onLong = { sipSet = true }) {
-                    scope.launch { val (text, u) = state.sip(); Sfx.play(Sfx.Kind.EAT); state.say(text, u) }
-                }
                 BigRound("⛺", "Привал", Color(0xFF2E7D32)) { rest = true }
                 BigRound("⚡", "Событие", Color(0xFFFF8F00)) { showReport = true }
             }
@@ -716,7 +754,6 @@ fun MapScreen(state: AppState) {
     bagAction?.let { (item, mode) -> AmountDialog(state, item, mode) { bagAction = null } }
     if (bagNew) ItemEditor(state, Item()) { bagNew = false }
     if (rest) RestSheet(state, onBuy = { rest = false; bagPick = BagMode.ADD }, onSnack = { rest = false; snack = true }) { rest = false }
-    if (sipSet) SipDialog(state) { sipSet = false }
     if (snack) SnackDialog(state, onDone = { snack = false }, onCancel = { snack = false })
 }
 
@@ -812,7 +849,7 @@ fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () ->
         val line = buildList {
             if (e.sub.isNotBlank() && e.sub != e.title) add(e.sub)
             if (e.time > 0 && !e.imported) add(Fmt.dateTime(e.time))
-            e.kcal?.let { add("$it ккал") }
+            e.kcalText()?.let { add("$it ккал") }
             e.waterMl?.let { add("$it мл") }
             e.qty?.let { add("×" + Money.fmt(it)) }
             e.price?.let { add(Money.fmt(it) + " " + e.currency) }

@@ -178,7 +178,7 @@ object Achievements {
     private fun gravel(p: Period) = p.surfaces.filterKeys { it != "Асфальт" && it != "Плохой асфальт" }.values.sum()
 
     private fun repairs(d: AchData) = d.total?.entries?.count { it.type == EntryType.NOTE && it.sub == Knowledge.REPAIR_MARK } ?: 0
-    private fun foraged(d: AchData) = (d.total?.entries?.count { it.sub == Forage.MARK } ?: 0) + d.moves.count { it.note == Forage.PLACE }
+    private fun foraged(d: AchData) = (d.total?.entries?.count { it.sub in Forage.free } ?: 0) + d.moves.count { it.note == Forage.PLACE }
 
     val all: List<Ach> = listOf(
         Ach("km10", "🚲", "Первые шаги", "10 км за день") { d -> d.days.any { it.stats.distM >= 10_000 } },
@@ -235,8 +235,8 @@ object Achievements {
         Ach("hrfull", "❤️‍🔥", "Шкала до края", "пульс дошёл до верхнего порога") { d -> "hrfull" in d.flags },
         Ach("give5", "🎁", "Меценат", "5 передач спутникам") { d -> d.moves.count { it.kind == "give" } >= 5 },
         Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.cat.consumable } } },
-        Ach("forage", "🥒", "Подножный корм", "съел находку по пути") { d -> foraged(d) >= 1 },
-        Ach("forage10", "🧺", "Собиратель", "10 находок по пути") { d -> foraged(d) >= 10 },
+        Ach("forage", "🥒", "Подножный корм", "съел по пути то, что нашёл или чем угостили") { d -> foraged(d) >= 1 },
+        Ach("forage10", "🧺", "Собиратель", "10 раз ел по пути найденное или подаренное") { d -> foraged(d) >= 10 },
         Ach("knot1", "🪢", "Первый узел", "освоил узел в «Знаниях»") { _ -> Knowledge.count(Section.KNOTS) >= 1 },
         Ach("knot5", "🧵", "Вяжу не глядя", "освоил 5 узлов") { _ -> Knowledge.count(Section.KNOTS) >= 5 },
         Ach("knotAll", "⚓", "Мастер узлов", "освоил все узлы") { _ -> Knowledge.count(Section.KNOTS) >= Knowledge.total(Section.KNOTS) },

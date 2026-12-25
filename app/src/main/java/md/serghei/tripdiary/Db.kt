@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 11) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 12) {
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -74,6 +74,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         addBags(db)
         addBagQty(db)
         addBagOrder(db)
+        addKcalGuess(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -90,6 +91,35 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 9) addBags(db)
         if (oldVersion < 10) addBagQty(db)
         if (oldVersion < 11) addBagOrder(db)
+        if (oldVersion < 12) addKcalGuess(db)
+    }
+
+    /**
+     * v12: calories that the app guessed itself are marked, to be shown with «≈». Food written down earlier without
+     * calories did not move the satiety bar at all; it gets its guess once, here.
+     */
+    private fun addKcalGuess(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE entries ADD COLUMN kcal_est INTEGER NOT NULL DEFAULT 0")
+        // Old food stays as it was if anything goes wrong here: a guess is not worth a database that does not open
+        runCatching {
+            val found = ArrayList<Pair<Long, Int>>()
+            db.rawQuery(
+                "SELECT e.id, e.title, m.delta, i.name, i.unit, i.weight_g, i.kcal_per FROM entries e " +
+                    "LEFT JOIN moves m ON m.entry_id = e.id AND m.kind = 'use' LEFT JOIN items i ON i.id = m.item_id " +
+                    "WHERE e.type = 'FOOD' AND e.kcal IS NULL AND e.imported = 0", null,
+            ).use { c ->
+                while (c.moveToNext()) {
+                    // Eaten from the bag: the thing knows its unit and weight. Past the bag: only the name is known
+                    val k = if (c.isNull(3)) Kcal.helping(c.getString(1))
+                    else {
+                        val per = if (c.isNull(6)) Kcal.guessPer(c.getString(3), c.getString(4), if (c.isNull(5)) null else c.getDouble(5)) else c.getDouble(6)
+                        (per * -c.getDouble(2)).toInt()
+                    }
+                    if (k > 0) found += c.getLong(0) to k
+                }
+            }
+            found.forEach { (id, k) -> db.execSQL("UPDATE entries SET kcal = $k, kcal_est = 1 WHERE id = $id") }
+        }
     }
 
     /**
@@ -420,6 +450,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             put("sub", e.sub)
             put("title", e.title)
             if (e.kcal != null) put("kcal", e.kcal) else putNull("kcal")
+            put("kcal_est", if (e.kcalEst && e.kcal != null) 1 else 0)
             if (e.waterMl != null) put("water", e.waterMl) else putNull("water")
             put("place", e.place)
             put("note", e.note)
@@ -452,6 +483,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             sub = getString(col("sub")),
             title = getString(col("title")),
             kcal = int("kcal"), waterMl = int("water"),
+            kcalEst = getInt(col("kcal_est")) != 0,
             place = getString(col("place")),
             note = getString(col("note")),
             photos = if (photos.isBlank()) emptyList() else photos.split("\n"),

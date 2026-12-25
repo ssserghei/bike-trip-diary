@@ -222,6 +222,8 @@ fun App(state: AppState) {
     }
     // A place asked to be shown is shown on the map, whatever tab was open
     LaunchedEffect(state.lookAt) { if (state.lookAt != null) tab = 0 }
+    // «На сколько хватит» at the top of the map opens the bag
+    LaunchedEffect(state.openBag) { if (state.openBag) { state.openBag = false; tab = 2 } }
     MaterialTheme(colorScheme = scheme) {
         Box(Modifier.fillMaxSize()) {
             Screens(state, tab, scheme) { tab = it }

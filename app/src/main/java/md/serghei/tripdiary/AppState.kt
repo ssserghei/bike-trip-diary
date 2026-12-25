@@ -109,6 +109,8 @@ class AppState(context: Context) {
         set(v) { if (!v.isNullOrBlank()) say(v) }
     /** The party chat is open over everything else. */
     var chatOpen by mutableStateOf(false)
+    /** The map asks for the bag (a touch on «на сколько хватит» at its top). */
+    var openBag by mutableStateOf(false)
     /** A place the map is asked to show (sent in the chat, a companion picked from a list). */
     var lookAt by mutableStateOf<org.osmdroid.util.GeoPoint?>(null)
     /** The search is open over everything else. */
@@ -668,8 +670,10 @@ class AppState(context: Context) {
         if (out <= 0.0001) return false
         u += snap(listOf(i))
         val entry = when (i.cat) {
+            // Food without calories of its own is counted by a rough guess, or the satiety bar would not notice it
             ItemCat.FOOD -> Entry(type = EntryType.FOOD, title = i.name,
-                kcal = i.kcalPer?.let { (it * out).toInt() }, place = "из рюкзака", lat = lat, lon = lon)
+                kcal = Kcal.per(i)?.let { (it * out).toInt() }?.takeIf { it > 0 || i.kcalPer != null }, kcalEst = i.kcalPer == null,
+                place = "из рюкзака", lat = lat, lon = lon)
             ItemCat.WATER -> Entry(type = EntryType.WATER, title = i.name, place = "из рюкзака", lat = lat, lon = lon,
                 waterMl = mlPer(i)?.let { (it * out).toInt() },
                 kcal = i.kcalPer?.let { (it * out).toInt() })
@@ -742,6 +746,17 @@ class AppState(context: Context) {
             "кг" -> part(0.05, 0.005)
             else -> 1.0
         }
+    }
+
+    /**
+     * Water (ml) and food energy (kcal) in the open bag, for «на сколько хватит». Food without calories of its own
+     * counts by a rough guess. Null: the bag has no cell of food or drink at all, so there is nothing to tell.
+     */
+    fun carriedSupply(): Pair<Double, Double>? {
+        val list = items.filter { it.cat == ItemCat.FOOD || it.cat == ItemCat.WATER }
+        if (list.isEmpty()) return null
+        return list.filter { it.cat == ItemCat.WATER }.sumOf { (mlPer(it) ?: 0.0) * carried(listOf(it)) } to
+            list.sumOf { (Kcal.per(it) ?: 0.0) * carried(listOf(it)) }
     }
 
     /** Drinks that can be sipped: the amount in millilitres is known and there is some in the open bag. */
@@ -925,7 +940,7 @@ class AppState(context: Context) {
         tracks.filter { it.kind == TrackKind.DONE }.map { points(it.id) }
 
     suspend fun save(e: Entry) {
-        withContext(Dispatchers.IO) { db.save(e) }
+        withContext(Dispatchers.IO) { db.save(Kcal.fill(e)) }
         reload()
     }
 

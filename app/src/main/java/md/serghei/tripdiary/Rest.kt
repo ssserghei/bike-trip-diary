@@ -59,6 +59,7 @@ fun RestSheet(state: AppState, onBuy: () -> Unit, onSnack: () -> Unit, onClose: 
     val food = all.filter { it.cat == ItemCat.WATER || it.cat == ItemCat.FOOD }
     val rest = all.filter { it.cat != ItemCat.WATER && it.cat != ItemCat.FOOD }
     var more by remember { mutableStateOf(false) }
+    var sipSet by remember { mutableStateOf(false) }
     /** Item id → what will be left of it. A thing that is not here was not touched. */
     val left = remember { mutableStateMapOf<Long, Double>() }
     val changes = all.mapNotNull { i ->
@@ -66,7 +67,7 @@ fun RestSheet(state: AppState, onBuy: () -> Unit, onSnack: () -> Unit, onClose: 
         val v = left[i.id] ?: return@mapNotNull null
         (i to have - v).takeIf { it.second > 0.0001 }
     }
-    val kcal = changes.sumOf { (i, q) -> (i.kcalPer ?: 0.0) * q }.toInt()
+    val kcal = changes.sumOf { (i, q) -> (Kcal.per(i) ?: 0.0) * q }.toInt()
     val ml = changes.sumOf { (i, q) -> if (i.cat == ItemCat.WATER) (state.mlPer(i) ?: 0.0) * q else 0.0 }.toInt()
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
@@ -107,8 +108,11 @@ fun RestSheet(state: AppState, onBuy: () -> Unit, onSnack: () -> Unit, onClose: 
                     Text("🍽 Съел не из рюкзака", fontSize = 13.sp, maxLines = 1)
                 }
             }
+            // The map has no «Глоток» button any more; the size of a sip still serves the button in the recording's notification
+            TextButton(onClick = { sipSet = true }, modifier = Modifier.fillMaxWidth()) { Text("💧 Привычный глоток: ${state.sipMl} мл", fontSize = 13.sp) }
         }
     }
+    if (sipSet) SipDialog(state) { sipSet = false }
 }
 
 /** One thing at a stop: how much there was, and a slider down to what is left now. */
@@ -134,7 +138,7 @@ private fun RestRow(state: AppState, item: Item, now: Double?, onChange: (Double
     }
 }
 
-/** The usual sip for the one-touch button on the map: how much, and from what. Opened by a long press on the button. */
+/** The usual sip of the «Глоток» button in the recording's notification: how much, and from what. Opened from a stop. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SipDialog(state: AppState, onClose: () -> Unit) {
@@ -146,7 +150,7 @@ fun SipDialog(state: AppState, onClose: () -> Unit) {
         title = { Text("💧 Привычный глоток") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Одно касание кнопки 💧 на карте записывает столько:", fontSize = 14.sp)
+                Text("Кнопка «💧 Глоток» в уведомлении записи пишет за одно касание столько:", fontSize = 14.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(100, 150, 200, 250, 330, 500).forEach { n ->
                         FilterChip(selected = ml == n, onClick = { ml = n }, label = { Text("$n мл") })
