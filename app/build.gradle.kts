@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         // Where the mailbox of parties lives (see server/): links to this address open the app. Empty: no mailbox
-        val mailbox = ""
+        val mailbox = "rucksaga.ssserghei.workers.dev"
         buildConfigField("String", "MAILBOX", if (mailbox.isEmpty()) "\"\"" else "\"https://$mailbox\"")
         manifestPlaceholders["mailbox"] = mailbox.ifEmpty { "mailbox.invalid" }
         applicationId = "md.serghei.tripdiary"
