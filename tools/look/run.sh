@@ -39,7 +39,8 @@ shot() { adb exec-out screencap -p > $OUT/$1.png; dump; texts "$1"; }
 # The strip with «Отменить» stays for 10 s, and reading the screen takes a good part of that: before taking an action back
 # only a picture is taken, and «Отменить» is touched where the strip always puts it, without looking for it
 snap() { adb exec-out screencap -p > $OUT/$1.png; }
-undo() { echo "tap Отменить (where the strip puts it) at 694 350"; adb shell input tap 694 350; sleep 2; }
+# Then the strip «Отменил: всё как было» is waited out: what lies under a strip is missing from the dump of the screen
+undo() { echo "tap Отменить (where the strip puts it) at 694 350"; adb shell input tap 694 350; sleep 6; }
 dump() { # the screen as uiautomator sees it → /tmp/u.xml; a busy screen is asked again
   for k in 1 2 3 4; do
     adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
@@ -68,8 +69,9 @@ n=int(sys.argv[2])
 print(*(r[n] if -len(r)<=n<len(r) else (0,0)))
 PY
 }
-tapt() { find "$1" "${2:-0}"; echo "tap $1 at $(cat /tmp/xy)"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy); sleep 2; }
-tapx() { find "$1" "${2:-0}" x; echo "tap =$1 at $(cat /tmp/xy)"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy); sleep 2; }
+# Not found: a message strip may lie over it for a few seconds more, so it is looked for once again
+tapt() { find "$1" "${2:-0}"; [ "$(cat /tmp/xy)" = "0 0" ] && { sleep 4; find "$1" "${2:-0}"; }; echo "tap $1 at $(cat /tmp/xy)"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy); sleep 2; }
+tapx() { find "$1" "${2:-0}" x; [ "$(cat /tmp/xy)" = "0 0" ] && { sleep 4; find "$1" "${2:-0}" x; }; echo "tap =$1 at $(cat /tmp/xy)"; [ "$(cat /tmp/xy)" != "0 0" ] && adb shell input tap $(cat /tmp/xy); sleep 2; }
 field() { # the text field under the words $1 (the first field of the screen when $1 is empty) → /tmp/xy
   dump
   python3 - "$1" > /tmp/xy <<'PY'
@@ -91,8 +93,12 @@ top() { for k in 1 2 3 4 5; do adb shell input swipe 540 700 540 1900 150; done;
 show() { # scrolls until the node named $1 lies between y $2 and $3: the part of the bag that neither the notes at the top
   # nor the panel at the bottom cover. The finger moves above the panel; the scenario goes down the bag, «top» takes it back
   LO=${2:-640}; HI=${3:-1100}
-  for k in 1 2 3 4 5 6 7 8 9 10; do
+  for k in 1 2 3 4 5 6 7 8 9 10 11 12; do
     find "$1"; read X Y < /tmp/xy
+    # Not on the screen: a strip at the top may be covering it (the dump leaves out what is covered), so look once more
+    # before going down; and when the way down has not found it, start again from the top
+    if [ "$Y" = "0" ] && [ "$k" = "1" ]; then sleep 5; find "$1"; read X Y < /tmp/xy; fi
+    if [ "$Y" = "0" ] && [ "$k" = "7" ]; then echo "show: back to the top for $1"; top; find "$1"; read X Y < /tmp/xy; fi
     if [ "$Y" = "0" ]; then adb shell input swipe 540 1050 540 550 500
     elif [ "$Y" -gt "$HI" ]; then adb shell input swipe 540 1050 540 $((Y - HI > 330 ? 600 : 800)) 600
     elif [ "$Y" -lt "$LO" ]; then adb shell input swipe 540 700 540 950 600
