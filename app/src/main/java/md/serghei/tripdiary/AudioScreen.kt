@@ -77,7 +77,7 @@ private fun clock(ms: Long): String {
 
 /** «5 ч 20 мин» for a whole book. */
 private fun span(ms: Long): String {
-    val m = (ms + 30_000) / 60_000
+    val m = ((ms + 30_000) / 60_000).coerceAtLeast(1)
     return if (m >= 60) "${m / 60} ч ${m % 60} мин" else "$m мин"
 }
 
