@@ -1,0 +1,43 @@
+скрыто	hidden	ascuns
+Точки берутся из твоих меток, из файла маршрута и из поиска 🔎. Скрытые виды включаются кнопкой 👁.	Points come from your marks, from the route file and from the 🔎 search. Hidden kinds are switched on with the 👁 button.	Punctele vin din marcajele tale, din fișierul traseului și din căutarea 🔎. Felurile ascunse se pornesc cu butonul 👁.
+Сначала импортируй маршрут (GPX): «Ещё» → «Маршруты и треки»	First import a route (GPX): “More” → “Routes and tracks”	Mai întâi importă un traseu (GPX): „Mai mult” → „Trasee și track-uri”
+🔎 Найти места вдоль маршрута	🔎 Find places along the route	🔎 Găsește locuri de-a lungul traseului
+из OpenStreetMap	from OpenStreetMap	din OpenStreetMap
+убрал	removed	am scos
+Ничего такого рядом с маршрутом нет (источник: {})	Nothing like that near the route (source: {})	Nimic de acest fel lângă traseu (sursa: {})
+Новых меток: {}	New marks: {}	Marcaje noi: {}
+. Нет рядом: 	. None nearby: 	. Nu sunt aproape: 
+Без интернета нашёл не всё	Without internet not everything was found	Fără internet nu am găsit tot
+Не нашёл: нет файла поиска для этих мест и нет интернета	Not found: no search file for this area and no internet	Nu am găsit: nu există fișier de căutare pentru zona asta și nici internet
+Места вдоль маршрута	Places along the route	Locuri de-a lungul traseului
+Не дальше от маршрута	No further from the route than	Nu mai departe de traseu de
+Что искать	What to look for	Ce să caut
+Убрать {}	Remove {}	Scoate {}
+Все найденные места	All found places	Toate locurile găsite
+🗑 Убрать все найденные: {}	🗑 Remove all found: {}	🗑 Scoate toate cele găsite: {}
+Беру из файла поиска на телефоне. Для мест, которых в нём нет, нужен интернет.	Taken from the search file on the phone. Areas it does not cover need internet.	Iau din fișierul de căutare de pe telefon. Pentru zonele care lipsesc din el e nevoie de internet.
+Беру из интернета (OpenStreetMap). Чтобы работало без связи, скачай поиск: «Ещё» → «Карты без интернета».	Taken from the internet (OpenStreetMap). To have it work offline, download the search: “More” → “Offline maps”.	Iau de pe internet (OpenStreetMap). Ca să meargă fără semnal, descarcă căutarea: „Mai mult” → „Hărți fără internet”.
+🔎 Найти и поставить на карту	🔎 Find and put on the map	🔎 Găsește și pune pe hartă
+Точки из файла маршрута	Points from the route file	Puncte din fișierul traseului
+🙈 {}: скрыл. Вернуть: 🗺 на карте или 👁 во «Впереди»	🙈 {}: hidden. To bring back: 🗺 on the map or 👁 in “Ahead”	🙈 {}: ascuns. Ca să revină: 🗺 pe hartă sau 👁 în „În față”
+Скрыть все такие	Hide all like this	Ascunde toate de acest fel
+🗑 Убрал метку	🗑 Mark removed	🗑 Am scos marcajul
+Убрать эту	Remove this one	Scoate-l pe acesta
+Скрыть все	Hide all	Ascunde tot
+Показать все	Show all	Arată tot
+Мои записи	My entries	Notările mele
+Какие метки показывать	Which marks to show	Ce marcaje să arăt
+Действует на карте и во «Впереди». Скрытое не удаляется.	Works on the map and in “Ahead”. Hidden marks are not deleted.	Valabil pe hartă și în „În față”. Ce e ascuns nu se șterge.
+Веломагазины и ремонт	Bike shops and repair	Magazine și reparații de biciclete
+Инструменты и снаряжение	Tools and gear	Unelte și echipament
+Кемпинги	Campsites	Campinguri
+Приюты в горах	Mountain huts	Refugii montane
+Отели и гостевые дома	Hotels and guest houses	Hoteluri și pensiuni
+Аптеки	Pharmacies	Farmacii
+Больницы	Hospitals	Spitale
+Банкоматы	Cash machines	Bancomate
+Заправки	Petrol stations	Benzinării
+Вокзалы	Stations	Gări
+Что посмотреть	Sights	De văzut
+поиск на телефоне	search file on the phone	fișierul de căutare de pe telefon
+🔧 Веломагазины редкие, для них отдельно	🔧 Bike shops are rare, so they have their own distance	🔧 Magazinele de biciclete sunt rare, au distanța lor

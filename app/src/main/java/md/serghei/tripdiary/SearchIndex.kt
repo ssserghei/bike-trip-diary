@@ -122,6 +122,37 @@ object SearchIndex {
         return tidy(ctx, list.sortedBy { SearchText.near(lat, lon, it.lat, it.lon) })
     }
 
+    /** Places of these kinds near a route. */
+    fun along(ctx: Context, kinds: Set<FindKind>, line: Pois.Line): List<Found> {
+        val m = 0.1
+        val box = "lat BETWEEN ${line.lat.min() - m} AND ${line.lat.max() + m} AND lon BETWEEN ${line.lon.min() - m} AND ${line.lon.max() + m}"
+        val names = kinds.joinToString { "'${it.name}'" }
+        return each(ctx) { db ->
+            db.rawQuery("SELECT $FIELDS FROM p WHERE kind IN ($names) AND $box", null).use { c ->
+                buildList { while (c.moveToNext()) if (line.near(c.getDouble(4), c.getDouble(5))) add(c.found()) }
+            }
+        }
+    }
+
+    /** The search files know the whole route: something is written down in them near each of its parts. */
+    fun covers(ctx: Context, line: Pois.Line): Boolean {
+        val dbs = files(ctx).mapNotNull { runCatching { SQLiteDatabase.openDatabase(it.path, null, SQLiteDatabase.OPEN_READONLY) }.getOrNull() }
+        if (dbs.isEmpty()) return false
+        val names = FindKind.entries.joinToString { "'${it.name}'" }
+        try {
+            // Every few kilometres, and the end of the route
+            return ((line.lat.indices step maxOf(10, line.lat.size / 150)) + line.lat.lastIndex).all { i ->
+                val a = line.lat[i]; val b = line.lon[i]
+                dbs.any { db ->
+                    runCatching {
+                        db.rawQuery("SELECT 1 FROM p WHERE kind IN ($names) AND lat BETWEEN ${a - 0.06} AND ${a + 0.06} AND lon BETWEEN ${b - 0.09} AND ${b + 0.09} LIMIT 1", null)
+                            .use { it.moveToFirst() }
+                    }.getOrDefault(false)
+                }
+            }
+        } finally { dbs.forEach { it.close() } }
+    }
+
     /** Leaves out what two country files both have, and tells for each place the settlement it is in or near to. */
     private fun tidy(ctx: Context, list: List<Found>): List<Found> {
         val out = ArrayList<Found>()
@@ -195,22 +226,27 @@ object SearchOnline {
         }.distinctBy { Triple(it.name, it.sub, it.area) }.let { SearchText.sort(SearchText.key(text), it, lat, lon) }
     }
 
+    /** The main server is often too busy to answer; the second one has the same data. */
+    fun overpass(q: String): String {
+        val body = "data=" + URLEncoder.encode(q, "UTF-8")
+        return try { ask("https://overpass-api.de/api/interpreter", body) } catch (e: java.net.UnknownHostException) { throw e }
+            catch (_: IOException) { ask("https://overpass.private.coffee/api/interpreter", body) }
+    }
+
+    /** One object of an Overpass answer. */
+    fun read(e: JSONObject): Found? {
+        val at = e.optJSONObject("center") ?: e
+        val o = e.optJSONObject("tags") ?: return null
+        val tags = HashMap<String, String>(); o.keys().forEach { tags[it] = o.optString(it) }
+        val f = SearchText.read(tags, at.optDouble("lat"), at.optDouble("lon")) ?: return null
+        return Found(f.kind, f.sub, f.name, f.ru, f.lat, f.lon, tags["addr:city"].orEmpty(), 0, f.keys)
+    }
+
     /** Places of one kind within [km] kilometres. */
     fun byKind(kind: FindKind, lat: Double, lon: Double, km: Int = 30): List<Found> {
         val around = "(around:${km * 1000},%.4f,%.4f)".format(Locale.US, lat, lon)
         val q = "[out:json][timeout:40];(" + kind.osm.joinToString("") { "nwr$around$it;" } + ");out center 300;"
-        val body = "data=" + URLEncoder.encode(q, "UTF-8")
-        // The main server is often too busy to answer; the second one has the same data
-        val text = try { ask("https://overpass-api.de/api/interpreter", body) } catch (e: java.net.UnknownHostException) { throw e }
-            catch (_: IOException) { ask("https://overpass.private.coffee/api/interpreter", body) }
-        val els = JSONObject(text).getJSONArray("elements")
-        return (0 until els.length()).mapNotNull { i ->
-            val e = els.getJSONObject(i); val at = e.optJSONObject("center") ?: e
-            val o = e.optJSONObject("tags") ?: return@mapNotNull null
-            val tags = HashMap<String, String>(); o.keys().forEach { tags[it] = o.optString(it) }
-            SearchText.read(tags, at.optDouble("lat"), at.optDouble("lon"))?.takeIf { it.kind == kind }?.let { f ->
-                Found(f.kind, f.sub, f.name, f.ru, f.lat, f.lon, tags["addr:city"].orEmpty(), 0, f.keys)
-            }
-        }.sortedBy { SearchText.near(lat, lon, it.lat, it.lon) }.take(60)
+        val els = JSONObject(overpass(q)).getJSONArray("elements")
+        return (0 until els.length()).mapNotNull { i -> read(els.getJSONObject(i))?.takeIf { it.kind == kind } }.sortedBy { SearchText.near(lat, lon, it.lat, it.lon) }.take(60)
     }
 }

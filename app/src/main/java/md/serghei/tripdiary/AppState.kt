@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private class Loaded(val entries: List<Entry>, val tracks: List<Track>, val items: List<Item>, val moves: List<Move>, val limits: Map<Long, Double>,
@@ -36,6 +37,8 @@ class Undo internal constructor() {
     internal val rows = HashMap<Long, List<Db.BagRow>>()
     internal val moves = ArrayList<Long>()
     internal val entries = ArrayList<Long>()
+    /** Entries the action removed: they are written again. */
+    internal val gone = ArrayList<Entry>()
     /** Things the action itself created: they go away again. */
     internal val made = ArrayList<Long>()
 
@@ -44,7 +47,7 @@ class Undo internal constructor() {
         o ?: return
         o.items.forEach { (k, v) -> if (k !in items) items[k] = v }
         o.rows.forEach { (k, v) -> if (k !in rows) rows[k] = v }
-        moves += o.moves; entries += o.entries; made += o.made
+        moves += o.moves; entries += o.entries; made += o.made; gone += o.gone
     }
 }
 
@@ -60,6 +63,10 @@ class AppState(context: Context) {
     init { live = this }
     private val appContext = context.applicationContext
     val db: Db get() = Db.get(appContext)
+
+    /** Work that has to be finished even when the screen or the sheet that began it is closed. */
+    private val works = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main)
+    fun background(work: suspend () -> Unit) { works.launch { work() } }
 
     var entries by mutableStateOf<List<Entry>>(emptyList())
         private set
@@ -167,30 +174,59 @@ class AppState(context: Context) {
         return m / 1000
     }
 
-    /**
-     * Finds water, shops and lodging along a route (offline map first, then the network) and keeps them
-     * as imported points of that route. Returns how many new ones were added and where they came from.
-     */
-    suspend fun findPois(trackId: Long): Pair<Int, String> {
+    /** What is not shown on the map and in «Впереди»: keys of [showKey]. */
+    var hidden by mutableStateOf(prefs.getStringSet("marks_hidden", emptySet())!!.toSet())
+        private set
+    fun hide(keys: Collection<String>, on: Boolean) {
+        hidden = if (on) hidden + keys else hidden - keys.toSet()
+        prefs.edit().putStringSet("marks_hidden", hidden).apply()
+    }
+
+    /** What was looked for along a route the last time, and how far from it. */
+    var alongKinds by mutableStateOf(
+        prefs.getStringSet("along_kinds", null)?.mapNotNull { n -> PlaceKind.entries.firstOrNull { it.name == n } }?.toSet()
+            ?: setOf(PlaceKind.WATER, PlaceKind.FOOD, PlaceKind.BIKE)
+    )
+        private set
+    var alongRadius by mutableStateOf(prefs.getInt("along_radius", 1000))
+        private set
+    /** The same for bicycle shops, which are rare. */
+    var alongBikes by mutableStateOf(prefs.getInt("along_bikes", 30_000))
+        private set
+    fun pickAlong(kinds: Set<PlaceKind>, radius: Int, bikes: Int) {
+        alongKinds = kinds; alongRadius = radius; alongBikes = bikes
+        prefs.edit().putStringSet("along_kinds", kinds.map { it.name }.toSet()).putInt("along_radius", radius).putInt("along_bikes", bikes).apply()
+    }
+
+    /** Places along a route are being looked for now. */
+    var seeking by mutableStateOf(false)
+
+    /** Finds places along a route and keeps them as imported points of that route. Returns how many are new, by kind. */
+    suspend fun findPlaces(trackId: Long, kinds: Set<PlaceKind>, radius: Double, bikes: Double): Pair<Map<PlaceKind, Int>, Pois.Result> {
         val pts = points(trackId)
         val res = withContext(Dispatchers.IO) {
-            val off = runCatching { Pois.offline(appContext, pts) }.getOrNull()
-            val (list, src) = if (off != null) off to "офлайн-карта" else Pois.online(pts) to "интернет"
-            val idx = Geo.RouteIndex(pts)
-            val old = db.entries().filter { it.imported && it.hasLocation }
-            var n = 0
-            for (poi in list) {
-                val pr = idx.project(poi.lat, poi.lon) ?: continue
-                if (pr.offset > Pois.RADIUS) continue
-                if (old.any { it.type == poi.type && Geo.dist(it.lat!!, it.lon!!, poi.lat, poi.lon) < 40 }) continue
-                db.save(Entry(type = poi.type, sub = poi.sub, title = poi.name.ifBlank { poi.sub }, lat = poi.lat, lon = poi.lon,
-                    place = Pois.MARK, imported = true, trackId = trackId))
-                n++
+            val r = Pois.find(appContext, pts, kinds, radius, bikes)
+            // Points of the route file count too: a spring marked there is not added once more
+            val old = db.entries().filter { it.imported && it.hasLocation && it.trackId == trackId }
+            val new = r.list.filter { f -> old.none { Pois.same(it.sub, it.lat!!, it.lon!!, f) } }.mapNotNull { f ->
+                val k = PlaceKind.ofSub(f.sub) ?: return@mapNotNull null
+                Entry(type = k.type, sub = f.sub, title = f.name.ifBlank { f.ru }.ifBlank { f.sub }, lat = f.lat, lon = f.lon,
+                    place = Pois.MARK, imported = true, trackId = trackId)
             }
-            n to src
+            db.saveAll(new)
+            new.groupingBy { PlaceKind.of(it)!! }.eachCount() to r
         }
+        // What was just asked for has to be seen
+        hide(kinds.map { it.key }, false)
         reload()
         return res
+    }
+
+    /** Takes imported points away. They can be put back with «Отменить». */
+    suspend fun removePlaces(list: List<Entry>): Undo {
+        withContext(Dispatchers.IO) { db.deleteEntries(list.map { it.id }) }
+        reload()
+        return Undo().also { it.gone += list }
     }
 
     /** Kilometres of recorded tracks since a moment. */
@@ -566,6 +602,9 @@ class AppState(context: Context) {
         withContext(Dispatchers.IO) {
             u.moves.forEach { db.deleteMove(it) }
             u.entries.forEach { db.deleteEntry(it) }
+            // Points of a route that was deleted meanwhile have nowhere to return to
+            val routes = db.tracks().map { it.id }
+            db.saveAll(u.gone.filter { it.trackId == null || it.trackId in routes }.map { it.copy(id = 0) })
             u.items.values.forEach { db.saveItem(it); db.restoreItem(it.id) }
             u.rows.forEach { (id, rows) -> db.putBagRows(listOf(id), rows) }
             u.made.forEach { db.putBagRows(listOf(it), emptyList()); db.archiveItem(it) }

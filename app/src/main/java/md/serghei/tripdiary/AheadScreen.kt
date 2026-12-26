@@ -46,6 +46,8 @@ private class AheadResult(
     val routeTotal: Double,
     val myAlong: Double?,
     val myOffset: Double?,
+    /** Types with places ahead that the owner has hidden. */
+    val hidden: Set<EntryType>,
 )
 
 /** A square button with one sign. */
@@ -66,7 +68,8 @@ fun AheadScreen(state: AppState) {
     var radius by remember { mutableDoubleStateOf(1000.0) }
     var me by remember { mutableStateOf<Location?>(null) }
     var locating by remember { mutableStateOf(false) }
-    var finding by remember { mutableStateOf(false) }
+    var along by remember { mutableStateOf(false) }
+    var marks by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<AheadResult?>(null) }
     var selected by remember { mutableStateOf<Entry?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
@@ -77,27 +80,29 @@ fun AheadScreen(state: AppState) {
     }
     LaunchedEffect(Unit) { me = Recorder.lastLocation ?: Locator.lastKnown(ctx); locate() }
 
-    LaunchedEffect(routeId, me, radius, state.version) {
+    LaunchedEffect(routeId, me, radius, state.version, state.hidden) {
         val id = routeId ?: return@LaunchedEffect
         if (state.tracks.none { it.id == id }) { routeId = routes.firstOrNull()?.id; return@LaunchedEffect }
         val pts = state.points(id)
         val entries = state.entries
         val pos = me
+        val hidden = state.hidden
         result = withContext(Dispatchers.Default) {
             val idx = Geo.RouteIndex(pts)
             val my = pos?.let { idx.project(it.latitude, it.longitude) }
             val from = my?.along ?: 0.0
-            val items = entries.asSequence()
+            val all = entries.placesOnce().asSequence()
                 .filter { it.hasLocation && it.type in EntryType.routeTypes && it.type != EntryType.WATER }
-
                 .mapNotNull { e ->
                     val pr = idx.project(e.lat!!, e.lon!!) ?: return@mapNotNull null
-                    if (pr.offset > radius || pr.along < from - 200) null
+                    // A bicycle shop is worth a detour: it is listed however far it was looked for
+                    if ((pr.offset > radius && PlaceKind.of(e) != PlaceKind.BIKE) || pr.along < from - 200) null
                     else AheadItem(e, pr.along - from, pr.offset, pr.left)
                 }
                 .sortedBy { it.ahead }
                 .toList()
-            AheadResult(items, idx.total, my?.along, my?.offset)
+            val (off, items) = all.partition { it.entry.showKey() in hidden }
+            AheadResult(items, idx.total, my?.along, my?.offset, off.filter { it.ahead >= 0 }.map { it.entry.type }.toSet())
         }
     }
 
@@ -129,20 +134,9 @@ fun AheadScreen(state: AppState) {
                         }
                     }
                 }
-                // Springs, shops and lodging from OpenStreetMap, up to 2 km from the route
-                Small(if (finding) "⏳" else "🔎") {
-                    val id = routeId
-                    if (!finding && id != null) {
-                        finding = true
-                        state.message = "🔎 Ищу воду, магазины и ночлег вдоль маршрута…"
-                        scope.launch {
-                            runCatching { state.findPois(id) }
-                                .onSuccess { (n, src) -> state.message = "💧🛒 Добавил точек: $n (источник: $src)" }
-                                .onFailure { state.message = "Не нашёл: нет офлайн-карты этого места и нет интернета" }
-                            finding = false
-                        }
-                    }
-                }
+                // Places from OpenStreetMap along the route: which kinds and how far
+                Small("🔎") { along = true }
+                Small("👁") { marks = true }
                 Box {
                     var menu by remember { mutableStateOf(false) }
                     Small("⚙️") { menu = true }
@@ -151,7 +145,7 @@ fun AheadScreen(state: AppState) {
                             onClick = { menu = false; locate() })
                         HorizontalDivider()
                         Text("Показывать места в стороне до:", fontSize = 12.sp, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                        listOf(300.0, 1000.0, 3000.0, 10000.0).forEach { r ->
+                        listOf(300.0, 1000.0, 2000.0, 5000.0, 10000.0).forEach { r ->
                             DropdownMenuItem(text = { Text((if (radius == r) "✓ " else "") + Fmt.km(r)) }, onClick = { menu = false; radius = r })
                         }
                     }
@@ -192,7 +186,7 @@ fun AheadScreen(state: AppState) {
                             Text(name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             val parts = dist?.let { Fmt.km(it).split(' ') }
                             androidx.compose.material3.Text(parts?.get(0) ?: "–", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(parts?.getOrNull(1) ?: "не отмечено", color = Color.White, fontSize = 13.sp, maxLines = 1)
+                            Text(parts?.getOrNull(1) ?: if (type in res.hidden) "скрыто" else "не отмечено", color = Color.White, fontSize = 13.sp, maxLines = 1)
                         }
                     }
                 }
@@ -202,7 +196,7 @@ fun AheadScreen(state: AppState) {
         if (res != null && res.items.isEmpty()) {
             Text(
                 "Впереди в пределах ${Fmt.km(radius)} от маршрута ничего не отмечено. " +
-                    "Точки берутся из твоих меток и из точек (wpt) в импортированных GPX.",
+                    "Точки берутся из твоих меток, из файла маршрута и из поиска 🔎. Скрытые виды включаются кнопкой 👁.",
                 Modifier.padding(16.dp),
             )
         }
@@ -211,7 +205,7 @@ fun AheadScreen(state: AppState) {
                 val e = item.entry
                 Column(Modifier.fillMaxWidth().clickable { selected = if (selected?.id == e.id) null else e }.padding(horizontal = 12.dp, vertical = 9.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        RoundIcon(e.type.emoji, Color(e.type.color))
+                        RoundIcon(e.markEmoji, Color(e.markColor))
                         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                             Text(e.displayTitle(), fontWeight = FontWeight.Medium)
                             val side = when {
@@ -225,11 +219,15 @@ fun AheadScreen(state: AppState) {
                             fontWeight = FontWeight.Bold, fontSize = 20.sp,
                         )
                     }
-                    if (selected?.id == e.id) EntryDetails(e, onPhoto = { p -> viewPhoto = p })
+                    if (selected?.id == e.id) EntryDetails(e, onPhoto = { p -> viewPhoto = p }) { if (e.imported) PlaceActions(state, e) { selected = null } }
                 }
                 HorizontalDivider()
             }
         }
     }
     viewPhoto?.let { PhotoViewer(it) { viewPhoto = null } }
+    val route = routeId
+    // What was found further than the list looks would seem to be missing
+    if (along && route != null) AlongSheet(state, route, onFound = { r -> if (r > radius) radius = r.toDouble() }) { along = false }
+    if (marks) MarksSheet(state) { marks = false }
 }

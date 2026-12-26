@@ -466,6 +466,20 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         else { db.update("entries", v, "id=?", arrayOf(e.id.toString())); e.id }
     }
 
+    /** Many entries at once: all of them or none. */
+    fun saveAll(list: List<Entry>) {
+        if (list.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try { list.forEach { save(it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
+    }
+
+    fun deleteEntries(ids: List<Long>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try { ids.forEach { deleteEntry(it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
+    }
+
     fun deleteEntry(id: Long) {
         writableDatabase.delete("entries", "id=?", arrayOf(id.toString()))
     }
