@@ -4,7 +4,8 @@ export const links = [{
   target: { namespace: 'android_app', package_name: 'md.serghei.tripdiary', sha256_cert_fingerprints: ['D8:B1:A1:63:1E:22:A3:F9:7F:66:39:18:87:74:F3:43:CB:A2:F6:00:D2:58:E0:42:F8:69:23:8A:8F:4D:92:22'] },
 }];
 
-const APK = 'https://github.com/ssserghei/bike-trip-diary/releases/latest';
+/** The public download page: the app's own repository is closed. A new build has to be put there too. */
+const APK = 'https://ssserghei.github.io/velo-live/app/';
 
 /** The page of a link for a phone without Rucksaga. The party's name is opened here, in the browser, with the key after «#». */
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
