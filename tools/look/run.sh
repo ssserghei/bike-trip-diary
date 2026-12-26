@@ -111,19 +111,11 @@ FD=$D/files/maps/hiking
 adb shell "mkdir -p $FD"; adb push tools/look/region.find $FD/Romania.find; adb shell "chown -R $U:$U $D/files; restorecon -R $D/files"
 run; gps; sleep 6; buttons; sleep 2
 adb shell am force-stop $P; run; gps; sleep 8; shot 01-map
-tapt "🔍"; sleep 2; shot 02-panel
-tapt "Ночлег"; sleep 4; shot 03-sleep
-for k in "Кемпинги" "Приюты" "Гостевые"; do tapt "$k"; done; sleep 2; shot 04-hotels-hostels
-adb shell input swipe 400 900 400 500 500; sleep 3; shot 05-map-moved
-for k in "Кемпинги" "Приюты" "Гостевые"; do tapt "$k"; done
-mark 3949AB 0 3; shot 06-hotel-card; tapt "Закрепить"; sleep 2; shot 07-hotel-pinned
-tapt "Еда"; sleep 4; shot 08-food
+tapt "🔍"; sleep 2; tapt "Ночлег"; sleep 4; shot 03-sleep
 tapt "Найти посёлок"; sleep 3; adb shell input text "hotel"; sleep 6; shot 12-typed
-adb shell input keyevent 66; sleep 2; shot 13-typed-no-keyboard
-tapt "✕"; adb shell input text "putna"; sleep 6; shot 15-putna
-tapt "Село"; sleep 4; shot 16-putna-card; tapt "✕"; sleep 2; shot 17-panel-again
-tapt "Ремонт"; sleep 4; shot 18-fix
-tapt "Все"; sleep 2; shot 19-all; back; sleep 1; shot 20-closed
+tapt "Все на карте"; sleep 5; shot 14-only-hotels
+tapt "Найти посёлок"; sleep 3; tapt "✕"; adb shell input text "hostel"; sleep 6; shot 21-hostel
+tapt "Все на карте"; sleep 5; shot 22-only-hostels
 adb logcat -d | grep -E "ANR in|Skipped [0-9]{3,} frames" | tail -8
 adb logcat -d -s Overpass | tail -20
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
