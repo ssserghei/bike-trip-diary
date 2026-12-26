@@ -157,7 +157,7 @@ fun ExcelScreen(state: AppState, onClose: () -> Unit) {
 
 @Composable
 private fun Toggle(title: String, hint: String, on: Boolean, set: (Boolean) -> Unit) =
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable { set(!on) }, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) { Text(title, fontWeight = FontWeight.Medium); Small(hint) }
         Switch(checked = on, onCheckedChange = set)
     }
@@ -250,7 +250,7 @@ fun ExcelAsk(state: AppState, a: ExcelSync.Ask) {
             news.forEach { n ->
                 val where = n.carry.entries.joinToString { (k, q) -> fieldName("@$k", a.app) + " " + Money.fmt(q) }.ifEmpty { Lang.tr("дома, ни в одной раскладке") }
                 Row { androidx.compose.material3.Text("＋ ", color = scheme.primary, fontWeight = FontWeight.Bold)
-                    Column { androidx.compose.material3.Text(n.name); Small(where) } }
+                    Column { androidx.compose.material3.Text(n.name); Small(Lang.tr((n.cat?.let { ItemCat.of(it) } ?: state.draftOf(n).cat).label) + " · " + where) } }
             }
         }
         val plain = edits.filter { !it.clash }.groupBy { it.id }

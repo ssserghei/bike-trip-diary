@@ -743,10 +743,7 @@ class AppState(context: Context) {
                     }
                 }
                 news.forEach { n ->
-                    val name = n.name.replaceFirstChar { it.titlecase() }
-                    val known = Catalog.learned[name.lowercase()] ?: Catalog.like(name)?.let { p -> Catalog.item(p).copy(name = if (p.name.equals(name, true)) p.name else name) }
-                    // An unknown thing with calories is food, without them it finds its section by its name
-                    val base = known ?: (if (n.kcal != null) ItemCat.FOOD else Sections.of(name, ItemCat.GEAR)).let { Item(name = name, cat = it) }
+                    val base = draftOf(n); val name = base.name
                     val cat = n.cat?.let { ItemCat.of(it) } ?: base.cat
                     val unit = n.unit ?: if (cat == base.cat) base.unit else cat.defaultUnit
                     val same = unit == base.unit
@@ -775,6 +772,13 @@ class AppState(context: Context) {
         }
         reload()
         return u
+    }
+
+    /** What the app knows about a new thing of the table by its name; an unknown one with calories is food, else it finds its section by its name. */
+    fun draftOf(n: TableChange.New): Item {
+        val name = n.name.replaceFirstChar { it.titlecase() }
+        return Catalog.learned[name.lowercase()] ?: Catalog.like(name)?.let { p -> Catalog.item(p).copy(name = if (p.name.equals(name, true)) p.name else name) }
+            ?: (if (n.kcal != null) ItemCat.FOOD else Sections.of(name, ItemCat.GEAR)).let { Item(name = name, cat = it) }
     }
 
     /** The stock of a thing becomes [total]: pieces that lie in the bag go before the worn ones. */
