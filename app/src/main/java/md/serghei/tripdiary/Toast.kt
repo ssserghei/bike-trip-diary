@@ -101,7 +101,7 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             last.photo?.photos?.firstOrNull()?.let { p -> Box(Modifier.padding(end = 8.dp).clip(RoundedCornerShape(9.dp))) { Thumb(p, 40) } }
-            androidx.compose.material3.Text(Lang.tr(last.text), color = ink, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (unfolded) 5 else 2,
+            androidx.compose.material3.Text(Lang.tr(last.text), color = ink, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (unfolded) 5 else 3,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (notes.size > 1 && !unfolded) androidx.compose.material3.Text(Lang.tr("ещё ${notes.size - 1}"), color = ink.copy(alpha = 0.7f), fontSize = 12.sp,
                 maxLines = 1, modifier = Modifier.padding(start = 6.dp))

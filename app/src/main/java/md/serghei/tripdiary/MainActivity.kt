@@ -230,6 +230,8 @@ fun App(state: AppState) {
             // The party chat takes the whole screen, over any tab
             if (state.chatOpen && Hero.isSet && !Hero.editing && state.editing == null) ChatScreen(state) { state.chatOpen = false }
             if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
+            // «Купил в дороге»: from the bag, from «Событие» on the map, from the card of a thing
+            state.buy?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ask -> BuyScreen(state, ask) { state.buy = null } }
             // «Кто это?» and the card of a new animal lie over any screen
             BeastSheet(state)
             BeastWon(state)

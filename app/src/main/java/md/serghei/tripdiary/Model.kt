@@ -76,6 +76,8 @@ data class Entry(
     fun kcalText(): String? = kcal?.let { (if (kcalEst) "≈" else "") + it }
 
     fun displayTitle(): String = when {
+        // «Яблоко» eaten rotten is «Гнилое яблоко» in the diary, in the language of the screen
+        title.isNotBlank() && sub == Forage.ROTTEN && (type == EntryType.FOOD || type == EntryType.WATER) -> Shabby.eaten(title, type == EntryType.WATER)
         title.isNotBlank() -> title
         sub.isNotBlank() -> sub
         else -> type.label
@@ -143,17 +145,36 @@ object Money {
 }
 
 /** Inventory: what is in the bags. Consumables are used up, gear wears out. */
-enum class ItemCat(val label: String, val emoji: String, val consumable: Boolean, val defaultUnit: String) {
+/**
+ * Sections of the bag, in the order the bag shows them. [consumable] is what a new thing of the section is by default:
+ * used up (food, a roll of paper) or kept (a mug). In a [mixed] section each thing says it for itself, see [Item.consumable].
+ */
+enum class ItemCat(val label: String, val emoji: String, val consumable: Boolean, val defaultUnit: String, val mixed: Boolean = false) {
     FOOD("Еда", "🍞", true, "шт"),
     WATER("Вода и напитки", "💧", true, "мл"),
     MEDS("Аптечка", "💊", true, "шт"),
+    HYGIENE("Гигиена", "🧼", false, "шт", mixed = true),
     SUPPLY("Расходники", "🧴", true, "шт"),
     CLOTHES("Одежда", "👕", false, "шт"),
-    GEAR("Снаряжение", "⛺", false, "шт"),
+    KITCHEN("Кухня", "🍳", false, "шт", mixed = true),
+    SLEEP("Ночёвка", "⛺", false, "шт"),
+    GEAR("Снаряжение", "🔦", false, "шт"),
     BIKE("Велосипед и запчасти", "🚲", false, "шт"),
-    ELECTRONICS("Электроника", "🔋", false, "шт");
+    ELECTRONICS("Электроника", "🔋", false, "шт"),
+    DOCS("Документы", "💼", false, "шт");
 
-    companion object { fun of(n: String?) = entries.firstOrNull { it.name == n } ?: GEAR }
+    /**
+     * The section a build that does not know kitchen, sleeping, hygiene and papers files such a thing under. Sent to
+     * companions next to the real section, so that an older phone still shows the thing and knows whether it is used up.
+     */
+    fun legacy(consumable: Boolean): ItemCat = if (this == KITCHEN || this == SLEEP || this == HYGIENE || this == DOCS) (if (consumable) SUPPLY else GEAR) else this
+
+    companion object {
+        fun of(n: String?) = entries.firstOrNull { it.name == n } ?: GEAR
+
+        /** A thing that came from another phone: [sec] is its section as a newer build names it, [cat] is what any build understands. */
+        fun received(sec: String?, cat: String?, name: String): ItemCat = entries.firstOrNull { it.name == sec } ?: Sections.of(name, of(cat))
+    }
 }
 
 data class Item(
@@ -190,6 +211,11 @@ data class Item(
     val freshMark: Double = 0.0,
     /** Food: when [freshMark] was last brought up to date. */
     val freshAt: Long? = null,
+    /**
+     * Used up (an amount that goes down: food, gas, a roll of paper) or kept (a thing with a state: a mug, a tent).
+     * The section tells it, except in the mixed ones (kitchen, hygiene), where each thing keeps its own answer.
+     */
+    val consumable: Boolean = cat.consumable,
 ) {
     val equipped: Boolean get() = equippedSince != null
 }
@@ -313,6 +339,8 @@ object Forage {
     /** Every mark food got for nothing was ever written with, and the same for bought food. */
     val free = setOf(FREE, MARK, "Угостили")
     val bought = setOf(BOUGHT, "Кафе")
+    /** Food and drink taken when it had already gone bad. */
+    const val ROTTEN = "Испорченное"
     /** Words of a source that once got into the name of the food itself (lower case). */
     val notFood = """угостили нашёл нашел находка бесплатно купил""".split(' ').toSet()
 }

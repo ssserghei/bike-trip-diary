@@ -255,7 +255,8 @@ object Squad {
     /** The app tells what the open layout holds now: one line per thing. */
     @Synchronized fun setBag(ctx: Context, name: String, kind: Catalog.Kind, rows: List<Pair<Item, Double>>) {
         val a = JSONArray()
-        rows.forEach { (i, q) -> a.put(JSONArray().put(i.emoji).put(i.name).put(q).put(i.unit).put(i.cat.name)) }
+        // The fifth place is a section any build knows, the sixth the real one: an older phone still lists the thing
+        rows.forEach { (i, q) -> a.put(JSONArray().put(i.emoji).put(i.name).put(q).put(i.unit).put(i.cat.legacy(i.consumable).name).put(i.cat.name)) }
         val o = JSONObject().put("n", name).put("k", kind.name).put("t", System.currentTimeMillis()).put("i", a)
         myBag = o
         prefs(ctx).edit().putString("my_bag", o.toString()).apply()
@@ -434,13 +435,14 @@ fun MateBagDialog(mate: Mate, bag: JSONObject, onClose: () -> Unit) {
                     fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (rows.isEmpty()) Text("Раскладка пустая.", fontSize = 13.sp)
                 ItemCat.entries.forEach { c ->
-                    val list = rows.filter { it.optString(4) == c.name }
+                    // A bag sent by an older build has no kitchen or hygiene: its things find their section by the name
+                    val list = rows.filter { ItemCat.received(it.optString(5), it.optString(4), it.optString(1)) == c }
                     if (list.isEmpty()) return@forEach
                     Text("${c.emoji} ${c.label}", fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
                     list.forEach { r ->
                         val q = r.optDouble(2, 1.0)
                         androidx.compose.material3.Text(r.optString(0) + " " + Lang.tr(r.optString(1)) +
-                            (if (q > 1.0001 || c.consumable) "  ×" + Money.fmt(Math.round(q * 10) / 10.0) + " " + Lang.tr(r.optString(3)) else ""), fontSize = 13.sp)
+                            (if (q > 1.0001 || ItemCat.of(r.optString(4)).consumable) "  ×" + Money.fmt(Math.round(q * 10) / 10.0) + " " + Lang.tr(r.optString(3)) else ""), fontSize = 13.sp)
                     }
                 }
             }
