@@ -348,6 +348,7 @@ object Party {
                     }
                 }
                 Squad.unseal(ctx, m, json.optJSONObject("sealed"))
+                Media.fetch(ctx, m)
                 val seen = last?.optLong("time")?.let { it * 1000 } ?: recent.lastOrNull()?.let { (it[2] * 1000).toLong() } ?: 0L
                 val newer = seen > m.seen // a direct offline contact may be fresher than the page
                 m.copy(

@@ -74,8 +74,11 @@ object Publisher {
         }
     }
 
-    /** Builds data.json and uploads it with new photos. Runs on a background thread. */
-    fun publish(ctx: Context): String {
+    /**
+     * Builds data.json and uploads it with new photos. Runs on a background thread. One at a time: two
+     * uploads of the same file at once are refused by GitHub.
+     */
+    @Synchronized fun publish(ctx: Context): String {
         val s = settings(ctx)
         if (s.token.isBlank() || !s.repo.contains('/')) return "Не заданы репозиторий и токен"
         return try {
@@ -127,6 +130,8 @@ object Publisher {
             val gifts = Party.outbox(ctx)
             if (gifts.isNotEmpty()) json.put("gifts", JSONArray(gifts.map { it.toJson() }))
             // Things on the ground: readable by companions only, the public page must not show where they lie
+            // Photos and voice of the chat go first: the packet below tells companions that they are there
+            Media.upload(ctx) { path, bytes -> put(s, path, bytes, "chat") }
             Squad.sealed(ctx)?.let { json.put("sealed", it) }
             var lastPos: JSONObject? = null
             val tj = JSONArray()

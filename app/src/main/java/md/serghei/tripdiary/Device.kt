@@ -102,7 +102,7 @@ object Photos {
      * Copies a picture into the app as a reduced JPEG (max 1600 px) and reads
      * when and where it was taken from its EXIF data.
      */
-    suspend fun import(ctx: Context, uri: Uri): Imported? = withContext(Dispatchers.IO) {
+    suspend fun import(ctx: Context, uri: Uri, maxSide: Int = MAX_SIDE, quality: Int = 85, into: File = dir(ctx)): Imported? = withContext(Dispatchers.IO) {
         runCatching {
             val cr = ctx.contentResolver
             var timeMs: Long? = null
@@ -119,17 +119,17 @@ object Photos {
             cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
             if (bounds.outWidth <= 0) return@runCatching null
             var sample = 1
-            while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
+            while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
             var bmp = cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
                 ?: return@runCatching null
-            val scale = MAX_SIDE.toFloat() / max(bmp.width, bmp.height)
+            val scale = maxSide.toFloat() / max(bmp.width, bmp.height)
             val m = Matrix()
             if (scale < 1f) m.postScale(scale, scale)
             if (rotation != 0) m.postRotate(rotation.toFloat())
             if (!m.isIdentity) bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
-            val file = File(dir(ctx), "p_" + UUID.randomUUID().toString().take(12) + ".jpg")
-            FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            val file = File(into, "p_" + UUID.randomUUID().toString().take(12) + ".jpg")
+            FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, quality, it) }
             Imported(file.absolutePath, timeMs, lat, lon)
         }.getOrNull()
     }
