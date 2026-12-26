@@ -192,16 +192,14 @@ private fun shown(field: String, v: Any?, unit: String): String = when {
 @Composable
 fun ExcelAsk(state: AppState, a: ExcelSync.Ask) {
     val ctx = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
     val scheme = MaterialTheme.colorScheme
     // Where both sides changed one number: the file is taken unless the owner touches the other one
     var app by remember(a) { mutableStateOf(emptySet<String>()) }
     var stay by remember(a) { mutableStateOf(emptySet<String>()) }
-    var busy by remember(a) { mutableStateOf(false) }
     val plan = a.plan
     if (plan == null) {
         Page("Файл Excel не читается", { ExcelSync.postpone() }, bottom = {
-            Button(onClick = { busy = true; scope.launch { ExcelSync.refuse(ctx, state, a) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Записать файл заново") }
+            Button(onClick = { ExcelSync.refuse(ctx, state, a) }, modifier = Modifier.fillMaxWidth()) { Text("Записать файл заново") }
             TextButton(onClick = { ExcelSync.postpone() }, modifier = Modifier.fillMaxWidth()) { Text("Потом") }
         }) {
             Block(scheme.errorContainer) {
@@ -216,11 +214,11 @@ fun ExcelAsk(state: AppState, a: ExcelSync.Ask) {
     val news = plan.changes.filterIsInstance<TableChange.New>()
     val gone = plan.changes.filterIsInstance<TableChange.Gone>()
     Page("Импортировать из Excel?", { ExcelSync.postpone() }, bottom = {
-        if (plan.changes.isNotEmpty()) Button(onClick = { busy = true; scope.launch { ExcelSync.accept(ctx, state, a, app, stay) } }, enabled = !busy,
+        if (plan.changes.isNotEmpty()) Button(onClick = { ExcelSync.accept(ctx, state, a, app, stay) },
             modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Импортировать в рюкзак", fontSize = 16.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { busy = true; scope.launch { ExcelSync.refuse(ctx, state, a) } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Не импортировать", maxLines = 1) }
-            TextButton(onClick = { ExcelSync.postpone() }, enabled = !busy) { Text("Потом") }
+            OutlinedButton(onClick = { ExcelSync.refuse(ctx, state, a) }, modifier = Modifier.weight(1f)) { Text("Не импортировать", maxLines = 1) }
+            TextButton(onClick = { ExcelSync.postpone() }) { Text("Потом") }
         }
         if (a.own) Small("«Не импортировать»: в файл запишется то, что в рюкзаке, а твой вариант останется рядом копией.")
     }) {

@@ -330,9 +330,14 @@ object ExcelSync {
     }
 
     /** «Импортировать»: [app] holds the cells (thing + field) where the owner keeps the number of the bag, [stay] the erased things that stay. */
-    suspend fun accept(ctx: Context, state: AppState, a: Ask, app: Set<String>, stay: Set<String>) {
+    fun accept(ctx: Context, state: AppState, a: Ask, app: Set<String>, stay: Set<String>) {
         val plan = a.plan ?: return
+        // The question closes at once, so the work goes on in the scope of the app, not of its screen
         ask = null
+        scope.launch { take(ctx, state, a, plan, app, stay) }
+    }
+
+    private suspend fun take(ctx: Context, state: AppState, a: Ask, plan: TablePlan, app: Set<String>, stay: Set<String>) {
         val undo = lock.withLock {
             val s = withContext(Dispatchers.IO) { snap(ctx, state) }
             val u = state.importTable(s, plan.changes.filterIsInstance<TableChange.Edit>().filter { "${it.id}|${it.field}" !in app },
@@ -346,9 +351,12 @@ object ExcelSync {
     }
 
     /** «Не импортировать»: the file becomes as the bag is; what was in it is kept next to it under another name. */
-    suspend fun refuse(ctx: Context, state: AppState, a: Ask) {
+    fun refuse(ctx: Context, state: AppState, a: Ask) {
         ask = null
-        if (!a.own) return
+        if (a.own) scope.launch { restore(ctx, state) }
+    }
+
+    private suspend fun restore(ctx: Context, state: AppState) {
         val name = "Rucksaga " + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss")) + ".xlsx"
         val ok = lock.withLock {
             withContext(Dispatchers.IO) {
