@@ -207,10 +207,11 @@ fun MapScreen(state: AppState) {
     }
     val icons = remember { HashMap<String, Drawable>() }
     // The panel of marks, and what a touch on a mark does while it asks for touches
-    var marksOpen by remember { mutableStateOf(false) }
     var touch by remember { mutableStateOf(TouchMode.OPEN) }
     val touched by androidx.compose.runtime.rememberUpdatedState<(Entry) -> Unit> { e ->
+        val f = if (state.searchOpen) state.typed.getOrNull((-e.id - 1).toInt()) else null
         when {
+            f != null -> { state.show(f); state.searchOpen = false }
             segMode || touch == TouchMode.OPEN -> selected = e
             touch == TouchMode.PIN -> state.pin(listOf(e), !e.pinned)
             e.imported -> state.erase(listOf(e), one = true)
@@ -223,11 +224,40 @@ fun MapScreen(state: AppState) {
             else icons.getOrPut(e.markEmoji + e.markColor + e.pinned) { markerIcon(ctx, e.markEmoji, e.markColor, e.pinned) }
         }) { touched(it) }
     }
-    androidx.activity.compose.BackHandler(enabled = (marksOpen || selected != null) && !mapClean) {
+    androidx.activity.compose.BackHandler(enabled = (state.marksOpen || selected != null) && !mapClean) {
         // One step at a time: the card, then the touches, then the panel
-        if (selected != null) selected = null else if (touch != TouchMode.OPEN) touch = TouchMode.OPEN else marksOpen = false
+        if (selected != null) selected = null else if (touch != TouchMode.OPEN) touch = TouchMode.OPEN else state.marksOpen = false
     }
     fun area() = mapView.boundingBox.let { Area(it.latSouth, it.lonWest, it.latNorth, it.lonEast) }
+    // The places of the chosen kind follow the map: a moment after it stops, the new piece is filled
+    DisposableEffect(mapView) {
+        val l = org.osmdroid.events.DelayedMapListener(object : org.osmdroid.events.MapListener {
+            override fun onScroll(e: org.osmdroid.events.ScrollEvent?): Boolean { state.lookHere(area(), ask = false); return false }
+            override fun onZoom(e: org.osmdroid.events.ZoomEvent?): Boolean { state.lookHere(area(), ask = false); return false }
+        }, 350)
+        mapView.addMapListener(l)
+        onDispose { mapView.removeMapListener(l) }
+    }
+    LaunchedEffect(OfflineMaps.version) { kotlinx.coroutines.delay(600); state.lookHere(area(), ask = false) }
+    LaunchedEffect(state.liveWanted) { if (state.liveWanted) { state.liveWanted = false; state.lookHere(area(), ask = true) } }
+    // The map goes to what was typed: the nearest of the found places, all that lie together with it, between the list and the keyboard
+    LaunchedEffect(state.typed) {
+        val first = state.typed.firstOrNull() ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
+        followMe = false
+        val l = state.typed.take(8).filter { Geo.dist(first.lat, first.lon, it.lat, it.lon) < 20_000 }
+        if (l.size == 1) { mapView.controller.animateTo(GeoPoint(first.lat, first.lon), if (first.rank > 0) 12.5 else 16.0, 500L); return@LaunchedEffect }
+        val n = l.maxOf { it.lat }; val s = l.minOf { it.lat }; val more = maxOf(n - s, 0.002) * 2
+        mapView.zoomToBoundingBox(BoundingBox(n + more, l.maxOf { it.lon }, s - more, l.minOf { it.lon }), true, (50 * ctx.resources.displayMetrics.density).toInt(), 16.5, 500L)
+    }
+    // Only the marks: a touch on a kind must not draw all the routes anew
+    LaunchedEffect(state.version, state.hidden, state.focus, state.nearby, state.searchOpen, state.typed) {
+        val typed = if (state.searchOpen) state.typed.mapIndexed { i, f ->
+            Entry(id = -1L - i, type = PlaceKind.ofSub(f.sub)?.type ?: EntryType.POI, sub = f.sub, title = f.title(), lat = f.lat, lon = f.lon, place = Pois.MARK, imported = true)
+        } else emptyList()
+        marksOverlay.show(typed.ifEmpty { marksShown(state.entries, state.tracks.filter { it.visible }.map { it.id }.toSet(), state.focus, state.hidden, state.nearby) })
+        mapView.invalidate()
+    }
 
     fun pickSegment(p: GeoPoint) {
         scope.launch {
@@ -325,7 +355,7 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.hidden, state.focus, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets) {
+    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
@@ -338,7 +368,8 @@ fun MapScreen(state: AppState) {
                     spot != null -> spot = null
                     state.found != null -> state.found = null
                     // While the panel is open, a miss must not put it away
-                    marksOpen -> {}
+                    state.searchOpen -> state.searchOpen = false
+                    state.marksOpen -> {}
                     else -> toggleClean()
                 }
                 return false
@@ -416,12 +447,8 @@ fun MapScreen(state: AppState) {
             val step = maxOf(1, p.size / 200)
             for (i in 0 until p.size step step) allPoints += GeoPoint(p.lat[i], p.lon[i])
         }
-        val visibleIds = visibleTracks.map { it.id }.toSet()
-        val hidden = state.hidden
-        val shownMarks = marksShown(state.entries, visibleIds, state.focus, hidden)
-        marksOverlay.show(shownMarks)
         overlays += marksOverlay
-        shownMarks.forEach { if (!it.imported) allPoints += GeoPoint(it.lat!!, it.lon!!) }
+        state.entries.forEach { if (!it.imported && it.hasLocation) allPoints += GeoPoint(it.lat!!, it.lon!!) }
         state.found?.let { f ->
             val m = Marker(mapView)
             m.position = GeoPoint(f.lat, f.lon)
@@ -610,12 +637,11 @@ fun MapScreen(state: AppState) {
                 state.pickHeadingUp(!state.headingUp)
                 state.message = if (state.headingUp) "🧭 Карта поворачивается по ходу движения" else "⬆️ Север всегда сверху"
             }
-            MapButton("🔍") {
-                SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); SearchMemory.move()
-                state.searchOpen = true
+            // The search and the marks. Yellow while the map shows only a part of the marks, with the sign of what it shows
+            MapButton(if (state.focus == Focus.ALL) "🔍" else state.focus.emoji, on = state.focus != Focus.ALL || state.marksOpen) {
+                state.marksOpen = !state.marksOpen; touch = TouchMode.OPEN
+                if (state.marksOpen) { selected = null; state.found = null }
             }
-            // Yellow while the map shows only a part of the marks, with the sign of what it shows
-            MapButton(if (state.focus == Focus.ALL) "📍" else state.focus.emoji, on = state.focus != Focus.ALL || marksOpen) { marksOpen = !marksOpen; touch = TouchMode.OPEN }
             MapButton("🗺") { viewSheet = true }
             if (Party.mates.isNotEmpty()) Box {
                 MapButton("💬") { state.chatOpen = true }
@@ -654,7 +680,7 @@ fun MapScreen(state: AppState) {
                 segLine.setPoints(emptyList()); mapView.invalidate()
                 state.message = "📏 Тапни на треке начало отрезка, потом конец"
             },
-            onMarks = { marksOpen = true },
+            onMarks = { state.marksOpen = true },
         ) { viewSheet = false }
         along?.let { AlongSheet(state, it) { along = null } }
 
@@ -731,7 +757,8 @@ fun MapScreen(state: AppState) {
                 EntryDetails(sel, onPhoto = { viewPhoto = it }) {
                     if (sel.type == EntryType.NOTE && sel.photos.isNotEmpty() && !sel.imported)
                         TextButton(onClick = { selected = null; Beasts.ask(sel) }) { Text("🐾 Это зверь") }
-                    TextButton(onClick = { state.editing = sel; selected = null }) { Text("Изменить") }
+                    // What the search shows is not written down yet, there is nothing to change
+                    if (sel.id >= 0) TextButton(onClick = { state.editing = sel; selected = null }) { Text("Изменить") }
                     PlaceActions(state, sel) { selected = null }
                     TextButton(onClick = { selected = null }) { Text("Закрыть") }
                 }
@@ -743,7 +770,9 @@ fun MapScreen(state: AppState) {
                 onMore = { pin = GeoPoint(f.lat, f.lon) }, modifier = Modifier.align(Alignment.BottomCenter),
                 onList = { SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); state.searchOpen = true },
             ) { state.found = null }
-        } else if (marksOpen && !clean) {
+        } else if (state.searchOpen) {
+            // The list of the search is above; the rest of the screen is the map
+        } else if (state.marksOpen && !clean) {
             MarksPanel(
                 state, touch, onMode = { touch = it }, area = { area() }, here = { whereAmI() },
                 onGo = { e -> followMe = false; selected = e; mapView.controller.animateTo(GeoPoint(e.lat!!, e.lon!!), maxOf(mapView.zoomLevelDouble, 15.0), 700L) },
@@ -751,8 +780,9 @@ fun MapScreen(state: AppState) {
                     val t = state.tracks.filter { it.visible }.let { l -> l.firstOrNull { it.kind == TrackKind.PLAN } ?: l.lastOrNull() }
                     if (t == null) state.message = "Выбери сверху, что искать: еду, воду, ремонт…" else along = t.id
                 },
+                onType = { SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); SearchMemory.move(); state.searchOpen = true },
                 modifier = Modifier.align(Alignment.BottomCenter),
-            ) { marksOpen = false; touch = TouchMode.OPEN }
+            ) { state.marksOpen = false; touch = TouchMode.OPEN }
         } else if (!clean) {
             // Waze-style report button and a one-tap camera
             fun takePhoto() {
@@ -837,7 +867,7 @@ private fun MapViewSheet(
                 }
             }
             MarksChooser(state)
-            OutlinedButton(onClick = { onClose(); onMarks() }) { Text("📍 Еда, вода, ремонт и другие места") }
+            OutlinedButton(onClick = { onClose(); onMarks() }) { Text("🔍 Еда, вода, ремонт и другие места") }
             Text("Рельеф цветом", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Relief.entries.forEach { r ->

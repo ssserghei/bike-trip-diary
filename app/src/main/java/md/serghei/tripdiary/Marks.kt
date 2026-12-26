@@ -12,9 +12,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -26,10 +29,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +60,7 @@ enum class Focus(val emoji: String, val title: String, val kinds: List<PlaceKind
     FOOD("🛒", "Еда", listOf(PlaceKind.FOOD, PlaceKind.CAFE)),
     WATER("🚰", "Вода", listOf(PlaceKind.WATER)),
     FIX("🔧", "Ремонт", listOf(PlaceKind.BIKE, PlaceKind.GEAR)),
-    SLEEP("⛺", "Ночлег", listOf(PlaceKind.CAMP, PlaceKind.HUT, PlaceKind.HOTEL)),
+    SLEEP("⛺", "Ночлег", listOf(PlaceKind.CAMP, PlaceKind.HUT, PlaceKind.HOTEL, PlaceKind.HOSTEL, PlaceKind.GUEST)),
     HEALTH("💊", "Аптека, врач", listOf(PlaceKind.PHARMACY, PlaceKind.DOCTOR), "Аптека"),
     PINNED("📌", "Мои и закреплённые", emptyList(), "Мои"),
     SIGHT("🏰", "Интересное", listOf(PlaceKind.SIGHT)),
@@ -75,8 +81,8 @@ enum class Focus(val emoji: String, val title: String, val kinds: List<PlaceKind
 }
 
 /** The marks to draw: pinned ones first, then what the choice takes. Points of a route go away with the route, unless pinned. */
-fun marksShown(entries: List<Entry>, routes: Set<Long>, focus: Focus, hidden: Set<String>): List<Entry> =
-    entries.filter { it.hasLocation && (it.pinned || it.onMap(routes) && focus.takes(it, hidden)) }
+fun marksShown(entries: List<Entry>, routes: Set<Long>, focus: Focus, hidden: Set<String>, live: List<Entry> = emptyList()): List<Entry> =
+    (entries + live).filter { it.hasLocation && (it.pinned || it.onMap(routes) && focus.takes(it, hidden)) }
         .sortedBy { if (it.pinned) 0 else if (!it.imported) 1 else 2 }.placesOnce()
 
 /** A piece of the map: what is on the screen. */
@@ -160,9 +166,9 @@ fun FocusRow(state: AppState, count: Map<Focus, Int>, modifier: Modifier = Modif
     }
 }
 
-/** The same choices on the map, all of them in sight: six in a row, a sign and a word. [last] takes the place that is left. */
+/** The same choices on the map, all of them in sight: six in a row, a sign and a word. */
 @Composable
-private fun FocusGrid(state: AppState, count: Map<Focus, Int>, onPick: (Focus) -> Unit, last: @Composable () -> Unit) {
+private fun FocusGrid(state: AppState, count: Map<Focus, Int>, onPick: (Focus) -> Unit) {
     Focus.entries.chunked(6).forEach { row ->
         Row(Modifier.fillMaxWidth()) {
             row.forEach { f ->
@@ -180,7 +186,7 @@ private fun FocusGrid(state: AppState, count: Map<Focus, Int>, onPick: (Focus) -
                         color = (if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface).copy(alpha = if (pale) 0.55f else 1f))
                 }
             }
-            repeat(6 - row.size) { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { last() } }
+            repeat(6 - row.size) { Box(Modifier.weight(1f)) }
         }
     }
 }
@@ -190,21 +196,26 @@ fun focusCounts(entries: List<Entry>, routes: Set<Long>): Map<Focus, Int> =
     entries.filter { it.hasLocation && (it.pinned || it.onMap(routes)) }.placesOnce().mapNotNull { it.placeKind() }.groupingBy { Focus.of(it) }.eachCount()
 
 /**
- * The marks of the map under the thumb: what to show, where to look for more, what to pin and what to throw away.
- * [area] tells what is on the screen now, [here] where the owner is.
+ * The search and the marks of the map under the thumb, with the map in sight above it: what to show, where to look, what to
+ * pin and what to throw away. Every touch is seen on the map at once. [area] tells what is on the screen now, [here] where
+ * the owner is, [onType] opens the search by name.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarksPanel(
     state: AppState, mode: TouchMode, onMode: (TouchMode) -> Unit, area: () -> Area, here: () -> android.location.Location?,
-    onGo: (Entry) -> Unit, onMany: () -> Unit, modifier: Modifier = Modifier, onClose: () -> Unit,
+    onGo: (Entry) -> Unit, onMany: () -> Unit, onType: () -> Unit, modifier: Modifier = Modifier, onClose: () -> Unit,
 ) {
     val focus = state.focus
     val routes = remember(state.version) { state.tracks.filter { it.visible }.map { it.id }.toSet() }
-    val shown = remember(state.version, focus, state.hidden) { marksShown(state.entries, routes, focus, state.hidden) }
-    val counts = remember(state.version) { focusCounts(state.entries, routes) }
+    val shown = remember(state.version, focus, state.hidden, state.nearby) { marksShown(state.entries, routes, focus, state.hidden, state.nearby) }
+    val counts = remember(state.version, state.nearby) { focusCounts(state.entries + state.nearby, routes) }
     val group = focus.kinds.isNotEmpty()
     val track = state.tracks.firstOrNull { it.id == state.alongTrack && it.visible }
         ?: state.tracks.filter { it.visible }.let { l -> l.firstOrNull { it.kind == TrackKind.PLAN } ?: l.lastOrNull() }
+    val route = state.alongRoute && track != null
+    // The route that was searched along is gone: back to the screen
+    LaunchedEffect(state.alongRoute, track == null) { if (state.alongRoute && track == null) state.pickArea(false, 0) }
 
     Card(modifier.fillMaxWidth().padding(8.dp)) {
         if (mode != TouchMode.OPEN) {
@@ -214,23 +225,36 @@ fun MarksPanel(
             }
             return@Card
         }
-        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
-            FocusGrid(state, counts, onPick = { f ->
-                // The search file answers at once and asks nobody, so one touch is enough
-                if (f.kinds.isNotEmpty() && !state.alongRoute) state.lookHere(f.kinds.toSet(), area(), quiet = true)
-            }) {
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surface)
+                        .clickable { onType() }.padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    androidx.compose.material3.Text("🔍 ", fontSize = 16.sp)
+                    Text("Найти посёлок или место по названию", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 TextButton(onClick = onClose, modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { androidx.compose.material3.Text("✕", fontSize = 18.sp) }
             }
+            FocusGrid(state, counts) { state.lookHere(area(), ask = true) }
             // Kinds inside the choice, switched on and off one by one: hotels away, campsites left
-            val kinds = remember(state.version, focus) {
-                val n = state.entries.filter { it.hasLocation && it.onMap(routes) }.placesOnce().mapNotNull { if (group || it.imported) it.placeKind() else null }.groupingBy { it }.eachCount()
-                PlaceKind.entries.filter { (it in focus.kinds || focus == Focus.ALL) && it in n }.map { it to n.getValue(it) }
+            val kinds = remember(state.version, focus, state.nearby) {
+                val n = (state.entries + state.nearby).filter { it.hasLocation && it.onMap(routes) }.placesOnce().mapNotNull { if (group || it.imported) it.placeKind() else null }.groupingBy { it }.eachCount()
+                PlaceKind.entries.filter { it in focus.kinds || focus == Focus.ALL && it in n }.map { it to (n[it] ?: 0) }
             }
-            if (kinds.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                kinds.forEach { (k, n) ->
-                    val on = k.key !in state.hidden
-                    FilterChip(selected = on, onClick = { state.hide(listOf(k.key), on) },
-                        label = { androidx.compose.material3.Text((if (on) "✓ " else "") + "${k.emoji} ${Lang.tr(k.title)} · $n", fontSize = 13.sp, maxLines = 1) })
+            // All of them in sight, nothing to scroll sideways; under «Все» there are many, so a sign and a number are enough
+            if (kinds.size > 1) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 38.dp) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    kinds.forEach { (k, n) ->
+                        val on = k.key !in state.hidden
+                        FilterChip(selected = on, onClick = { state.hide(listOf(k.key), on); state.lookHere(area(), ask = !on) }, label = {
+                            androidx.compose.material3.Text(
+                                if (group) "${k.emoji} ${Lang.tr(k.title)}" + (if (n > 0) " · $n" else "") else "${k.emoji} $n", fontSize = 13.sp, letterSpacing = 0.sp, maxLines = 1,
+                                modifier = Modifier.alpha(if (on) 1f else 0.6f),
+                            )
+                        })
+                    }
                 }
             }
             if (group) {
@@ -239,34 +263,36 @@ fun MarksPanel(
                     // For a repair a bicycle shop is meant first, and only without one a shop with tools
                     if (me == null) null else shown.filter { focus.takes(it, state.hidden) }.let { l -> l.filter { it.placeKind() == PlaceKind.BIKE }.ifEmpty { l } }.map { it to Geo.dist(me.latitude, me.longitude, it.lat!!, it.lon!!) }.minByOrNull { it.second }
                 }
-                if (near != null) Row(Modifier.fillMaxWidth().clickable { onGo(near.first) }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (near != null) Row(Modifier.fillMaxWidth().clickable { onGo(near.first) }.padding(vertical = 7.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Ближе всего:", fontSize = 14.sp)
                     androidx.compose.material3.Text(" ${near.first.markEmoji} ${near.first.displayTitle()}", fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text("${Fmt.km(near.second)} ›", fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
-                } else Text("Таких меток пока нет. Нажми «Найти».", fontSize = 14.sp, modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterChip(selected = !state.alongRoute, onClick = { state.pickArea(false, state.alongTrack) }, label = { Text("На экране") })
-                    if (track != null) {
-                        FilterChip(selected = state.alongRoute, onClick = { state.pickArea(true, track.id) }, label = { Text("Вдоль маршрута") })
-                        if (state.alongRoute) {
+                }
+                if (state.liveCut && !route) Text("Мест очень много, показал 300 у середины карты", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+            if (state.seeking) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 4.dp))
+            // Along a route the places are written down for the way; on the screen the button is only for the internet
+            if (group && (route || state.liveAsk) || focus == Focus.ALL) Button(enabled = !state.seeking, onClick = {
+                if (!group) onMany() else if (route) state.lookAlong(focus, track!!.id) else state.lookHere(area(), ask = true)
+            }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (state.seeking) "Ищу…" else if (!group) "🔎 Собрать места вдоль маршрута" else if (route) "🔎 Найти вдоль маршрута" else "🌐 Искать на этом куске карты", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (group && track != null) {
+                        Choice(Lang.tr(if (route) "Вдоль маршрута" else "На экране"),
+                            listOf<Pair<String, () -> Unit>>(Lang.tr("На экране") to { state.pickArea(false, state.alongTrack); state.lookHere(area(), ask = true) }) +
+                                state.tracks.filter { it.visible }.map { t -> "${Lang.tr("Вдоль маршрута")}: ${t.name}" to { state.pickArea(true, t.id) } })
+                        if (route) {
                             val fix = focus == Focus.FIX
                             val far = if (fix) state.alongBikes else state.alongRadius
-                            Choice("до ${Fmt.km(far.toDouble())}", (if (fix) listOf(5000, 15_000, 30_000, 50_000) else listOf(300, 1000, 2000, 5000)).map { r ->
-                                "до ${Fmt.km(r.toDouble())}" to { if (fix) state.pickAlong(state.alongKinds, state.alongRadius, r) else state.pickAlong(state.alongKinds, r, state.alongBikes) }
+                            Choice(Lang.tr("до ${Fmt.km(far.toDouble())}"), (if (fix) listOf(5000, 15_000, 30_000, 50_000) else listOf(300, 1000, 2000, 5000)).map { r ->
+                                Lang.tr("до ${Fmt.km(r.toDouble())}") to { if (fix) state.pickAlong(state.alongKinds, state.alongRadius, r) else state.pickAlong(state.alongKinds, r, state.alongBikes) }
                             })
-                            if (state.tracks.count { it.visible } > 1) Choice(track.name, state.tracks.filter { it.visible }.map { t -> t.name to { state.pickArea(true, t.id) } }, names = true)
                         }
                     }
                 }
-            }
-            if (state.seeking) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(enabled = !state.seeking, onClick = {
-                    if (!group) onMany()
-                    else if (state.alongRoute && track != null) state.lookAlong(focus, track.id)
-                    else state.lookHere(focus.kinds.toSet(), area(), quiet = false)
-                }) { Text(if (state.seeking) "Ищу…" else if (group) "🔎 Найти" else "🔎 Что найти…") }
                 Menu("📌") { close ->
                     val a = area()
                     val free = shown.filter { !it.pinned && (it.imported || group) }
@@ -305,15 +331,14 @@ private fun Menu(sign: String, content: @Composable (close: () -> Unit) -> Unit)
     }
 }
 
-/** A chip that opens a short list. [names] are shown as they are, never translated. */
+/** A chip that opens a short list. The words come translated: names of routes among them are shown as they are. */
 @Composable
-private fun Choice(now: String, list: List<Pair<String, () -> Unit>>, names: Boolean = false) {
+private fun Choice(now: String, list: List<Pair<String, () -> Unit>>) {
     var open by remember { mutableStateOf(false) }
-    @Composable fun Say(s: String) = if (names) androidx.compose.material3.Text(s, maxLines = 1) else Text(s, maxLines = 1)
     Box {
-        FilterChip(selected = false, onClick = { open = true }, label = { Say("$now ▾") })
+        FilterChip(selected = false, onClick = { open = true }, label = { androidx.compose.material3.Text("$now ▾", maxLines = 1) })
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            list.forEach { (s, act) -> DropdownMenuItem(text = { Say(s) }, onClick = { open = false; act() }) }
+            list.forEach { (s, act) -> DropdownMenuItem(text = { androidx.compose.material3.Text(s, maxLines = 1) }, onClick = { open = false; act() }) }
         }
     }
 }

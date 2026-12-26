@@ -39,6 +39,8 @@ class Undo internal constructor() {
     internal val entries = ArrayList<Long>()
     /** Entries the action removed: they are written again. */
     internal val gone = ArrayList<Entry>()
+    /** The same for marks of the search that were never written down. */
+    internal val live = ArrayList<Entry>()
     /** Things the action itself created: they go away again. */
     internal val made = ArrayList<Long>()
 
@@ -47,7 +49,7 @@ class Undo internal constructor() {
         o ?: return
         o.items.forEach { (k, v) -> if (k !in items) items[k] = v }
         o.rows.forEach { (k, v) -> if (k !in rows) rows[k] = v }
-        moves += o.moves; entries += o.entries; made += o.made; gone += o.gone
+        moves += o.moves; entries += o.entries; made += o.made; gone += o.gone; live += o.live
     }
 }
 
@@ -198,6 +200,13 @@ class AppState(context: Context) {
         prefs.getStringSet("marks_hidden", null)?.toSet() ?: if (prefs.getBoolean("map_beasts", true)) emptySet() else setOf("own:BEAST")
     )
         private set
+    init {
+        // Hostels and guest houses were one kind with hotels: who had hidden the hotels does not get the others back
+        if (!prefs.getBoolean("hotels_split", false)) {
+            if ("place:HOTEL" in hidden) hidden = hidden + listOf("place:HOSTEL", "place:GUEST")
+            prefs.edit().putBoolean("hotels_split", true).putStringSet("marks_hidden", hidden).apply()
+        }
+    }
     fun hide(keys: Collection<String>, on: Boolean) {
         hidden = if (on) hidden + keys else hidden - keys.toSet()
         prefs.edit().putStringSet("marks_hidden", hidden).apply()
@@ -206,7 +215,74 @@ class AppState(context: Context) {
     /** What the map shows now: everything, or one sort of places. */
     var focus by mutableStateOf(Focus.entries.firstOrNull { it.name == prefs.getString("marks_focus", "") } ?: Focus.ALL)
         private set
-    fun pickFocus(f: Focus) { focus = f; prefs.edit().putString("marks_focus", f.name).apply() }
+    fun pickFocus(f: Focus) {
+        if (f != focus) nearby = emptyList()
+        focus = f; prefs.edit().putString("marks_focus", f.name).apply()
+        // A choice with all its kinds switched off would show nothing
+        if (f.kinds.isNotEmpty() && f.kinds.all { it.key in hidden }) hide(f.kinds.map { it.key }, false)
+    }
+
+    /** The panel of the search at the bottom of the map. */
+    var marksOpen by mutableStateOf(false)
+
+    /**
+     * What the search shows on this piece of the map: marks that are not written down anywhere. They change as the map
+     * moves and go away with the choice; pinned ones become marks of the diary. Their ids are negative.
+     */
+    var nearby by mutableStateOf<List<Entry>>(emptyList())
+        private set
+    /** There are more places here than are shown. */
+    var liveCut by mutableStateOf(false)
+        private set
+    /** The search files do not know this piece of the map: the internet is asked on a touch only. */
+    var liveAsk by mutableStateOf(false)
+        private set
+    /** The map is asked to look for the chosen kind as after a touch: the choice was made outside of it. */
+    var liveWanted by mutableStateOf(false)
+    /** Off after everything was swept away, until something is chosen again. */
+    private var liveOn = true
+    private var liveNo = 0
+    private var liveDone = 0
+    private var liveId = 0L
+
+    /** Fills the piece of the map on the screen with places of the chosen kinds. [ask]: a touch, so the internet may be asked too. */
+    fun lookHere(area: Area, ask: Boolean) {
+        val f = focus
+        if (f.kinds.isEmpty() || alongRoute) return
+        if (ask) liveOn = true else if (!liveOn) return
+        val kinds = f.kinds.filter { it.key !in hidden }.toSet()
+        if (kinds.isEmpty()) { nearby = emptyList(); return }
+        val no = ++liveNo
+        background {
+            fun stale() = no < liveDone || focus != f || alongRoute || !liveOn || f.kinds.filter { it.key !in hidden }.toSet() != kinds
+            try {
+                var r = withContext(Dispatchers.IO) { Pois.findIn(appContext, area, kinds, quiet = true) }
+                val file = r != null
+                if (stale()) return@background
+                liveAsk = !file
+                if (r == null) {
+                    if (!ask || seeking) return@background
+                    if (area.across > 150_000) { say("Приблизь карту: на экране слишком большой кусок"); return@background }
+                    seeking = true
+                    r = try { withContext(Dispatchers.IO) { Pois.findIn(appContext, area, kinds, quiet = false) } } finally { seeking = false }
+                    if (stale()) return@background
+                    liveAsk = false
+                }
+                liveDone = no
+                liveCut = r!!.cut
+                val here = fresh(r.list, null, entries)
+                // The internet is not asked at every move, so what it told stays; the files tell everything anew
+                nearby = (if (file) emptyList() else nearby.filter { l -> here.none { it.sub == l.sub && it.lat == l.lat && it.lon == l.lon } }) + here.map { it.copy(id = --liveId) }
+                if (ask && r.list.isEmpty()) say("Здесь такого нет. Подвинь или отдали карту")
+                else if (ask && r.part) say("Нашёл не всё: сервер карт не ответил")
+            } catch (e: Exception) {
+                if (ask) say(Pois.why(e))
+            }
+        }
+    }
+
+    /** What the typed search shows on the map while it is open. */
+    var typed by mutableStateOf<List<Found>>(emptyList())
 
     /** Where the panel of the map looks for places: on the screen, or along a route. */
     var alongRoute by mutableStateOf(prefs.getBoolean("along_route", false))
@@ -214,6 +290,7 @@ class AppState(context: Context) {
     var alongTrack by mutableStateOf(prefs.getLong("along_track", 0))
         private set
     fun pickArea(route: Boolean, track: Long) {
+        if (route) nearby = emptyList()
         alongRoute = route; alongTrack = track
         prefs.edit().putBoolean("along_route", route).putLong("along_track", track).apply()
     }
@@ -224,7 +301,10 @@ class AppState(context: Context) {
     fun forgive(ids: Set<String> = gonePlaces) { gonePlaces = gonePlaces - ids; prefs.edit().putStringSet("places_gone", gonePlaces).apply() }
 
     fun pin(list: List<Entry>, on: Boolean) = background {
-        withContext(Dispatchers.IO) { db.pinEntries(list.map { it.id }, on) }
+        val (new, old) = list.partition { it.id < 0 }
+        withContext(Dispatchers.IO) { db.saveAll(new.map { it.copy(id = 0, pinned = true) }); db.pinEntries(old.map { it.id }, on) }
+        val ids = new.map { it.id }.toSet()
+        nearby = nearby.filter { it.id !in ids }
         reload()
         say(if (on) "📌 Закрепил: ${list.size}. Они видны всегда" else "📌 Открепил: ${list.size}")
     }
@@ -232,57 +312,58 @@ class AppState(context: Context) {
     /** Takes marks off the map, with «Отменить». One picked by a touch ([one]) does not come back with the next search. */
     fun erase(list: List<Entry>, one: Boolean = false) = background {
         if (one) { gonePlaces = gonePlaces + list.filter { it.fromOsm }.map { placeId(it.sub, it.lat!!, it.lon!!) }; forgive(emptySet()) }
-        val u = removePlaces(list)
-        say(if (one) "🗑 Убрал метку" else "🗑 Убрал меток: ${list.size}", u)
-    }
-
-    /** Looks for places on the screen. [quiet]: only in the search files, and without a word when they have nothing new. */
-    fun lookHere(kinds: Set<PlaceKind>, area: Area, quiet: Boolean) {
-        if (seeking) return
-        if (area.across > if (quiet) 60_000 else 150_000) {
-            if (!quiet) say("Приблизь карту: на экране слишком большой кусок")
-            return
+        val (seen, kept) = list.partition { it.id < 0 }
+        val u = removePlaces(kept)
+        if (seen.isNotEmpty()) {
+            val ids = seen.map { it.id }.toSet()
+            nearby = nearby.filter { it.id !in ids }; u.live += seen
+            // Swept away all at once, they must not come back with the next move of the map
+            if (!one) liveOn = false
         }
-        look(wanted(kinds), quiet) { k -> Pois.findIn(appContext, area, k, quiet) to null }
+        say(if (one) "🗑 Убрал метку" else "🗑 Убрал меток: ${list.size}", u)
     }
 
     /** Looks for places of one sort along a route. */
     fun lookAlong(f: Focus, track: Long) {
         val radius = (if (f == Focus.FIX) alongBikes else alongRadius).toDouble()
-        look(wanted(f.kinds.toSet()), false) { k -> Pois.find(appContext, points(track), k, radius, radius) to track }
+        look(wanted(f.kinds.toSet())) { k -> Pois.find(appContext, points(track), k, radius, radius) to track }
     }
 
     /** Kinds switched off in the panel are not looked for; if all of them are, all are switched on again. */
     private fun wanted(kinds: Set<PlaceKind>): Set<PlaceKind> =
         kinds.filter { it.key !in hidden }.toSet().ifEmpty { hide(kinds.map { it.key }, false); kinds }
 
-    private fun look(kinds: Set<PlaceKind>, quiet: Boolean, find: suspend (Set<PlaceKind>) -> Pair<Pois.Result?, Long?>) {
+    private fun look(kinds: Set<PlaceKind>, find: suspend (Set<PlaceKind>) -> Pair<Pois.Result, Long?>) {
         if (seeking) return
         seeking = true
         background {
             try {
                 val (r, track) = withContext(Dispatchers.IO) { find(kinds) }
-                if (r == null) return@background
                 val new = keep(r.list, track)
                 if (new.isNotEmpty()) reload()
                 // Each piece is translated by itself: glued together they are not in the dictionary
-                if (!quiet) say(Lang.tr(when {
+                say(Lang.tr(when {
                     r.list.isEmpty() -> "Здесь такого нет (источник: ${Lang.tr(r.source)})"
                     else -> "🔎 Нашёл: ${r.list.size}, из них новых: ${new.size}"
                 }) + if (r.part) ". " + Lang.tr("Нашёл не всё: сервер карт не ответил") else "")
             } catch (e: Exception) {
-                if (!quiet) say(Pois.why(e))
+                say(Pois.why(e))
             } finally { seeking = false }
         }
     }
 
     /** Writes found places down, those that are not on the map yet and were not taken away by hand. */
     private suspend fun keep(list: List<Found>, track: Long?): List<Entry> = withContext(Dispatchers.IO) {
-        val shown = db.tracks().filter { it.visible }.map { it.id }.toSet()
+        fresh(list, track, db.entries()).also { db.saveAll(it) }
+    }
+
+    /** Found places as marks, without those that [all] has already and those taken away by hand. */
+    private fun fresh(list: List<Found>, track: Long?, all: List<Entry>): List<Entry> {
+        val shown = tracks.filter { it.visible }.map { it.id }.toSet()
         // Points of the route file count too: a spring marked there is not added once more
-        val old = db.entries().filter { it.imported && it.hasLocation && (it.trackId == null || if (track != null) it.trackId == track else it.trackId in shown) }
+        val old = all.filter { it.imported && it.hasLocation && (it.pinned || it.trackId == null || if (track != null) it.trackId == track else it.trackId in shown) }
             .groupBy { Math.round(it.lat!! * 500) }
-        val new = list.filter { f ->
+        return list.filter { f ->
             val row = Math.round(f.lat * 500)
             placeId(f.sub, f.lat, f.lon) !in gonePlaces && (row - 1..row + 1).none { r -> old[r]?.any { Pois.same(it.sub, it.lat!!, it.lon!!, f) } == true }
         }.mapNotNull { f ->
@@ -290,8 +371,6 @@ class AppState(context: Context) {
             Entry(type = k.type, sub = f.sub, title = f.name.ifBlank { f.ru }.ifBlank { f.sub }, lat = f.lat, lon = f.lon,
                 place = Pois.MARK, imported = true, trackId = track)
         }
-        db.saveAll(new)
-        new
     }
 
     /** What was looked for along a route the last time, and how far from it. */
@@ -774,7 +853,7 @@ class AppState(context: Context) {
             u.moves.forEach { db.deleteMove(it) }
             u.entries.forEach { db.deleteEntry(it) }
             // A place that is taken back may be found again
-            forgive(u.gone.map { placeId(it.sub, it.lat!!, it.lon!!) }.toSet())
+            forgive((u.gone + u.live).map { placeId(it.sub, it.lat!!, it.lon!!) }.toSet())
             // Points of a route that was deleted meanwhile have nowhere to return to
             val routes = db.tracks().map { it.id }
             db.saveAll(u.gone.filter { it.trackId == null || it.trackId in routes }.map { it.copy(id = 0) })
@@ -782,6 +861,7 @@ class AppState(context: Context) {
             u.rows.forEach { (id, rows) -> db.putBagRows(listOf(id), rows) }
             u.made.forEach { db.putBagRows(listOf(it), emptyList()); db.archiveItem(it) }
         }
+        if (u.live.isNotEmpty() && focus.kinds.isNotEmpty()) { liveOn = true; nearby = nearby + u.live }
         reload()
     }
 
