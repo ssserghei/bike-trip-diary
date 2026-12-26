@@ -98,7 +98,7 @@ object Box {
     private var ver = 0L; private var seq = 0L
     private var start = 0L                          // when I joined, by the server's clock
     private var shift = 0L                          // the server's clock minus ours
-    private var posted = setOf<String>()            // my messages that lie in the box: «id» or «id>whom»
+    private var posted by mutableStateOf(setOf<String>())            // my messages that lie in the box: «id» or «id>whom»
     private var filed = setOf<String>()             // my photos and voice that lie there
     private var theirs = setOf<String>()            // companions' files that lie there
     private var heard = mapOf<String, JSONObject>() // «sender» and «sender>me» → what they last told about themselves
@@ -118,9 +118,14 @@ object Box {
     fun pubOf(pid: String) = people.firstOrNull { it.id == pid }?.pub
     fun has(pid: String) = people.any { it.id == pid }
     fun isFiled(id: String) = id in filed
+    /** The words are on their way: they lie in the box for everyone they were said to. */
+    fun isPosted(id: String) = id in posted
 
-    /** Was this message for them? Whoever came by the link gets only what is said after they came. */
-    fun reaches(m: Msg, mate: Mate): Boolean = !mate.linked || (people.firstOrNull { it.id == mate.pid }?.let { m.time + shift >= it.joined } ?: true)
+    /**
+     * Was this message for them? Whoever came by the link gets only what is said after they came, and nothing
+     * from before I came here myself: that was said to another party.
+     */
+    fun reaches(m: Msg, mate: Mate): Boolean = !mate.linked || (people.firstOrNull { it.id == mate.pid }?.let { m.time + shift >= maxOf(it.joined, start) } ?: true)
 
     // ---------- storage ----------
 

@@ -130,7 +130,7 @@ fun InviteSheet(state: AppState, onClose: () -> Unit) {
             if (url != null) TextButton(enabled = !busy, onClick = { scope.box(state, { busy = it }, { code = false; state.say("🚫 Ссылка отключена. Кто уже в отряде, остаётся") }) { Box.dropInvite(app) } }) {
                 Text("🚫 Отключить ссылку", color = scheme.error)
             }
-            Text("Новички видят только то, что написано после их прихода. Своё место каждый показывает сам, пока оно скрыто.", fontSize = 12.sp, color = scheme.onSurfaceVariant)
+            Text("Новички видят только то, что написано после их прихода. Место каждого скрыто, пока он сам его не покажет.", fontSize = 12.sp, color = scheme.onSurfaceVariant)
         }
     }
 }
@@ -178,6 +178,7 @@ fun JoinSheet(state: AppState) {
                 wrong != null -> {
                     Text(wrong!!, fontSize = 16.sp, textAlign = TextAlign.Center)
                     Button(onClick = { tries++ }) { Text("Ещё раз") }
+                    TextButton(onClick = { Box.opened = null }) { Text("Закрыть") }
                 }
                 f == null -> CircularProgressIndicator()
                 else -> {
@@ -288,7 +289,7 @@ fun PartyPeople(state: AppState) {
                         else line("⭐ Сделать админом") { scope.box(state, { busy = it }) { Box.setRole(app, p.id, "admin") } }
                         line("👑 Передать отряд") { sure = "Передать отряд? Владельцем станет ${p.name}, а ты останешься админом." to { scope.box(state, { busy = it }) { Box.setRole(app, p.id, "owner") } } }
                     }
-                    if (out) line("🚪 Убрать из отряда", true) { sure = "Убрать ${p.name} из отряда? Новых сообщений этот человек не увидит, а ссылка-приглашение перестанет работать." to { scope.box(state, { busy = it }) { Box.expel(app, p.id) } } }
+                    if (out) line("🚪 Убрать из отряда", true) { sure = "Убрать из отряда: ${p.name}? Новых сообщений этот человек не увидит, а ссылка-приглашение перестанет работать." to { scope.box(state, { busy = it }) { Box.expel(app, p.id) } } }
                 }
             },
             confirmButton = { TextButton(onClick = { one = null }) { Text("Закрыть") } },

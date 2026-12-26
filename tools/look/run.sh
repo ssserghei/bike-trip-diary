@@ -120,7 +120,7 @@ link "http://10.0.2.2:8787/o/AAAAAAAAAAAA/none1#AAAAAAAAAAAAAAAAAAAAAA"; shot 22
 adb shell pm clear $P; sleep 1; for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x; done
 adb shell mkdir -p $D/shared_prefs; put box '<string name="host">http://10.0.2.2:8787</string>'; adb shell "chown -R $U:$U $D/shared_prefs; restorecon -R $D"
 link "$($F other)" 10; shot 23-newcomer; dump; grep -o 'text="[^"]\+"' /tmp/u.xml | head -30 | sed 's/^/@@F new /'
-tail -5 /tmp/box.log
+tail -5 /tmp/box.log; pkill -f "wrangler dev"; pkill workerd   # a server left running keeps the job from ending
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done

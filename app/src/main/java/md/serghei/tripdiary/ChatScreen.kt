@@ -641,8 +641,8 @@ private fun Bubble(state: AppState, m: Msg, head: Boolean, me: String, onPrivate
                     else -> Button(onClick = { Squad.claim(ctx, m.id); push() }) { Text("🤲 Забрать") }
                 }
             }
-            // The time, and for my own words whether they have arrived: ✓✓ everybody has them, ✓ some, ⏳ nobody yet
-            val mark = if (!own) "" else when (Squad.delivery(m)) { 2 -> "  ✓✓"; 1 -> "  ✓"; 0 -> "  ⏳"; else -> "" }
+            // The time, and for my own words whether they have arrived: ✓✓ everybody has them, ✓ some, or it waits in the mailbox, ⏳ not sent yet
+            val mark = if (!own) "" else when (Squad.delivery(m)) { 2 -> "  ✓✓"; 1 -> "  ✓"; 0 -> if (Box.isPosted(m.id) && (m.media == null || Box.isFiled(m.id))) "  ✓" else "  ⏳"; else -> "" }
             val signs = Squad.likes[m.id]
             if (!signs.isNullOrEmpty()) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 signs.values.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.forEach { (sign, n) ->

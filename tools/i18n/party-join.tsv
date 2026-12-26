@@ -32,7 +32,7 @@
 Для открытого чата: по ссылке можно только попроситься. Переключишь, и ссылка станет новой.	For an open chat: the link only lets people ask. Switching makes a new link.	Pentru un chat deschis: prin link se poate doar cere intrarea. La comutare linkul devine altul.
 🚫 Ссылка отключена. Кто уже в отряде, остаётся	🚫 The link is off. Those already in the party stay	🚫 Linkul e oprit. Cei din echipă rămân
 🚫 Отключить ссылку	🚫 Switch the link off	🚫 Oprește linkul
-Новички видят только то, что написано после их прихода. Своё место каждый показывает сам, пока оно скрыто.	Newcomers see only what is written after they join. Places stay hidden until each person chooses to show theirs.	Cei noi văd doar ce se scrie după venirea lor. Locul rămâne ascuns până când fiecare alege să-l arate.
+Новички видят только то, что написано после их прихода. Место каждого скрыто, пока он сам его не покажет.	Newcomers see only what is written after they join. Places stay hidden until each person chooses to show theirs.	Cei noi văd doar ce se scrie după venirea lor. Locul rămâne ascuns până când fiecare alege să-l arate.
 Ещё раз	Try again	Încă o dată
 Приглашение в отряд	Invitation to a party	Invitație în echipă
  · зовёт {}	 · invited by {}	 · te cheamă {}
@@ -66,7 +66,7 @@
 👑 Передать отряд	👑 Hand the party over	👑 Predă echipa
 Передать отряд? Владельцем станет {}, а ты останешься админом.	Hand the party over? {} becomes the owner, and you stay an admin.	Predai echipa? Proprietar devine {}, iar tu rămâi admin.
 🚪 Убрать из отряда	🚪 Remove from the party	🚪 Scoate din echipă
-Убрать {} из отряда? Новых сообщений этот человек не увидит, а ссылка-приглашение перестанет работать.	Remove {} from the party? This person will not see new messages, and the invitation link will stop working.	Scoți pe {} din echipă? Nu va mai vedea mesajele noi, iar linkul de invitație nu va mai funcționa.
+Убрать из отряда: {}? Новых сообщений этот человек не увидит, а ссылка-приглашение перестанет работать.	Remove {} from the party? This person will not see new messages, and the invitation link will stop working.	Scoți pe {} din echipă? Nu va mai vedea mesajele noi, iar linkul de invitație nu va mai funcționa.
 Да	Yes	Da
 🌐 Далеко, через интернет: сообщения ждут в почтовом ящике отряда, зашифрованные. Настраивать ничего не нужно, достаточно ссылки-приглашения.	🌐 Far away, through the internet: messages wait in the party's mailbox, encrypted. Nothing to set up, the invitation link is enough.	🌐 Departe, prin internet: mesajele așteaptă criptate în cutia poștală a echipei. Nu trebuie configurat nimic, ajunge linkul de invitație.
 📮 в почтовом ящике	📮 in the mailbox	📮 în cutia poștală
