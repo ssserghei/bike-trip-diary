@@ -1,0 +1,9 @@
+{
+  "name": "rucksaga",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "PARTY", "class_name": "Party" }] },
+  // Objects with SQLite are the kind the free plan has; they need nothing to be created by hand
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Party"] }]
+}
