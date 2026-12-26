@@ -20,7 +20,7 @@ object Publisher {
 
     fun settings(ctx: Context) = prefs(ctx).let {
         Settings(
-            it.getString("repo", "ssserghei/velo-live") ?: "",
+            it.getString("repo", "") ?: "",
             it.getString("token", "") ?: "",
             it.getBoolean("enabled", false),
             it.getInt("delay", 60),

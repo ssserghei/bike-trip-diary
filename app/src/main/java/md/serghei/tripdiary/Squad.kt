@@ -57,8 +57,14 @@ class Msg(val id: String, val from: String, val fromName: String, val to: String
     }
     companion object {
         const val SYS = "sys"
-        fun from(o: JSONObject) = Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), o.optString("text"), o.optLong("time"),
-            o.optJSONObject("gift"), o.optJSONObject("media")?.takeIf { Media.valid(o.getString("id"), it) }, o.optJSONObject("re"))
+        /** The words an app from before photos gets instead of the photo; with the photo at hand they are out of place. */
+        private val instead = Regex("""^(📷|🎤)[^\n]*\(обнови Rucksaga, чтобы открыть\)\n?""")
+        fun from(o: JSONObject): Msg {
+            val media = o.optJSONObject("media")?.takeIf { Media.valid(o.getString("id"), it) }
+            val text = o.optString("text").let { if (media != null) it.replace(instead, "") else it }
+            return Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), text, o.optLong("time"),
+                o.optJSONObject("gift"), media, o.optJSONObject("re"))
+        }
     }
 }
 

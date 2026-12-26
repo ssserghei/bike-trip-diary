@@ -426,8 +426,32 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
                     }
                 }
             }
+            LinkState()
             Text("Позвать ещё кого-то или убрать спутника можно в Ещё → Отряд.", fontSize = 12.sp, color = scheme.onSurfaceVariant)
         }
+    }
+}
+
+/** The direct link as it is now, a new search by hand, and its journal to send when phones do not meet. */
+@Composable
+private fun LinkState() {
+    val ctx = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    Text("📡 Связь рядом", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
+    val trouble = Near.trouble(ctx)
+    Text(if (trouble != null) "⚠️ $trouble" else "Статус: ${Near.status}", fontSize = 13.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { Near.restart(ctx) }) { Text("🔄 Искать заново") }
+        TextButton(onClick = { open = !open }) { Text("Журнал связи") }
+    }
+    if (open) {
+        val lines = Near.log
+        androidx.compose.material3.Text(lines.takeLast(12).joinToString("\n"), fontSize = 11.sp, lineHeight = 15.sp, color = scheme.onSurfaceVariant)
+        if (lines.isNotEmpty()) TextButton(onClick = {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, lines.joinToString("\n"))
+            ctx.startActivity(android.content.Intent.createChooser(send, null))
+        }) { Text("Отправить журнал") }
     }
 }
 
@@ -452,7 +476,8 @@ private fun ChatHeader(state: AppState, mates: List<Mate>, onClose: () -> Unit, 
             if (Party.title.isBlank()) Text("Чат отряда", fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
             else androidx.compose.material3.Text(Party.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val all = people(Party.mates.size + 1)
-            Text(if (near > 0) "$all · 📡 $near рядом" else "$all · рядом никого", fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1,
+            val trouble = Near.trouble(ctx)
+            Text(if (near > 0) "$all · 📡 $near рядом" else if (trouble != null) "⚠️ $trouble" else "$all · рядом никого", fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, color = scheme.onSurfaceVariant)
         }
         // Does the party see where I am: one touch switches it, the colour tells the answer at a glance
