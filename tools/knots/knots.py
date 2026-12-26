@@ -85,8 +85,8 @@ def clove():
     P = [(116, 162, 8), (106, 125, 24)] + hitch(c, 22, r, 1, 1.25) + [(114, 40, 14), (116, 4, 6)]
     q = Rope(P, r=r, pin=ends(P)); po = [Pole((-5, 82), (225, 82), 22)]
     a = relax([q], po, it=60)[0]; t = relax([q], po, it=700)
-    return [frame([part(a, 0, 6)], po, arrow=(a, a.marks[6])), frame([part(a, 6, 12)], po, arrow=(a, a.marks[12])),
-            frame([part(a, 12, len(P) - 1)], po, arrow=None), frame(whole(t), po)]
+    return [frame([part(a, 0, 8)], po, arrow=(a, a.marks[8])), frame([part(a, 8, 15)], po, arrow=(a, a.marks[15])),
+            frame([part(a, 15, len(P) - 1)], po), frame(whole(t), po)]
 
 
 @knot
@@ -97,8 +97,8 @@ def constrictor():
     P += [c(1.3 * p, 285, lo), c(.4 * p, 302, mid), c(-.5 * p, 312, mid + 3), c(-1.0 * p, 338, mid - 4), c(-.75 * p, 365, lo - 1), c(0, 392, lo), c(.35 * p, 430, lo), (118, 40, 14), (120, 4, 6)]
     q = Rope(P, r=r, pin=ends(P)); po = [Pole((-5, 82), (225, 82), R0)]
     a = relax([q], po, it=45)[0]; t = relax([q], po, it=900)
-    return [frame([part(a, 0, 6)], po, arrow=(a, a.marks[6])), frame([part(a, 6, 13)], po, arrow=(a, a.marks[13])),
-            frame([part(a, 13, len(P) - 1)], po), frame(whole(t), po)]
+    return [frame([part(a, 0, 8)], po, arrow=(a, a.marks[8])), frame([part(a, 8, 15)], po, arrow=(a, a.marks[15])),
+            frame([part(a, 15, len(P) - 1)], po), frame(whole(t), po)]
 
 
 def tree_hitch(n, box):
@@ -122,8 +122,8 @@ def halfhitch():
 @knot
 def tautline():
     box = (0, 18, 187, 140); a, g, po, s, e = tree_hitch(2, box)
-    return [frame([part(a, 2, s - 1)], po, box, (a, a.marks[s - 1])), frame([part(a, s - 1, s + 9)], po, box, (a, a.marks[s + 9])),
-            frame([part(a, s + 9, e)], po, box), frame(whole([g]), po, box)]
+    return [frame([part(a, 2, s - 1)], po, box, (a, a.marks[s - 1])), frame([part(a, s - 1, s + 11)], po, box, (a, a.marks[s + 11])),
+            frame([part(a, s + 11, e)], po, box), frame(whole([g]), po, box)]
 
 
 def prusik_loop(n, it, y=48):
@@ -327,7 +327,7 @@ def bunny():
     n1, n2 = b_ = len(L) + len(earA) // 2, 0
     g = q.copy(); A = g.at(1, len(earA) // 2); Bm = g.at(5, len(earB) // 2)
     g.pin = {0, len(q.p) - 1} | set(range(A - 7, A + 8)) | set(range(Bm - 7, Bm + 8))
-    out.append(frame(whole(relax([g], it=900)), box=box)); return out
+    out.append(frame(whole(relax([g], it=3000)), box=box)); return out
 
 
 @knot

@@ -245,7 +245,7 @@ def picture(ropes, poles=(), box=(220, 165), size=(640, 480), arrow=None, ghost=
                 return c[None] * (1 - k[:, None]) + np.array(NEW, float)[None] * k[:, None]
             splat(im, de, *tube(p, q.r, q.color, W, H, tr, colors=cols))
             for e, nxt in ((p[0], p[1]), (p[-1], p[-2])):   # round ends
-                g = np.linspace(0, 1, 40); an = np.linspace(0, 2 * math.pi, 90)
+                g = np.linspace(0, 1, 70); an = np.linspace(0, 2 * math.pi, 360)
                 rr = q.r * g[:, None]; x = e[0] + rr * np.cos(an); y = e[1] + rr * np.sin(an); z = e[2] + np.sqrt(np.maximum(0, q.r ** 2 - rr ** 2)) + 0 * x
                 last = e is p[-1] or (e == p[-1]).all()
                 cc = np.array(NEW if (new is not None and last) else q.color, float) * .82
@@ -273,7 +273,7 @@ def picture(ropes, poles=(), box=(220, 165), size=(640, 480), arrow=None, ghost=
     def XY(p): return (p[0] * f + tr[1], p[1] * f + tr[2])
     for A in ([arrow] if arrow else []):
         q, n = A; t = q.p[n] - q.p[max(0, n - 5)]; t = t[:2] / (np.linalg.norm(t[:2]) + 1e-9); nn = np.array([-t[1], t[0]])
-        b = q.p[n][:2] + t * q.r * .5; r = q.r
+        b = q.p[n][:2] + t * q.r * .5; r = min(q.r, 4.6)
         P = [b + nn * 2.1 * r, b + t * 3.6 * r, b - nn * 2.1 * r]
         d.polygon([XY(v) for v in P], fill=NEW, outline=(255, 255, 255), width=5)
     for e in extra: e(d, XY, f)
