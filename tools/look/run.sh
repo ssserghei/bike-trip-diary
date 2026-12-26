@@ -137,24 +137,25 @@ adb shell "mkdir -p $FD"; adb push tools/look/region.find $FD/Romania.find; adb 
 run; gps; sleep 6; buttons; sleep 2
 adb shell am force-stop $P; run; gps; sleep 8; shot 01-map
 tapt "📍"; sleep 2; shot 02-panel
-tapt "🛒 Еда"; sleep 4; shot 03-food
-tapt "🚰 Вода"; sleep 4; shot 04-water
+tapt "Еда"; sleep 4; shot 03-food
+tapt "Вода"; sleep 4; shot 04-water
 tapt "📌 ▾"; shot 05-pin-menu; tapt "Закрепить все на экране"; sleep 2; shot 06-pinned
-sleep 9; tapt "🛒 Еда"; sleep 3; shot 07-food-and-pinned
+sleep 9; tapt "Еда"; sleep 3; shot 07-food-and-pinned
 tapt "🗑 ▾"; shot 08-bin-menu; tapt "Убирать касанием"; sleep 1; shot 09-touch-mode
 mark 5D4037 0 1; shot 10-one-removed; adb shell input tap 694 350; sleep 3; shot 11-undone
 mark 5D4037 0 11; tapt "Готово"; tapt "🔎 Найти"; sleep 4; shot 12-search-again
 sleep 9; tapt "🗑 ▾"; tapt "Убрать все на экране"; sleep 1; shot 13-bulk; adb shell input tap 694 350; sleep 3; shot 14-bulk-undone
 adb shell input tap 450 600; sleep 2; shot 15-tap-empty
-sleep 6; tapt "🔧 Ремонт"; sleep 3; tapt "Вдоль маршрута"; sleep 1; tapt "до 30"; sleep 1; tapt "до 50"; sleep 1; tapt "🔎 Найти"; sleep 5; shot 16-bike-along
-sleep 8; tapt "Ближе всего"; sleep 5; shot 17-nearest; back; sleep 2; shot 17b-after-back
+tapt "📌 ▾"; tapt "Закреплять касанием"; mark 8D6E63 0 1; shot 15b-touch-pin; tapt "Готово"
+sleep 6; tapt "Ремонт"; sleep 3; tapt "Вдоль маршрута"; sleep 1; tapt "до 30"; sleep 1; tapt "до 50"; sleep 1; tapt "🔎 Найти"; sleep 5; shot 16-bike-along
+sleep 8; tapt "Ближе всего"; sleep 5; shot 17-nearest; back; sleep 2; shot 17b-after-back; sleep 1
 tapt "Впереди"; sleep 5; shot 18-ahead-fix
 tapt "🚰 Вода"; sleep 3; shot 19-ahead-water
 tapt "🔎"; sleep 2; shot 20-along-sheet; back
-tapt "🗂 Все"; tapt "Карта"; sleep 4; tapt "🗺"; sleep 2; shot 21-view-sheet; back
+tapt "🗂 Все"; sleep 1; tapt "Карта"; sleep 4; tapt "🗺"; sleep 2; shot 21-view-sheet; back
 # ---------- without the search file: the internet
-adb shell am force-stop $P; adb shell rm $FD/Romania.find; run; sleep 5; tapt "📍"; sleep 1
-tapt "💊 Аптека"; sleep 2; shot 22-no-file; tapt "На экране"; tapt "🔎 Найти"; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 4; has "Ищу…" || break; done; shot 23-online
+adb shell am force-stop $P; adb shell rm $FD/Romania.find; run; sleep 5; tapt "📍" 0; sleep 1
+tapt "Аптека"; sleep 2; shot 22-no-file; tapt "На экране"; tapt "🔎 Найти"; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 4; has "Ищу…" || break; done; shot 23-online
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 sleep 8; tapt "🔎 Найти"; sleep 8; shot 24-no-net
 adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
@@ -165,4 +166,4 @@ adb logcat -d | grep -E "ANR in|Skipped [0-9]{3,} frames" | tail -8
 adb logcat -d -s Overpass | tail -20
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
-for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
+for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 810x -quality 75 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done

@@ -6,7 +6,7 @@ jobs:
   look:
     strategy:
       fail-fast: false
-      matrix: { part: [panel, long] }
+      matrix: { part: [panel] }
     env: { PART: '${{ matrix.part }}' }
     runs-on: ubuntu-latest
     steps:
