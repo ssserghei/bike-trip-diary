@@ -519,7 +519,7 @@ fun InventoryScreen(state: AppState) {
                         if (all) {
                             if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${state.shownName(it)} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
                             if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.map { state.shownName(it) }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
-                            if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал всё грязное: $n" } }) {
+                            if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.WASH); state.message = "🧼 Постирал всё грязное: $n" } }) {
                                 Text("🧼 Постирал всё грязное (${wash.size})")
                             }
                             if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${state.shownName(it)} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
@@ -1203,7 +1203,7 @@ private fun AmountBlock(state: AppState, item: Item, onBuy: (Double) -> Unit, on
     val diff = v - have
     val same = kotlin.math.abs(diff) < 0.0001
     fun done(text: String, u: Undo?, sound: Sfx.Kind) { Sfx.play(sound); state.say(text, u); onClose() }
-    fun eat(n: Double) { scope.launch { val u = state.take(item, n); done(tookText(item, n, have - n), u, Sfx.Kind.EAT) } }
+    fun eat(n: Double) { scope.launch { val u = state.take(item, n); done(tookText(item, n, have - n), u, Sfx.taken(listOf(item))) } }
 
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 10.dp, vertical = 8.dp),
@@ -1343,7 +1343,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                 StateBar(cond, cap, Modifier.fillMaxWidth())
                 if (fresh != null && item.cat == ItemCat.CLOTHES) {
                     Text("Чистота ${(fresh * 100).toInt()} % · ресурс $cap %. Стирка возвращает чистоту, износ остаётся.", fontSize = 12.sp)
-                    if (fresh < 0.999) OutlinedButton(onClick = { scope.launch { state.wash(item); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал: ${item.name}"; onClose() } },
+                    if (fresh < 0.999) OutlinedButton(onClick = { scope.launch { state.wash(item); Sfx.play(Sfx.Kind.WASH); state.message = "🧼 Постирал: ${item.name}"; onClose() } },
                         modifier = Modifier.fillMaxWidth()) { Text("🧼 Постирал") }
                 } else if (fresh != null) {
                     Text("Свежесть ${(fresh * 100).toInt()} %. Портится со временем, в жару быстрее. Новая покупка освежает запас.", fontSize = 12.sp)

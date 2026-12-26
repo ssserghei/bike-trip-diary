@@ -17,10 +17,11 @@ import kotlin.random.Random
 object Sfx {
     /** [res] is the recording; the pulse alarms have none and are synthesised. */
     enum class Kind(val res: Int = 0) {
-        ADD(R.raw.snd_add), EAT(R.raw.snd_eat), LOSE(R.raw.snd_lose), GIVE(R.raw.snd_give), GET(R.raw.snd_get),
+        ADD(R.raw.snd_add), EAT(R.raw.snd_eat), DRINK(R.raw.snd_drink), LOSE(R.raw.snd_lose), GIVE(R.raw.snd_give), GET(R.raw.snd_get),
         /** A message came in the party chat */
         MSG(R.raw.snd_msg),
-        JOIN(R.raw.snd_join), EQUIP(R.raw.snd_equip), CRAFT(R.raw.snd_craft), FAIL(R.raw.snd_fail),
+        JOIN(R.raw.snd_join), EQUIP(R.raw.snd_equip), CRAFT(R.raw.snd_craft), WASH(R.raw.snd_wash),
+        FAIL(R.raw.snd_fail),
         HR_HIGH, HR_LOW
     }
 
@@ -31,6 +32,13 @@ object Sfx {
     private var pool: SoundPool? = null
     private val ids = HashMap<Kind, Int>()
     private val last = HashMap<Kind, Long>()
+
+    /** The sound for what was just eaten or drunk; nothing of it means things were only put in the bag. */
+    fun taken(items: List<Item>): Kind = when {
+        items.isEmpty() -> Kind.ADD
+        items.all { it.cat == ItemCat.WATER } -> Kind.DRINK
+        else -> Kind.EAT
+    }
 
     /** Loads the recordings once; until they are loaded a sound is simply skipped. */
     @Synchronized

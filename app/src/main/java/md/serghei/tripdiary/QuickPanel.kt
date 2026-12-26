@@ -134,7 +134,7 @@ internal suspend fun writeStop(state: AppState, lines: List<StopLine>, auto: Boo
     } else (if (rotten.isEmpty()) "" else "🤢 ${rotten.joinToString { state.shownName(it.item) }}: " + Lang.tr("зря, ⚡ −$cost.") + " ") +
         Lang.tr("⛺ Привал: " + stopSummary(state, lines))
     val u = state.stop(lines) ?: return
-    Sfx.play(if (rotten.isNotEmpty()) Sfx.Kind.FAIL else if (lines.any { it.eaten }) Sfx.Kind.EAT else Sfx.Kind.ADD)
+    Sfx.play(if (rotten.isNotEmpty()) Sfx.Kind.FAIL else Sfx.taken(lines.filter { it.eaten }.map { it.item }))
     state.say((if (auto) Lang.tr("Записал сам.") + " " else "") + text, u)
 }
 
