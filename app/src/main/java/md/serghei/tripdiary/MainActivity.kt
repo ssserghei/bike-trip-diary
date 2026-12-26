@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
         }
         state = AppState(this)
         Hero.load(this)
+        Sfx.init(this)
         Party.load(this)
         Box.ready(this)
         Drops.load(this)
@@ -189,7 +190,7 @@ fun App(state: AppState) {
             if (!talk) Squad.note(ctx, e.text)
             // With the chat open its messages are in sight: no strip over them
             if (!(talk && state.chatOpen)) state.message = e.text
-            Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else Sfx.Kind.GET)
+            Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else if (talk) Sfx.Kind.MSG else Sfx.Kind.GET)
         }
     }
     // Items handed over directly by a companion nearby (offline channel)

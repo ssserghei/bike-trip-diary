@@ -369,7 +369,7 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
         bars = withContext(Dispatchers.Default) { Game.bars(own, done, hot) }
         bosses = withContext(Dispatchers.Default) { Bosses.find(done) }
         quests = Quests.check(ctx, state.kind, today, own) { q ->
-            Sfx.play(Sfx.Kind.CRAFT)
+            Sfx.play(Sfx.Kind.GET)
             state.message = "🎯 " + Lang.tr("Задание выполнено") + ": " + Lang.tr(q.label) + " +${q.xp} XP"
         }
     }
