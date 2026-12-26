@@ -124,8 +124,9 @@ object SearchIndex {
 
     /** Places of these kinds near a route. */
     fun along(ctx: Context, kinds: Set<FindKind>, line: Pois.Line): List<Found> {
-        val m = 0.1
-        val box = "lat BETWEEN ${line.lat.min() - m} AND ${line.lat.max() + m} AND lon BETWEEN ${line.lon.min() - m} AND ${line.lon.max() + m}"
+        // A little wider than the distance asked for; what is too far is left out by the caller
+        val y = line.radius / 100_000 + 0.01; val x = y / cos(Math.toRadians(line.lat.maxOf { Math.abs(it) })).coerceAtLeast(0.1)
+        val box = "lat BETWEEN ${line.lat.min() - y} AND ${line.lat.max() + y} AND lon BETWEEN ${line.lon.min() - x} AND ${line.lon.max() + x}"
         val names = kinds.joinToString { "'${it.name}'" }
         return each(ctx) { db ->
             db.rawQuery("SELECT $FIELDS FROM p WHERE kind IN ($names) AND $box", null).use { c ->
