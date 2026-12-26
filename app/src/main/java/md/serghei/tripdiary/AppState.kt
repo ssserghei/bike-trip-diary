@@ -202,6 +202,96 @@ class AppState(context: Context) {
         prefs.edit().putStringSet("marks_hidden", hidden).apply()
     }
 
+    /** What the map shows now: everything, or one sort of places. */
+    var focus by mutableStateOf(Focus.entries.firstOrNull { it.name == prefs.getString("marks_focus", "") } ?: Focus.ALL)
+        private set
+    fun pickFocus(f: Focus) { focus = f; prefs.edit().putString("marks_focus", f.name).apply() }
+
+    /** Where the panel of the map looks for places: on the screen, or along a route. */
+    var alongRoute by mutableStateOf(prefs.getBoolean("along_route", false))
+        private set
+    var alongTrack by mutableStateOf(prefs.getLong("along_track", 0))
+        private set
+    fun pickArea(route: Boolean, track: Long) {
+        alongRoute = route; alongTrack = track
+        prefs.edit().putBoolean("along_route", route).putLong("along_track", track).apply()
+    }
+
+    /** Places taken away one by one: a new search does not bring them back. */
+    var gonePlaces by mutableStateOf(prefs.getStringSet("places_gone", emptySet())!!.toSet())
+        private set
+    fun forgive(ids: Set<String> = gonePlaces) { gonePlaces = gonePlaces - ids; prefs.edit().putStringSet("places_gone", gonePlaces).apply() }
+
+    fun pin(list: List<Entry>, on: Boolean) = background {
+        withContext(Dispatchers.IO) { db.pinEntries(list.map { it.id }, on) }
+        reload()
+        say(if (on) "📌 Закрепил: ${list.size}. Они видны всегда" else "📌 Открепил: ${list.size}")
+    }
+
+    /** Takes marks off the map, with «Отменить». One picked by a touch ([one]) does not come back with the next search. */
+    fun erase(list: List<Entry>, one: Boolean = false) = background {
+        if (one) { gonePlaces = gonePlaces + list.filter { it.fromOsm }.map { placeId(it.sub, it.lat!!, it.lon!!) }; forgive(emptySet()) }
+        val u = removePlaces(list)
+        say(if (one) "🗑 Убрал метку" else "🗑 Убрал меток: ${list.size}", u)
+    }
+
+    /** Looks for places on the screen. [quiet]: only in the search files, and without a word when they have nothing new. */
+    fun lookHere(kinds: Set<PlaceKind>, area: Area, quiet: Boolean) {
+        if (seeking) return
+        if (area.across > if (quiet) 60_000 else 150_000) {
+            if (!quiet) say("Приблизь карту: на экране слишком большой кусок")
+            return
+        }
+        look(wanted(kinds), quiet) { k -> Pois.findIn(appContext, area, k, quiet) to null }
+    }
+
+    /** Looks for places of one sort along a route. */
+    fun lookAlong(f: Focus, track: Long) {
+        val radius = (if (f == Focus.FIX) alongBikes else alongRadius).toDouble()
+        look(wanted(f.kinds.toSet()), false) { k -> Pois.find(appContext, points(track), k, radius, radius) to track }
+    }
+
+    /** Kinds switched off in the panel are not looked for; if all of them are, all are switched on again. */
+    private fun wanted(kinds: Set<PlaceKind>): Set<PlaceKind> =
+        kinds.filter { it.key !in hidden }.toSet().ifEmpty { hide(kinds.map { it.key }, false); kinds }
+
+    private fun look(kinds: Set<PlaceKind>, quiet: Boolean, find: suspend (Set<PlaceKind>) -> Pair<Pois.Result?, Long?>) {
+        if (seeking) return
+        seeking = true
+        background {
+            try {
+                val (r, track) = withContext(Dispatchers.IO) { find(kinds) }
+                if (r == null) return@background
+                val new = keep(r.list, track)
+                if (new.isNotEmpty()) reload()
+                if (!quiet) say(when {
+                    r.list.isEmpty() -> "Здесь такого нет (источник: ${r.source})"
+                    else -> "🔎 Нашёл: ${r.list.size}, из них новых: ${new.size}"
+                } + if (r.part) ". " + "Нашёл не всё: сервер карт не ответил" else "")
+            } catch (e: Exception) {
+                if (!quiet) say(Pois.why(e))
+            } finally { seeking = false }
+        }
+    }
+
+    /** Writes found places down, those that are not on the map yet and were not taken away by hand. */
+    private suspend fun keep(list: List<Found>, track: Long?): List<Entry> = withContext(Dispatchers.IO) {
+        val shown = db.tracks().filter { it.visible }.map { it.id }.toSet()
+        // Points of the route file count too: a spring marked there is not added once more
+        val old = db.entries().filter { it.imported && it.hasLocation && (it.trackId == null || if (track != null) it.trackId == track else it.trackId in shown) }
+            .groupBy { Math.round(it.lat!! * 500) }
+        val new = list.filter { f ->
+            val row = Math.round(f.lat * 500)
+            placeId(f.sub, f.lat, f.lon) !in gonePlaces && (row - 1..row + 1).none { r -> old[r]?.any { Pois.same(it.sub, it.lat!!, it.lon!!, f) } == true }
+        }.mapNotNull { f ->
+            val k = PlaceKind.ofSub(f.sub) ?: return@mapNotNull null
+            Entry(type = k.type, sub = f.sub, title = f.name.ifBlank { f.ru }.ifBlank { f.sub }, lat = f.lat, lon = f.lon,
+                place = Pois.MARK, imported = true, trackId = track)
+        }
+        db.saveAll(new)
+        new
+    }
+
     /** What was looked for along a route the last time, and how far from it. */
     var alongKinds by mutableStateOf(
         prefs.getStringSet("along_kinds", null)?.mapNotNull { n -> PlaceKind.entries.firstOrNull { it.name == n } }?.toSet()
@@ -226,15 +316,7 @@ class AppState(context: Context) {
         val pts = points(trackId)
         val res = withContext(Dispatchers.IO) {
             val r = Pois.find(appContext, pts, kinds, radius, bikes)
-            // Points of the route file count too: a spring marked there is not added once more
-            val old = db.entries().filter { it.imported && it.hasLocation && it.trackId == trackId }
-            val new = r.list.filter { f -> old.none { Pois.same(it.sub, it.lat!!, it.lon!!, f) } }.mapNotNull { f ->
-                val k = PlaceKind.ofSub(f.sub) ?: return@mapNotNull null
-                Entry(type = k.type, sub = f.sub, title = f.name.ifBlank { f.ru }.ifBlank { f.sub }, lat = f.lat, lon = f.lon,
-                    place = Pois.MARK, imported = true, trackId = trackId)
-            }
-            db.saveAll(new)
-            new.groupingBy { PlaceKind.of(it)!! }.eachCount() to r
+            keep(r.list, trackId).groupingBy { PlaceKind.of(it)!! }.eachCount() to r
         }
         // What was just asked for has to be seen
         hide(kinds.map { it.key }, false)
@@ -689,6 +771,8 @@ class AppState(context: Context) {
         withContext(Dispatchers.IO) {
             u.moves.forEach { db.deleteMove(it) }
             u.entries.forEach { db.deleteEntry(it) }
+            // A place that is taken back may be found again
+            forgive(u.gone.map { placeId(it.sub, it.lat!!, it.lon!!) }.toSet())
             // Points of a route that was deleted meanwhile have nowhere to return to
             val routes = db.tracks().map { it.id }
             db.saveAll(u.gone.filter { it.trackId == null || it.trackId in routes }.map { it.copy(id = 0) })

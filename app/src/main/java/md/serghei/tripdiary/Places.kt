@@ -73,8 +73,7 @@ fun AlongSheet(state: AppState, start: Long, onFound: (Int) -> Unit = {}, onClos
                     if (r.list.isNotEmpty() || !open) { state.say(whole); if (open) onClose() } else told = whole
                 }
                 .onFailure {
-                    val why = if (it is java.net.UnknownHostException || it is java.net.ConnectException) "Не нашёл: нет файла поиска для этих мест и нет интернета"
-                        else "Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту"
+                    val why = Pois.why(it)
                     if (open) told = Lang.tr(why) else state.say(why)
                 }
             state.seeking = false
@@ -121,6 +120,7 @@ fun AlongSheet(state: AppState, start: Long, onFound: (Int) -> Unit = {}, onClos
                 }
                 val all = have.values.flatten()
                 if (all.isNotEmpty()) TextButton(enabled = !busy, onClick = { remove("Все найденные места", all) }) { Text("🗑 Убрать все найденные: ${all.size}") }
+                if (state.gonePlaces.isNotEmpty()) TextButton(enabled = !busy, onClick = { state.forgive() }) { Text("↩️ Снова искать убранные по одной: ${state.gonePlaces.size}") }
                 Text(
                     if (SearchIndex.files(ctx).isNotEmpty()) "Беру из файла поиска на телефоне. Для мест, которых в нём нет, нужен интернет."
                     else "Беру из интернета (OpenStreetMap). Чтобы работало без связи, скачай поиск: «Ещё» → «Карты без интернета».",
@@ -139,66 +139,39 @@ fun AlongSheet(state: AppState, start: Long, onFound: (Int) -> Unit = {}, onClos
     }
 }
 
-/** For the card of a place that came with a route: take away this one, or hide all of its kind. */
+/** For the card of a place: pin it to the map or take it away. */
 @Composable
 fun PlaceActions(state: AppState, e: Entry, onDone: () -> Unit) {
-    // The card goes away with the entry, the work must not
-    val name = PlaceKind.of(e)?.title ?: "Точки из файла маршрута"
-    TextButton(onClick = {
-        onDone(); state.hide(listOf(e.showKey()), true)
-        state.say("🙈 $name: скрыл. Вернуть: 🗺 на карте или 👁 во «Впереди»")
-    }) { Text("Скрыть все такие") }
-    TextButton(onClick = {
-        onDone()
-        state.background { val u = state.removePlaces(listOf(e)); state.say("🗑 Убрал метку", u) }
-    }) { Text("Убрать эту") }
+    if (e.imported || e.placeKind() != null || e.pinned)
+        TextButton(onClick = { onDone(); state.pin(listOf(e), !e.pinned) }) { Text(if (e.pinned) "📌 Открепить" else "📌 Закрепить") }
+    if (e.imported) TextButton(onClick = { onDone(); state.erase(listOf(e), one = true) }) { Text("🗑 Убрать") }
 }
 
-/** Which marks are seen on the map and in «Впереди». Only kinds that there are; hidden ones are kept, not removed. */
+/** Which of the diary's own entries are seen on the map. Only kinds that there are; hidden ones are kept, not removed. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarksChooser(state: AppState) {
     class Group(val key: String, val label: String, val count: Int)
-    val (places, own) = remember(state.version) {
+    val list = remember(state.version) {
         val routes = state.tracks.filter { it.visible }.map { it.id }.toSet()
-        val (imported, mine) = state.entries.placesOnceOn(routes).filter { it.hasLocation }.partition { it.imported }
-        val n = imported.groupingBy { it.showKey() }.eachCount()
+        val (imported, mine) = state.entries.filter { it.hasLocation && it.onMap(routes) }.partition { it.imported }
         val m = mine.groupingBy { it.type }.eachCount()
-        (PlaceKind.entries.mapNotNull { k -> n[k.key]?.let { Group(k.key, "${k.emoji} ${Lang.tr(k.title)}", it) } } +
-            listOfNotNull(n[GPX_KEY]?.let { Group(GPX_KEY, "📍 ${Lang.tr("Точки из файла маршрута")}", it) })) to
-            EntryType.entries.mapNotNull { t -> m[t]?.let { Group("own:${t.name}", "${t.emoji} ${Lang.tr(t.label)}", it) } }
+        val points = imported.count { it.showKey() == GPX_KEY }
+        EntryType.entries.mapNotNull { t -> m[t]?.let { Group("own:${t.name}", "${t.emoji} ${Lang.tr(t.label)}", it) } } +
+            listOfNotNull(if (points > 0) Group(GPX_KEY, "📍 ${Lang.tr("Точки из файла маршрута")}", points) else null)
     }
-
-    @Composable
-    fun Part(title: String, list: List<Group>) {
-        if (list.isEmpty()) return
-        val keys = list.map { it.key }
-        val all = keys.none { it in state.hidden }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, fontSize = 13.sp, modifier = Modifier.weight(1f))
-            if (list.size > 1) TextButton(onClick = { state.hide(keys, all) }) { Text(if (all) "Скрыть все" else "Показать все") }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            list.forEach { g ->
-                val on = g.key !in state.hidden
-                FilterChip(selected = on, onClick = { state.hide(listOf(g.key), on) },
-                    label = { androidx.compose.material3.Text((if (on) "✓ " else "") + "${g.label} · ${g.count}") })
-            }
-        }
+    if (list.isEmpty()) return
+    val keys = list.map { it.key }
+    val all = keys.none { it in state.hidden }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Мои записи", fontSize = 13.sp, modifier = Modifier.weight(1f))
+        if (list.size > 1) TextButton(onClick = { state.hide(keys, all) }) { Text(if (all) "Скрыть все" else "Показать все") }
     }
-    Part("Места вдоль маршрута", places)
-    Part("Мои записи", own)
-}
-
-/** [MarksChooser] in a sheet of its own. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MarksSheet(state: AppState, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 20.dp)) {
-            Text("Какие метки показывать", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text("Действует на карте и во «Впереди». Скрытое не удаляется.", fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
-            MarksChooser(state)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        list.forEach { g ->
+            val on = g.key !in state.hidden
+            FilterChip(selected = on, onClick = { state.hide(listOf(g.key), on) },
+                label = { androidx.compose.material3.Text((if (on) "✓ " else "") + "${g.label} · ${g.count}") })
         }
     }
 }

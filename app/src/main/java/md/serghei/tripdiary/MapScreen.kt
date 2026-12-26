@@ -206,6 +206,25 @@ fun MapScreen(state: AppState) {
         mapView.controller.animateTo(GeoPoint(f.lat, f.lon), when (f.rank) { 5 -> 12.0; 4 -> 13.0; 0 -> 17.0; else -> 14.5 }, 700L)
     }
     val icons = remember { HashMap<String, Drawable>() }
+    // The panel of marks, and what a touch on a mark does while it asks for touches
+    var marksOpen by remember { mutableStateOf(false) }
+    var touch by remember { mutableStateOf(TouchMode.OPEN) }
+    val touched by androidx.compose.runtime.rememberUpdatedState<(Entry) -> Unit> { e ->
+        when {
+            segMode || touch == TouchMode.OPEN -> selected = e
+            touch == TouchMode.PIN -> state.pin(listOf(e), !e.pinned)
+            e.imported -> state.erase(listOf(e), one = true)
+            else -> state.say("Это твоя запись. Её можно удалить в дневнике")
+        }
+    }
+    val marksOverlay = remember {
+        MarksOverlay(ctx, icon = { e ->
+            if (e.type == EntryType.BEAST) beastIcon(ctx, e)
+            else icons.getOrPut(e.markEmoji + e.markColor + e.pinned) { markerIcon(ctx, e.markEmoji, e.markColor, e.pinned) }
+        }) { touched(it) }
+    }
+    androidx.activity.compose.BackHandler(enabled = marksOpen && !mapClean) { if (touch != TouchMode.OPEN) touch = TouchMode.OPEN else marksOpen = false }
+    fun area() = mapView.boundingBox.let { Area(it.latSouth, it.lonWest, it.latNorth, it.lonEast) }
 
     fun pickSegment(p: GeoPoint) {
         scope.launch {
@@ -303,7 +322,7 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.hidden, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets) {
+    LaunchedEffect(state.version, state.hidden, state.focus, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
@@ -315,6 +334,8 @@ fun MapScreen(state: AppState) {
                     selected != null -> selected = null
                     spot != null -> spot = null
                     state.found != null -> state.found = null
+                    // While the panel is open, a miss must not put it away
+                    marksOpen -> {}
                     else -> toggleClean()
                 }
                 return false
@@ -394,19 +415,10 @@ fun MapScreen(state: AppState) {
         }
         val visibleIds = visibleTracks.map { it.id }.toSet()
         val hidden = state.hidden
-        for (e in state.entries.placesOnceOn(visibleIds)) {
-            val lat = e.lat ?: continue
-            val lon = e.lon ?: continue
-            if (e.showKey() in hidden) continue
-            val m = Marker(mapView)
-            m.position = GeoPoint(lat, lon)
-            m.icon = if (e.type == EntryType.BEAST) beastIcon(ctx, e) else icons.getOrPut(e.markEmoji + e.markColor) { markerIcon(ctx, e.markEmoji, e.markColor) }
-            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            m.infoWindow = null
-            m.setOnMarkerClickListener { _, _ -> selected = e; true }
-            overlays += m
-            if (!e.imported) allPoints += m.position
-        }
+        val shownMarks = marksShown(state.entries, visibleIds, state.focus, hidden)
+        marksOverlay.show(shownMarks)
+        overlays += marksOverlay
+        shownMarks.forEach { if (!it.imported) allPoints += GeoPoint(it.lat!!, it.lon!!) }
         state.found?.let { f ->
             val m = Marker(mapView)
             m.position = GeoPoint(f.lat, f.lon)
@@ -599,6 +611,8 @@ fun MapScreen(state: AppState) {
                 SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); SearchMemory.move()
                 state.searchOpen = true
             }
+            // Yellow while the map shows only a part of the marks, with the sign of what it shows
+            MapButton(if (state.focus == Focus.ALL) "📍" else state.focus.emoji, on = state.focus != Focus.ALL || marksOpen) { marksOpen = !marksOpen; touch = TouchMode.OPEN }
             MapButton("🗺") { viewSheet = true }
             if (Party.mates.isNotEmpty()) Box {
                 MapButton("💬") { state.chatOpen = true }
@@ -637,10 +651,7 @@ fun MapScreen(state: AppState) {
                 segLine.setPoints(emptyList()); mapView.invalidate()
                 state.message = "📏 Тапни на треке начало отрезка, потом конец"
             },
-            onAlong = {
-                val t = state.tracks.filter { it.visible }.let { l -> l.firstOrNull { it.kind == TrackKind.PLAN } ?: l.lastOrNull() }
-                if (t == null) state.message = "Сначала импортируй маршрут (GPX): «Ещё» → «Маршруты и треки»" else along = t.id
-            },
+            onMarks = { marksOpen = true },
         ) { viewSheet = false }
         along?.let { AlongSheet(state, it) { along = null } }
 
@@ -718,7 +729,7 @@ fun MapScreen(state: AppState) {
                     if (sel.type == EntryType.NOTE && sel.photos.isNotEmpty() && !sel.imported)
                         TextButton(onClick = { selected = null; Beasts.ask(sel) }) { Text("🐾 Это зверь") }
                     TextButton(onClick = { state.editing = sel; selected = null }) { Text("Изменить") }
-                    if (sel.imported) PlaceActions(state, sel) { selected = null }
+                    PlaceActions(state, sel) { selected = null }
                     TextButton(onClick = { selected = null }) { Text("Закрыть") }
                 }
             }
@@ -729,6 +740,16 @@ fun MapScreen(state: AppState) {
                 onMore = { pin = GeoPoint(f.lat, f.lon) }, modifier = Modifier.align(Alignment.BottomCenter),
                 onList = { SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); state.searchOpen = true },
             ) { state.found = null }
+        } else if (marksOpen && !clean) {
+            MarksPanel(
+                state, touch, onMode = { touch = it }, area = { area() }, here = { whereAmI() },
+                onGo = { e -> followMe = false; selected = e; mapView.controller.animateTo(GeoPoint(e.lat!!, e.lon!!), maxOf(mapView.zoomLevelDouble, 15.0), 700L) },
+                onMany = {
+                    val t = state.tracks.filter { it.visible }.let { l -> l.firstOrNull { it.kind == TrackKind.PLAN } ?: l.lastOrNull() }
+                    if (t == null) state.message = "Выбери сверху, что искать: еду, воду, ремонт…" else along = t.id
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) { marksOpen = false; touch = TouchMode.OPEN }
         } else if (!clean) {
             // Waze-style report button and a one-tap camera
             fun takePhoto() {
@@ -787,7 +808,7 @@ private fun MapButton(sign: String, on: Boolean = false, small: Boolean = false,
 @Composable
 private fun MapViewSheet(
     state: AppState, onBase: (MapBase) -> Unit, onStyle: (TrackStyle) -> Unit, legend: Boolean,
-    onLegend: () -> Unit, onWhole: () -> Unit, onSegment: () -> Unit, onAlong: () -> Unit, onClose: () -> Unit,
+    onLegend: () -> Unit, onWhole: () -> Unit, onSegment: () -> Unit, onMarks: () -> Unit, onClose: () -> Unit,
 ) {
     @Composable
     fun Pick(emoji: String, name: String, on: Boolean, onClick: () -> Unit) = Column(
@@ -813,7 +834,7 @@ private fun MapViewSheet(
                 }
             }
             MarksChooser(state)
-            OutlinedButton(onClick = { onClose(); onAlong() }) { Text("🔎 Найти места вдоль маршрута") }
+            OutlinedButton(onClick = { onClose(); onMarks() }) { Text("📍 Еда, вода, ремонт и другие места") }
             Text("Рельеф цветом", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Relief.entries.forEach { r ->
@@ -866,14 +887,15 @@ fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () ->
     }
 }
 
-private fun markerIcon(ctx: Context, emoji: String, tint: Int): Drawable {
+private fun markerIcon(ctx: Context, emoji: String, tint: Int, pinned: Boolean = false): Drawable {
     val d = ctx.resources.displayMetrics.density
-    val size = (30 * d).toInt()
+    val size = ((if (pinned) 33 else 30) * d).toInt()
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint }
     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2 * d
+        // A pinned mark wears a golden ring
+        color = if (pinned) 0xFFFFC107.toInt() else android.graphics.Color.WHITE; style = Paint.Style.STROKE; strokeWidth = (if (pinned) 3.5f else 2f) * d
     }
     val r = size / 2f - 2 * d
     c.drawCircle(size / 2f, size / 2f, r, fill)

@@ -69,6 +69,8 @@ data class Entry(
     val trackId: Long? = null,
     /** The calories are the app's own rough guess (nobody gave a number): shown with «≈». */
     val kcalEst: Boolean = false,
+    /** A mark that stays on the map whatever kind of places is chosen there. */
+    val pinned: Boolean = false,
 ) {
     val hasLocation get() = lat != null && lon != null
 

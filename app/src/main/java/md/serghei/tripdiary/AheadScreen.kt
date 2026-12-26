@@ -46,8 +46,8 @@ private class AheadResult(
     val routeTotal: Double,
     val myAlong: Double?,
     val myOffset: Double?,
-    /** Types with places ahead that the owner has hidden. */
-    val hidden: Set<EntryType>,
+    /** Everything ahead, also what the choice of places leaves out: for the big tiles. */
+    val all: List<AheadItem>,
 )
 
 /** A square button with one sign. */
@@ -69,9 +69,9 @@ fun AheadScreen(state: AppState) {
     var me by remember { mutableStateOf<Location?>(null) }
     var locating by remember { mutableStateOf(false) }
     var along by remember { mutableStateOf(false) }
-    var marks by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<AheadResult?>(null) }
     var selected by remember { mutableStateOf<Entry?>(null) }
+    var jump by remember { mutableStateOf<Long?>(null) }
     var viewPhoto by remember { mutableStateOf<String?>(null) }
 
     fun locate() {
@@ -80,13 +80,13 @@ fun AheadScreen(state: AppState) {
     }
     LaunchedEffect(Unit) { me = Recorder.lastLocation ?: Locator.lastKnown(ctx); locate() }
 
-    LaunchedEffect(routeId, me, radius, state.version, state.hidden) {
+    LaunchedEffect(routeId, me, radius, state.version, state.hidden, state.focus) {
         val id = routeId ?: return@LaunchedEffect
         if (state.tracks.none { it.id == id }) { routeId = routes.firstOrNull()?.id; return@LaunchedEffect }
         val pts = state.points(id)
         val entries = state.entries
         val pos = me
-        val hidden = state.hidden
+        val hidden = state.hidden; val focus = state.focus
         result = withContext(Dispatchers.Default) {
             val idx = Geo.RouteIndex(pts)
             val my = pos?.let { idx.project(it.latitude, it.longitude) }
@@ -101,8 +101,8 @@ fun AheadScreen(state: AppState) {
                 }
                 .sortedBy { it.ahead }
                 .toList()
-            val (off, items) = all.partition { it.entry.showKey() in hidden }
-            AheadResult(items, idx.total, my?.along, my?.offset, off.filter { it.ahead >= 0 }.map { it.entry.type }.toSet())
+            val items = all.filter { it.entry.pinned || focus.takes(it.entry, hidden) }
+            AheadResult(items, idx.total, my?.along, my?.offset, all)
         }
     }
 
@@ -136,7 +136,6 @@ fun AheadScreen(state: AppState) {
                 }
                 // Places from OpenStreetMap along the route: which kinds and how far
                 Small("🔎") { along = true }
-                Small("👁") { marks = true }
                 Box {
                     var menu by remember { mutableStateOf(false) }
                     Small("⚙️") { menu = true }
@@ -175,28 +174,38 @@ fun AheadScreen(state: AppState) {
                         Triple(EntryType.SHOP, "🛒 Магазин", Color(0xFF5D4037)),
                         Triple(EntryType.CAMP, "⛺ Ночлег", Color(0xFF2E7D32)),
                     ).forEach { (type, name, color) ->
-                        val i = res.items.indexOfFirst { it.entry.type == type && it.ahead >= 0 }
-                        val dist = res.items.getOrNull(i)?.ahead
+                        val i = res.all.indexOfFirst { it.entry.type == type && it.ahead >= 0 }
+                        val dist = res.all.getOrNull(i)?.ahead
                         Column(
                             Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = if (dist == null) 0.55f else 1f))
-                                .clickable(enabled = dist != null) { selected = res.items[i].entry; scope.launch { listState.animateScrollToItem(i) } }
+                                .clickable(enabled = dist != null) {
+                                    val e = res.all[i].entry
+                                    // Left out of the list by the choice: the choice follows the touch
+                                    if (res.items.none { it.entry.id == e.id }) state.pickFocus(e.placeKind()?.let { Focus.of(it) } ?: Focus.ALL)
+                                    selected = e; jump = e.id
+                                }
                                 .padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                             val parts = dist?.let { Fmt.km(it).split(' ') }
                             androidx.compose.material3.Text(parts?.get(0) ?: "–", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(parts?.getOrNull(1) ?: if (type in res.hidden) "скрыто" else "не отмечено", color = Color.White, fontSize = 13.sp, maxLines = 1)
+                            Text(parts?.getOrNull(1) ?: "не отмечено", color = Color.White, fontSize = 13.sp, maxLines = 1)
                         }
                     }
                 }
             }
         }
+        LaunchedEffect(jump, res) {
+            val i = res?.items?.indexOfFirst { it.entry.id == jump } ?: -1
+            if (jump != null && i >= 0) { listState.animateScrollToItem(i); jump = null }
+        }
+        if (res != null && res.all.isNotEmpty()) FocusRow(state, res.all.mapNotNull { it.entry.placeKind() }.groupingBy { Focus.of(it) }.eachCount(), Modifier.padding(horizontal = 12.dp))
         HorizontalDivider()
         if (res != null && res.items.isEmpty()) {
             Text(
                 "Впереди в пределах ${Fmt.km(radius)} от маршрута ничего не отмечено. " +
-                    "Точки берутся из твоих меток, из файла маршрута и из поиска 🔎. Скрытые виды включаются кнопкой 👁.",
+                    "Точки берутся из твоих меток, из файла маршрута и из поиска 🔎.",
                 Modifier.padding(16.dp),
             )
         }
@@ -219,7 +228,7 @@ fun AheadScreen(state: AppState) {
                             fontWeight = FontWeight.Bold, fontSize = 20.sp,
                         )
                     }
-                    if (selected?.id == e.id) EntryDetails(e, onPhoto = { p -> viewPhoto = p }) { if (e.imported) PlaceActions(state, e) { selected = null } }
+                    if (selected?.id == e.id) EntryDetails(e, onPhoto = { p -> viewPhoto = p }) { PlaceActions(state, e) { selected = null } }
                 }
                 HorizontalDivider()
             }
@@ -229,5 +238,4 @@ fun AheadScreen(state: AppState) {
     val route = routeId
     // What was found further than the list looks would seem to be missing
     if (along && route != null) AlongSheet(state, route, onFound = { r -> if (r > radius) radius = r.toDouble() }) { along = false }
-    if (marks) MarksSheet(state) { marks = false }
 }

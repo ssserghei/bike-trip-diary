@@ -135,15 +135,25 @@ object SearchIndex {
         }
     }
 
-    /** The search files know the whole route: something is written down in them near each of its parts. */
-    fun covers(ctx: Context, line: Pois.Line): Boolean {
+    /** Places of these kinds on a piece of the map. */
+    fun inside(ctx: Context, kinds: Set<FindKind>, a: Area): List<Found> {
+        val names = kinds.joinToString { "'${it.name}'" }
+        return each(ctx) { db ->
+            db.rawQuery("SELECT $FIELDS FROM p WHERE kind IN ($names) AND lat BETWEEN ${a.south} AND ${a.north} AND lon BETWEEN ${a.west} AND ${a.east}", null)
+                .use { c -> buildList { while (c.moveToNext()) add(c.found()) } }
+        }
+    }
+
+    /** The search files know the whole route: something is written down in them near each of its parts, every few kilometres. */
+    fun covers(ctx: Context, line: Pois.Line): Boolean =
+        covers(ctx, ((line.lat.indices step maxOf(10, line.lat.size / 150)) + line.lat.lastIndex).map { line.lat[it] to line.lon[it] })
+
+    fun covers(ctx: Context, spots: List<Pair<Double, Double>>): Boolean {
         val dbs = files(ctx).mapNotNull { runCatching { SQLiteDatabase.openDatabase(it.path, null, SQLiteDatabase.OPEN_READONLY) }.getOrNull() }
         if (dbs.isEmpty()) return false
         val names = FindKind.entries.joinToString { "'${it.name}'" }
         try {
-            // Every few kilometres, and the end of the route
-            return ((line.lat.indices step maxOf(10, line.lat.size / 150)) + line.lat.lastIndex).all { i ->
-                val a = line.lat[i]; val b = line.lon[i]
+            return spots.all { (a, b) ->
                 dbs.any { db ->
                     runCatching {
                         db.rawQuery("SELECT 1 FROM p WHERE kind IN ($names) AND lat BETWEEN ${a - 0.06} AND ${a + 0.06} AND lon BETWEEN ${b - 0.09} AND ${b + 0.09} LIMIT 1", null)

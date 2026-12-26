@@ -55,6 +55,19 @@ enum class PlaceKind(val emoji: String, val title: String, val color: Int, val t
 /** Points of a route file that belong to no kind. */
 const val GPX_KEY = "gpx"
 
+/** The kind of a place, also for an own mark set by hand («Родник», «Магазин», «Ночлег»). */
+fun Entry.placeKind(): PlaceKind? = if (imported) PlaceKind.of(this) else when (type) {
+    EntryType.SPRING -> PlaceKind.WATER
+    EntryType.SHOP, EntryType.CAMP -> PlaceKind.ofSub(sub) ?: if (type == EntryType.SHOP) PlaceKind.FOOD else PlaceKind.CAMP
+    else -> null
+}
+
+/** Points of a route are on the map while the route is; places found on the screen belong to no route. */
+fun Entry.onMap(routes: Set<Long>) = !imported || trackId == null || trackId in routes
+
+/** A place found on the map, as a name that stays the same when it is found again. */
+fun placeId(sub: String, lat: Double, lon: Double) = "${PlaceKind.ofSub(sub)?.name} ${Math.round(lat * 10_000)} ${Math.round(lon * 10_000)}"
+
 /** Under which name an entry is shown or hidden: the kind of an imported place, or the type of an own entry. */
 fun Entry.showKey(): String = if (imported) PlaceKind.of(this)?.key ?: GPX_KEY else "own:${type.name}"
 val Entry.markEmoji: String get() = PlaceKind.of(this)?.emoji ?: type.emoji
@@ -67,9 +80,6 @@ fun List<Entry>.placesOnce(): List<Entry> {
     return filter { e -> !e.fromOsm || !e.hasLocation || seen.add("${e.sub} ${Math.round(e.lat!! * 10_000)} ${Math.round(e.lon!! * 10_000)}") }
 }
 
-/** The diary's entries and the points of the routes that are shown. */
-fun List<Entry>.placesOnceOn(routes: Set<Long>): List<Entry> = filter { !it.imported || it.trackId in routes }.placesOnce()
-
 /**
  * Places along a route, from OpenStreetMap. The search file of a country knows all the kinds and needs no network; where
  * there is none, the Overpass API is asked, and without a network the drawn offline map, which knows only a part of them.
@@ -78,6 +88,10 @@ fun List<Entry>.placesOnceOn(routes: Set<Long>): List<Entry> = filter { !it.impo
  */
 object Pois {
     const val MARK = "OSM"
+
+    /** What to tell when nothing answered. */
+    fun why(e: Throwable) = if (e is java.net.UnknownHostException || e is java.net.ConnectException) "Не нашёл: нет файла поиска для этих мест и нет интернета"
+        else "Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту"
 
     /** [part]: neither the search file nor the network was there, so some kinds may be missing. */
     class Result(val list: List<Found>, val source: String, val part: Boolean)
@@ -142,6 +156,44 @@ object Pois {
         return Result(out, r.source, r.part)
     }
 
+    /** Places on a piece of the map, the nearest to its middle first. With [quiet] only the search files are asked; null = they do not know this area. */
+    fun findIn(ctx: Context, a: Area, kinds: Set<PlaceKind>, quiet: Boolean): Result? {
+        val finds = kinds.map { it.find }.toSet()
+        val known = SearchIndex.inside(ctx, finds, a)
+        // The middle and the points halfway to the corners
+        val spots = listOf(0.5 to 0.5, 0.25 to 0.25, 0.25 to 0.75, 0.75 to 0.25, 0.75 to 0.75)
+            .map { (y, x) -> a.south + (a.north - a.south) * y to a.west + (a.east - a.west) * x }
+        val r = if (SearchIndex.covers(ctx, spots)) Result(known, "поиск на телефоне", false)
+        else if (quiet) return null
+        else runCatching {
+            val box = "(%.4f,%.4f,%.4f,%.4f)".format(Locale.US, a.south, a.west, a.north, a.east)
+            Result(ask(finds.flatMap { it.osm }.joinToString("") { "nwr$box$it;" }) + known, "интернет", false)
+        }.getOrElse { e ->
+            val drawn = drawn(ctx) { files -> read(files, tilesOf(a)) }
+            if (drawn == null && known.isEmpty()) throw e
+            Result(known + drawn.orEmpty(), "офлайн-карта", true)
+        }
+        val out = ArrayList<Found>()
+        for (f in r.list.filter { PlaceKind.ofSub(it.sub) in kinds && it.lat in a.south..a.north && it.lon in a.west..a.east }
+            .sortedBy { SearchText.near(a.lat, a.lon, it.lat, it.lon) }) {
+            if (out.none { same(it.sub, it.lat, it.lon, f) }) out += f
+            if (out.size >= MOST) break
+        }
+        return Result(out, r.source, r.part)
+    }
+
+    /** More places than this on one screen help nobody. */
+    const val MOST = 300
+
+    private fun tilesOf(a: Area): Set<Long> {
+        val tiles = HashSet<Long>()
+        for (x in tileX(a.west, 14)..tileX(a.east, 14)) for (y in tileY(a.north, 14)..tileY(a.south, 14)) {
+            if (tiles.size > 1500) return tiles
+            tiles += x.toLong() shl 32 or y.toLong()
+        }
+        return tiles
+    }
+
     /** One place told twice: by two files, or once as a point and once as a house. */
     fun same(sub: String, lat: Double, lon: Double, f: Found) =
         Math.abs(lat - f.lat) < 0.001 && PlaceKind.ofSub(sub) == PlaceKind.ofSub(f.sub) && Geo.dist(lat, lon, f.lat, f.lon) < 40
@@ -153,12 +205,7 @@ object Pois {
     }
 
     /** Reads the offline map files: zoom-14 tiles around the route, with everything visible down to zoom 17. */
-    private fun offline(ctx: Context, line: Line): List<Found>? =
-        // Hiking maps come first: they also know wells and village shops, which the plain ones leave out
-        read(OfflineMaps.files(ctx, MapKind.HIKING), line) ?: read(OfflineMaps.files(ctx, MapKind.PLAIN), line)
-
-    private fun read(files: List<java.io.File>, line: Line): List<Found>? {
-        if (files.isEmpty()) return null
+    private fun offline(ctx: Context, line: Line): List<Found>? {
         val tiles = HashSet<Long>()
         // Drawn tiles are slow to read, so not further than 5 km here
         for (i in line.lat.indices) {
@@ -166,6 +213,15 @@ object Pois {
             for (x in tileX(line.lon[i] - dx, 14)..tileX(line.lon[i] + dx, 14))
                 for (y in tileY(line.lat[i] + dy, 14)..tileY(line.lat[i] - dy, 14)) tiles += x.toLong() shl 32 or y.toLong()
         }
+        return drawn(ctx) { read(it, tiles) }
+    }
+
+    /** Hiking maps come first: they also know wells and village shops, which the plain ones leave out. */
+    private fun drawn(ctx: Context, read: (List<java.io.File>) -> List<Found>?) =
+        read(OfflineMaps.files(ctx, MapKind.HIKING)) ?: read(OfflineMaps.files(ctx, MapKind.PLAIN))
+
+    private fun read(files: List<java.io.File>, tiles: Set<Long>): List<Found>? {
+        if (files.isEmpty()) return null
         val out = ArrayList<Found>()
         var covered = false
         for (f in files) {
@@ -194,10 +250,13 @@ object Pois {
             val pts = (from..minOf(from + piece, line.lat.size - 1)).joinToString(",") { "%.4f,%.4f".format(Locale.US, line.lat[it], line.lon[it]) }
             // Between two points the route may bend away a little; what is too far is left out later
             val a = "(around:${(line.radius + 500).toInt()},$pts)"
-            val q = "[out:json][timeout:60];(" + kinds.flatMap { it.osm }.joinToString("") { "nwr$a$it;" } + ");out center 4000;"
-            val els = JSONObject(SearchOnline.overpass(q)).getJSONArray("elements")
-            for (k in 0 until els.length()) SearchOnline.read(els.getJSONObject(k))?.let { out += it }
+            out += ask(kinds.flatMap { it.osm }.joinToString("") { "nwr$a$it;" })
         }
         return out
+    }
+
+    private fun ask(what: String): List<Found> {
+        val els = JSONObject(SearchOnline.overpass("[out:json][timeout:60];($what);out center 4000;")).getJSONArray("elements")
+        return (0 until els.length()).mapNotNull { SearchOnline.read(els.getJSONObject(it)) }
     }
 }
