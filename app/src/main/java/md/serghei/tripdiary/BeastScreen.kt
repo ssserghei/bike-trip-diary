@@ -516,7 +516,6 @@ fun BeastSheet(state: AppState) {
                     val done = e.copy(type = EntryType.BEAST, sub = b?.name ?: Beasts.OTHER, title = name.trim())
                     val id = state.save(done)
                     close()
-                    android.util.Log.i("BEASTCHK", "saved id=$id fresh=$fresh asking=${Beasts.asking}")
                     if (fresh) { Beasts.won = done.copy(id = id); Sfx.play(Sfx.Kind.JOIN) }
                     else {
                         val n = if (b == null) 0 else Beasts.met(state.entries)[b]?.size ?: 1
@@ -534,12 +533,12 @@ fun BeastSheet(state: AppState) {
 /** A new animal in the book: the card in full screen. Only for the first meeting, so that it does not become a bore. */
 @Composable
 fun BeastWon(state: AppState) {
-    android.util.Log.i("BEASTCHK", "won=${Beasts.won}")
     val e = Beasts.won ?: return
     val b = Beasts.of(e) ?: return
     val ctx = LocalContext.current
-    val close = { android.util.Log.i("BEASTCHK", "closed", Exception()); Beasts.won = null }
-    BackHandler { close() }
+    // Not named close: inside Path.apply that name would win over Path.close
+    val leave = { Beasts.won = null }
+    BackHandler { leave() }
     val met = remember(state.version) { Beasts.met(state.entries) }
     // The goal this animal brings closer
     val goal = remember(state.version) {
@@ -595,9 +594,9 @@ fun BeastWon(state: AppState) {
                 // Only a word: the place of the meeting is not told
                 if (Party.mates.isNotEmpty()) Button(onClick = {
                     Squad.send(ctx, "", "🐾 " + Lang.tr("Встретил:") + " " + Lang.tr(b.name).lowercase() + (if (e.title.isNotBlank()) ", «${e.title}»" else ""))
-                    Near.flush(); close(); state.message = "Рассказал отряду"
+                    Near.flush(); leave(); state.message = "Рассказал отряду"
                 }, modifier = Modifier.weight(1f).height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0x33FFFFFF), contentColor = Color.White)) { Text("Отряду 💬") }
-                Button(onClick = close, modifier = Modifier.weight(1f).height(50.dp),
+                Button(onClick = leave, modifier = Modifier.weight(1f).height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF2C14E), contentColor = Color(0xFF1D1B16))) { Text("Дальше", fontWeight = FontWeight.Bold) }
             }
         }

@@ -121,7 +121,6 @@ tapt "Карта"; sleep 3; buttons; shot 27-map-stork
 # ---------- a second meeting: only a line at the top. By a name typed in
 tapt "Событие"; sleep 1; tapt "Зверь"; sleep 2; tapt "Другой"; sleep 1; tapt "Кто это был"; sleep 1; adb shell input text "Mole"; sleep 1; shot 28-other-keyboard; hidekb
 tapt "🐾 В бестиарий"; sleep 1; shot 29-other-saved; sleep 4
-adb logcat -d -s BEASTCHK:I
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
