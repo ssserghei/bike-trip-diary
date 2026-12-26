@@ -103,7 +103,7 @@ object Near {
         handler.removeCallbacks(tick)
         client?.let { it.stopAdvertising(); it.stopDiscovery(); it.stopAllEndpoints(); status = "остановлено" }
         client = null
-        linked.clear(); asking.clear(); strangers.clear()
+        linked.clear(); asking.clear(); strangers.clear(); reach = emptySet(); pulled.clear()
     }
 
     private fun mateByPid(pid: String) = Party.mates.firstOrNull { it.secret.isNotBlank() && it.pid == pid }
@@ -142,19 +142,41 @@ object Near {
                 send(id, mate)
             } else if (result.status.isSuccess && pid != null) strangers[id] = pid
         }
-        override fun onDisconnected(id: String) { linked.remove(id); strangers.remove(id); describe() }
+        override fun onDisconnected(id: String) { linked.remove(id); pulled.remove(id); strangers.remove(id); describe() }
     }
 
+    /** Ids of companions in direct reach now, readable from any thread. */
+    @Volatile var reach: Set<String> = emptySet()
+        private set
+
     private fun describe() {
+        reach = linked.values.map { it.pid }.toSet()
         status = if (linked.isEmpty()) "ищу спутников рядом…"
         else "на связи: " + linked.values.joinToString { "${it.avatar} ${it.label}" }
     }
 
     private val tick = object : Runnable {
         override fun run() {
-            for ((id, mate) in linked) send(id, mate)
+            for ((id, mate) in linked) { send(id, mate); pull(id, mate) }
             handler.postDelayed(this, 30_000)
         }
+    }
+
+    /** When a frame about files last came or went on this link: a transfer that goes on is not asked for again. */
+    private val pulled = HashMap<String, Long>()
+
+    /** Asks a companion for the photos and voice we still lack; the answers bring the next requests themselves. */
+    private fun pull(endpoint: String, mate: Mate) {
+        val c = app ?: return
+        if (System.currentTimeMillis() - (pulled[endpoint] ?: 0L) < 10_000) return
+        val fresh = mateByPid(mate.pid) ?: return
+        Media.ask(c, fresh.pid)?.let { frame(endpoint, fresh, it) }
+    }
+
+    private fun frame(endpoint: String, mate: Mate, plain: ByteArray) {
+        val c = app ?: return
+        pulled[endpoint] = System.currentTimeMillis()
+        client?.sendPayload(endpoint, Payload.fromBytes(Party.encrypt(Party.pairKey(c, mate), plain)))
     }
 
     private val strangers = HashMap<String, String>() // endpoint id → advertised id of a phone we do not know
@@ -212,6 +234,12 @@ object Near {
             val mate = linked[id]?.let { mateByPid(it.pid) } ?: return
             // Wrong key or tampered data: drop silently
             val plain = Party.decrypt(Party.pairKey(c, mate), data) ?: return
+            if (Media.isFrame(plain)) {
+                val next = runCatching { Media.answer(c, mate, plain) }.getOrNull()
+                // No answer: this side has nothing more to ask for or to give, the next request may go at once
+                if (next != null) frame(id, mate, next) else pulled.remove(id)
+                return
+            }
             val o = runCatching { JSONObject(String(plain, Charsets.UTF_8)) }.getOrNull() ?: return
             Party.confirm(c, mate.pid)
             Party.heard(
@@ -221,6 +249,7 @@ object Near {
             )
             Squad.heardLoc(mate.pid, o.optString("loc"))
             o.optJSONObject("dr")?.let { Squad.absorb(c, mate, it) }
+            pull(id, mate)
             o.optJSONArray("g")?.let { a ->
                 val known = inbox.map { it.id }.toSet()
                 val fresh = (0 until a.length()).map { Gift.from(a.getJSONObject(it)) }
