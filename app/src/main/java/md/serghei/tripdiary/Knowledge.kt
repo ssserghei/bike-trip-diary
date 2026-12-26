@@ -2,18 +2,14 @@ package md.serghei.tripdiary
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -28,13 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,12 +39,12 @@ class Article(
     val use: String,
     val steps: List<String>,
     val tip: String = "",
-    /** Key of a drawing in [KnotArt], if there is one. */
-    val art: String? = null,
+    /** Knots only: how the knot behaves. A knot has a picture for every step: assets/knots/<id>_<step>.webp. */
+    val traits: Set<Trait> = emptySet(),
 )
 
 enum class Section(val emoji: String, val title: String, val doneWord: String, val about: String) {
-    KNOTS("🪢", "Узлы", "Умею вязать", "прямой, восьмёрка, булинь…"),
+    KNOTS("🪢", "Узлы", "Умею вязать", "гамак, тент, дрова, петли…"),
     REPAIR("🔧", "Ремонт в пути", "Умею", "камера, цепь, тросик…"),
     AID("⛑", "Первая помощь", "Знаю", "раны, перегрев, укусы…"),
     CAMP("⛺", "Лагерь", "Знаю", "палатка, тент, вода…"),
@@ -83,98 +72,7 @@ object Knowledge {
 
     const val REPAIR_MARK = "Ремонт"
 
-    val all: List<Article> = listOf(
-        // ---------- knots ----------
-        Article("reef", Section.KNOTS, "🪢", "Прямой узел",
-            "Связать два конца одной толщины: бинт, шнурки, свёрток, стяжка тента. Не для страховки и не для верёвок разной толщины — проскальзывает.",
-            listOf(
-                "Возьми по концу в каждую руку. Правый положи на левый и обнеси вокруг него — получился полуузел.",
-                "Теперь тот же конец (он оказался слева) положи на правый и снова обнеси: «правый на левый, потом левый на правый».",
-                "Проверь: с каждой стороны оба конца одной верёвки выходят из петли другой вместе, по одну сторону. Если врозь — это «бабий» узел, он ползёт.",
-                "Затяни, потянув за все четыре конца.",
-            ),
-            "Под нагрузкой на тонких скользких шнурах добавь по контрольному узлу на каждом конце.", art = "reef"),
-        Article("eight", Section.KNOTS, "8️⃣", "Восьмёрка",
-            "Стопорный узел на конце верёвки: чтобы шнур не выскочил из люверса, блока или стяжки. Не затягивается намертво.",
-            listOf(
-                "Сделай петлю: положи ходовой конец поверх верёвки.",
-                "Обнеси конец вокруг верёвки сзади.",
-                "Проведи конец в первую петлю спереди назад.",
-                "Затяни. Рисунок узла должен быть похож на цифру 8.",
-            ),
-            "Если вязать восьмёрку сложенной вдвое верёвкой, получится надёжная петля на конце — «проводник-восьмёрка».", art = "eight"),
-        Article("bowline", Section.KNOTS, "🐇", "Булинь (беседочный)",
-            "Незатягивающаяся петля на конце: привязать верёвку к дереву, кольцу, раме; петля для вытаскивания. Легко развязывается после нагрузки.",
-            listOf(
-                "На верёвке сделай маленькую петлю-«нору» так, чтобы часть, идущая к ходовому концу, лежала сверху.",
-                "Ходовым концом обхвати опору — это будет большая петля. «Заяц вылезает из норы»: проведи конец в маленькую петлю снизу вверх.",
-                "«Обегает дерево»: обнеси конец сзади вокруг основной верёвки.",
-                "«Прячется в нору»: верни конец в маленькую петлю сверху вниз, рядом с самим собой.",
-                "Затяни: тяни основную верёвку против двух ветвей конца.",
-            ),
-            "Оставляй хвост не короче ладони. Для важных нагрузок закрепи хвост контрольным узлом: при рывках без нагрузки булинь может распуститься.", art = "bowline"),
-        Article("clove", Section.KNOTS, "🪵", "Выбленка (стремя)",
-            "Быстро привязать верёвку к столбу, колышку, ветке, раме: начало оттяжки, сушилка, подвесить мешок с едой.",
-            listOf(
-                "Обнеси верёвку вокруг опоры один раз.",
-                "Перекрести ходовой конец поверх первого витка и сделай второй оборот в ту же сторону.",
-                "Пропусти конец под получившийся перекрёст.",
-                "Затяни. С лицевой стороны видна диагональ, из-под которой концы выходят в разные стороны; сзади — два параллельных витка.",
-            ),
-            "Держит, пока есть нагрузка с обеих сторон. На гладкой трубе или при рывках добавь полуштык на основной верёвке.", art = "clove"),
-        Article("halfhitch", Section.KNOTS, "➰", "Два полуштыка",
-            "Привязать верёвку к кольцу, дереву, багажнику. Простой и надёжный, легко развязать.",
-            listOf(
-                "Обнеси конец вокруг опоры (лучше дважды — «коровий обнос» меньше трётся).",
-                "Обнеси конец вокруг основной верёвки и пропусти в получившуюся петлю — первый полуштык.",
-                "Повтори ещё раз в ту же сторону, ниже первого — второй полуштык.",
-                "Сдвинь полуштыки к опоре и затяни.",
-            ),
-            "Оба полуштыка в одну сторону: на основной верёвке должна получиться та же выбленка."),
-        Article("tautline", Section.KNOTS, "🎚", "Регулируемая петля для оттяжек",
-            "Оттяжки палатки и тента: узел ездит по верёвке рукой, а под нагрузкой держит. Подтянуть тент без перевязывания.",
-            listOf(
-                "Обнеси конец вокруг колышка и верни к основной верёвке.",
-                "Сделай два оборота вокруг основной верёвки внутрь петли (в сторону колышка).",
-                "Третий оборот сделай снаружи петли, выше первых двух, и пропусти конец под себя.",
-                "Расправь витки вплотную. Двигай узел рукой, чтобы натянуть оттяжку.",
-            ),
-            "На скользком шнуре добавь третий оборот внутри петли."),
-        Article("prusik", Section.KNOTS, "🧗", "Схватывающий (прусик)",
-            "Петля из тонкого шнура, которая ездит по толстой верёвке без нагрузки и намертво держит под нагрузкой: натяжитель, подвес, полиспаст.",
-            listOf(
-                "Нужна петля из шнура заметно тоньше основной верёвки (в 1,5–2 раза).",
-                "Приложи петлю к верёвке и обнеси её вокруг верёвки, пропуская узелок петли внутрь неё самой.",
-                "Сделай так три оборота, укладывая витки рядом, без перехлёстов.",
-                "Потяни за петлю: витки должны обжать верёвку. Чтобы сдвинуть — сними нагрузку и двигай за витки, а не за петлю.",
-            ),
-            "На мокрой и обледенелой верёвке держит хуже — добавь оборот."),
-        Article("grapevine", Section.KNOTS, "🔗", "Грейпвайн (двойной рыбацкий)",
-            "Связать два шнура насовсем или сделать петлю из репшнура (для прусика). Очень надёжен, но после нагрузки туго развязывается.",
-            listOf(
-                "Положи концы навстречу друг другу с запасом в две ладони.",
-                "Первым концом сделай два оборота вокруг второй верёвки, двигаясь назад, к своей верёвке, и пропусти конец внутрь этих оборотов.",
-                "То же самое сделай вторым концом вокруг первой верёвки.",
-                "Затяни каждый узел и стяни их друг к другу. С одной стороны видны два креста, с другой — четыре параллельных витка.",
-            )),
-        Article("timber", Section.KNOTS, "🌲", "Удавка",
-            "Быстро зацепить бревно, охапку дров, свёрнутый коврик. Чем сильнее тянешь, тем крепче держит; без нагрузки распускается сам.",
-            listOf(
-                "Обнеси конец вокруг бревна.",
-                "Обведи конец вокруг основной верёвки.",
-                "Обмотай конец 3–4 раза вокруг самого себя — вдоль той части, что лежит на бревне.",
-                "Потяни за основную верёвку: петля затянется и прижмёт обороты.",
-            )),
-        Article("fig8loop", Section.KNOTS, "♾", "Проводник-восьмёрка",
-            "Надёжная петля на конце или в середине верёвки: карабин, подвес груза, точка крепления. Основной узел альпинистов.",
-            listOf(
-                "Сложи верёвку вдвое — получится сдвоенный конец.",
-                "Сдвоенным концом завяжи обычную восьмёрку: петля поверх, обнести сзади, в петлю спереди.",
-                "Расправь: пряди идут парами, не перекрещиваясь.",
-                "Затяни, потянув по очереди за каждую из четырёх ветвей.",
-            ),
-            "Хвост оставляй не короче десяти диаметров верёвки."),
-
+    val all: List<Article> = Knots.all + listOf(
         // ---------- repair ----------
         Article("patch", Section.REPAIR, "🩹", "Заклеить камеру",
             "Прокол в пути, запасной камеры нет или она уже использована.",
@@ -389,29 +287,6 @@ object Knowledge {
     )
 }
 
-/** A knot drawing from [KnotArt]. */
-@Composable
-fun KnotPicture(key: String) {
-    val art = KnotArt.all[key] ?: return
-    val (h, strokes) = art
-    Canvas(
-        Modifier.fillMaxWidth().aspectRatio(220f / h).clip(RoundedCornerShape(12.dp)).background(Color(0xFFFBF3E2))
-    ) {
-        val k = size.width / 220f
-        for (s in strokes) {
-            val path = Path()
-            for (i in 0 until s.pts.size / 2) {
-                val o = Offset(s.pts[i * 2] * k, s.pts[i * 2 + 1] * k)
-                if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
-            }
-            s.casing?.let {
-                drawPath(path, Color(it), style = Stroke((s.width + 4f) * k, cap = StrokeCap.Butt, join = StrokeJoin.Round))
-            }
-            drawPath(path, Color(s.color), style = Stroke(s.width * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
-
 /** Where the knowledge base is open: its first page, a section, the bestiary or one animal. Kept while an entry is being edited. */
 sealed class KnowPage {
     object Home : KnowPage()
@@ -440,6 +315,8 @@ fun KnowledgeScreen(state: AppState) {
     val page = Knowledge.page
     if (a == null && page == KnowPage.Book) { BestiaryBook(state, ::up) { Knowledge.page = KnowPage.Animal(it) }; return }
     if (a == null && page is KnowPage.Animal) { BeastCard(state, page.beast, ::up) { article = it }; return }
+    if (a == null && page is KnowPage.Of && page.section == Section.KNOTS) { KnotsPage(::up) { article = it }; return }
+    if (a != null && a.section == Section.KNOTS) { KnotCard(state, a, ::up); return }
     // Every page starts from its top
     val scroll = androidx.compose.runtime.key(page, a) { rememberScrollState() }
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -478,10 +355,6 @@ fun KnowledgeScreen(state: AppState) {
             TextButton(onClick = { article = null }) { Text("← ${a.section.emoji} ${a.section.title}") }
             Text("${a.emoji} ${a.title}", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(a.use, fontSize = 14.sp)
-            a.art?.let { KnotPicture(it) }
-            if (a.section == Section.KNOTS && a.art != null) {
-                Text("Схема рыхлого узла: где верёвка прервана, она проходит снизу.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
             a.steps.forEachIndexed { i, step ->
                 Row {
                     Text("${i + 1}.", fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = 8.dp))
