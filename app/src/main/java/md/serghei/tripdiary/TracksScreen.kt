@@ -106,7 +106,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
                 list.forEachIndexed { i, m ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
-                        Modifier.fillMaxWidth().clickable { onOpen(m) }.heightIn(min = 45.dp).padding(horizontal = 12.dp),
+                        Modifier.fillMaxWidth().clickable { onOpen(m) }.heightIn(min = 42.dp).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val hot = m == More.PARTY && waits || m == More.UPDATE && Updater.found != null
