@@ -32,10 +32,14 @@ s=open('/tmp/u.xml',encoding='utf-8').read(); r=[]
 for m in re.finditer(r'<node [^>]*?text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s):
     t=html.unescape(m[1]).replace('\n',' / ')
     if t and int(m[4])>int(m[2]) and int(m[5])>int(m[3]): r.append(t)
-print('@@T',sys.argv[1]+':',' | '.join(r)[:2500])
+print('@@T',sys.argv[1]+':',' | '.join(r)[:6000])
 PY
 }
 shot() { adb exec-out screencap -p > $OUT/$1.png; dump; texts "$1"; }
+# The strip with «Отменить» stays for 10 s, and reading the screen takes a good part of that: before taking an action back
+# only a picture is taken, and «Отменить» is touched where the strip always puts it, without looking for it
+snap() { adb exec-out screencap -p > $OUT/$1.png; }
+undo() { echo "tap Отменить (where the strip puts it) at 694 350"; adb shell input tap 694 350; sleep 2; }
 dump() { # the screen as uiautomator sees it → /tmp/u.xml; a busy screen is asked again
   for k in 1 2 3 4; do
     adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
@@ -144,17 +148,17 @@ tapt "Съел, выпил"; sleep 3; shot 03-bag-note
 # ---------- the upgrade has sorted gear and supplies into the new sections; the note tells about it and can take it back
 up; up; shot 04-sections-a; up; up; shot 05-sections-b
 # «Вернуть как было» sits next to «Понятно»: a slip of the finger is taken back with «Отменить» (the strip stays for 10 s)
-top; tapt "Вернуть как было"; sleep 1; adb exec-out screencap -p > $OUT/06-sections-undone.png
-tapt "Отменить"; sleep 2; shot 07-bag-top; up; up; shot 07b-sections-again; top
+top; tapt "Вернуть как было"; snap 06-sections-undone
+undo; shot 07-bag-top; up; up; shot 07b-sections-again; top
 
 # ---------- a stop: a touch on a drink opens the panel at the bottom; nothing is written before the one button
 tile "Вода в бутылке"; sleep 1; shot 08-panel
 slide 0 0.97 0.62; shot 09-panel-drank
 tile "Печенье"; tapx "Съел 1"; sleep 1; shot 10-second-thing
 tapx "✕"; sleep 1; shot 11-stop-waits
-tapt "Записать привал"; sleep 1; shot 12-stop-written
-tapt "Отменить"; sleep 2; shot 13-stop-undone
-sleep 8
+tapt "Записать привал"; snap 12-stop-written
+undo; shot 13-stop-undone
+sleep 6
 # One sip, written for good: the bottle is not full any more
 tile "Вода в бутылке"; tapt "Глоток"; sleep 1; shot 14-sip-marked; tapt "Записать: выпил"; sleep 10
 # ---------- the word is a choice: eaten, or simply less taken along; to the right is «put in more»
@@ -162,23 +166,30 @@ tile "Орехи"; slide 0 0.97 0.5; tapt " г ▾"; sleep 1; shot 15-verb-menu
 tapt "Не ел"; sleep 1; shot 16-less-taken
 tapt "Как было"; sleep 1
 tapx "＋"; tapx "＋"; sleep 1; shot 17-put-in-more
-tapt "Как было"; sleep 1; shut
+# Put in more: where it came from is one touch away, and the purchase starts with that thing and that amount
+tapt "Купил: цена"; sleep 2; shot 17b-buy-with-amount; back; sleep 1; shut
 # ---------- leaving the bag writes what was marked by itself
 tile "Батончик"; tapx "Съел 1"; sleep 1; tapt "Карта"; sleep 2; shot 18-written-on-leaving
 sleep 9; bag
+# Leaving the app does the same: what was marked is not lost
+tile "Кофе"; tapx "Выпил 1"; sleep 1; adb shell input keyevent 3; sleep 4; run; shot 18b-written-on-home; sleep 5
 # ---------- things carry their state in the name and in the look; a rotten apple can be eaten, and it costs
 top; shot 19-shabby-food
 tile "Гнилое"; sleep 1; shot 20-rotten-panel
 tapx "Съел 1"; sleep 1; tapt "Записать: съел"; sleep 1; shot 21-ate-rotten; sleep 9
-tile "Заплесн"; sleep 1; shot 22-moldy-panel; tapt "Выбросить"; sleep 1; shot 23-moldy-thrown; tapt "Отменить"; sleep 2; shut
+tile "Заплесн"; sleep 1; shot 22-moldy-panel
+# A stop of two things, one of them spoiled: what it has cost is said first
+tapx "Съел 1"; sleep 1; tile "Вода в бутылке"; tapt "Глоток"; sleep 1; tapt "Записать привал"; snap 22b-stop-with-moldy; undo; sleep 1
+tile "Заплесн"; sleep 1; tapt "Выбросить"; snap 23-moldy-thrown; undo; shot 23b-moldy-back; shut
 show "Дождевик"; shot 24-shabby-clothes
 tapt "ермоноски"; sleep 2; shot 25-card-socks; back
 # ---------- the card: the section under the name is a choice
-tile "Верёвка"; sleep 1; tapt "Снаряжение ▾"; sleep 1; shot 26-section-menu
+show "Верёвка" 640 1500; tapt "Верёвка"; sleep 1; tapt "Снаряжение ▾"; sleep 1; shot 26-section-menu
 tapt "Ночёвка"; sleep 2; shot 27-section-changed; back; sleep 8
 # ---------- dragging: three targets, none of them «Съесть»; a thing let go over a thing of another section moves there
-show "Ложка" 850 1350; drag "Ложка" "Выбросить" 0 0 28-drag-targets; shot 29-thrown; tapt "Отменить"; sleep 2
-show "Нож" 850 1350; drag "Нож" "Палатка" 0 0 30-drag-over-thing; shot 31-moved-by-drag; sleep 9
+show "Ложка" 850 1350; drag "Ложка" "Выбросить" 0 0 28-drag-targets; snap 29-thrown; undo; shot 29b-thrown-back
+show "Нож" 850 1350; drag "Нож" "Палатка" 0 0 30-drag-over-thing; snap 31-moved-by-drag; undo; shot 31b-moved-back
+show "Нож" 850 1350; drag "Нож" "Палатка" 0 0 ""; sleep 9
 top; show "Сыр" 600 1350; drag "Сыр" "Вода в бутылке" 0 0 ""; shot 32-drag-refused; sleep 5
 # An empty cell: there is nothing to hand over or to leave, those targets are dim and take nothing
 show "Чай" 600 1350; drag "Чай" "На землю" 0 0 33-drag-dim; shot 34-drag-dim-after; sleep 5
@@ -193,8 +204,13 @@ tapt "🥟 Пирожок"; sleep 1; tapx "4"; sleep 1; shot 40-buy-nothing-eate
 tapx "1" -1; sleep 1; shot 41-buy-one-eaten
 up 1400 800; tapt "Ещё вещь из этой покупки"; sleep 1; tapt "🚰 Вода в бутылке"; sleep 1; tapx "500 мл"; sleep 1
 up 1400 800; typein "ЗАПЛАТИЛ" 55; shot 42-buy-two-things
-tapt "Готово: записать"; sleep 2; shot 43-bought
-tapt "Отменить"; sleep 2; shot 44-buy-undone; sleep 8
+tapt "Готово: записать"; snap 43-bought
+undo; shot 44-buy-undone; tapt "Дневник"; sleep 2; shot 44b-diary-after-undo; bag
+# The same purchase once more, for good: the diary and the bag keep it
+tapx "＋"; sleep 1; tapt "Купил в дороге"; sleep 2
+tapt "🥟 Пирожок"; sleep 1; tapx "4"; sleep 1; tapx "1" -1; sleep 1
+up 1400 800; tapt "Ещё вещь из этой покупки"; sleep 1; tapt "🚰 Вода в бутылке"; sleep 1; tapx "500 мл"; sleep 1
+up 1400 800; typein "ЗАПЛАТИЛ" 55; tapt "Готово: записать"; sleep 1; shot 44c-bought-again; sleep 9
 # Got for nothing, a thing the bag does not know, all of it eaten at once
 tapx "＋"; sleep 1; tapt "Купил в дороге"; sleep 2; tapt "🎁 Бесплатно"; sleep 1
 typein "" Burger; shot 45-free-new-thing
