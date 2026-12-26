@@ -206,6 +206,8 @@ object Geo {
 
     // ---------- position along a route ----------
 
+    private const val BLOCK = 64
+
     class RouteIndex(val p: TrackPoints) {
         private val lat0 = p.lat.average()
         private val kx = 111320.0 * cos(Math.toRadians(lat0))
@@ -217,6 +219,17 @@ object Geo {
         }
         val total get() = if (cum.isEmpty()) 0.0 else cum.last()
 
+        /** For every [BLOCK] segments the box they lie in: least and greatest x, least and greatest y. */
+        private val box = DoubleArray((maxOf(p.size - 1, 0) + BLOCK - 1) / BLOCK * 4).also { o ->
+            for (b in 0 until o.size / 4) {
+                var x0 = Double.MAX_VALUE; var x1 = -Double.MAX_VALUE; var y0 = Double.MAX_VALUE; var y1 = -Double.MAX_VALUE
+                for (i in b * BLOCK..minOf(b * BLOCK + BLOCK, p.size - 1)) {
+                    x0 = minOf(x0, x[i]); x1 = maxOf(x1, x[i]); y0 = minOf(y0, y[i]); y1 = maxOf(y1, y[i])
+                }
+                o[b * 4] = x0; o[b * 4 + 1] = x1; o[b * 4 + 2] = y0; o[b * 4 + 3] = y1
+            }
+        }
+
         /** along = metres from route start, offset = metres off the route, left = on the left side. */
         class Proj(val along: Double, val offset: Double, val left: Boolean)
 
@@ -224,7 +237,14 @@ object Geo {
             if (p.size < 2) return null
             val px = lon * kx; val py = lat * ky
             var best = Double.MAX_VALUE; var bestAlong = 0.0; var bestCross = 0.0
-            for (i in 1 until p.size) {
+            var i = 0
+            while (++i < p.size) {
+                if ((i - 1) % BLOCK == 0) {
+                    // The whole block is further than what is already found: a route of 1400 km has a hundred thousand points
+                    val b = (i - 1) / BLOCK * 4
+                    val ox = maxOf(box[b] - px, px - box[b + 1], 0.0); val oy = maxOf(box[b + 2] - py, py - box[b + 3], 0.0)
+                    if (hypot(ox, oy) >= best) { i += BLOCK - 1; continue }
+                }
                 val ax = x[i - 1]; val ay = y[i - 1]
                 val dx = x[i] - ax; val dy = y[i] - ay
                 val len2 = dx * dx + dy * dy

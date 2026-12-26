@@ -6,7 +6,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 13) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 14) {
     private val appContext = context.applicationContext
 
 
@@ -78,6 +78,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         addBagOrder(db)
         addKcalGuess(db)
         addSections(db)
+        addPinned(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -96,7 +97,11 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 11) addBagOrder(db)
         if (oldVersion < 12) addKcalGuess(db)
         if (oldVersion < 13) addSections(db)
+        if (oldVersion < 14) addPinned(db)
     }
+
+    /** v14: marks pinned to the map. */
+    private fun addPinned(db: SQLiteDatabase) { db.execSQL("ALTER TABLE entries ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0") }
 
     /**
      * v13: kitchen, sleeping, hygiene and papers get sections of their own. A thing of a mixed section says itself whether
@@ -484,6 +489,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             put("title", e.title)
             if (e.kcal != null) put("kcal", e.kcal) else putNull("kcal")
             put("kcal_est", if (e.kcalEst && e.kcal != null) 1 else 0)
+            put("pinned", if (e.pinned) 1 else 0)
             if (e.waterMl != null) put("water", e.waterMl) else putNull("water")
             put("place", e.place)
             put("note", e.note)
@@ -497,6 +503,27 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         val db = writableDatabase
         return if (e.id == 0L) db.insert("entries", null, v)
         else { db.update("entries", v, "id=?", arrayOf(e.id.toString())); e.id }
+    }
+
+    /** Many entries at once: all of them or none. */
+    fun saveAll(list: List<Entry>) {
+        if (list.isEmpty()) return
+        val db = writableDatabase
+        db.beginTransaction()
+        try { list.forEach { save(it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
+    }
+
+    fun pinEntries(ids: List<Long>, on: Boolean) {
+        val db = writableDatabase
+        val v = ContentValues().apply { put("pinned", if (on) 1 else 0) }
+        db.beginTransaction()
+        try { ids.forEach { db.update("entries", v, "id=?", arrayOf(it.toString())) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
+    }
+
+    fun deleteEntries(ids: List<Long>) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try { ids.forEach { deleteEntry(it) }; db.setTransactionSuccessful() } finally { db.endTransaction() }
     }
 
     fun deleteEntry(id: Long) {
@@ -517,6 +544,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
             title = getString(col("title")),
             kcal = int("kcal"), waterMl = int("water"),
             kcalEst = getInt(col("kcal_est")) != 0,
+            pinned = getInt(col("pinned")) != 0,
             place = getString(col("place")),
             note = getString(col("note")),
             photos = if (photos.isBlank()) emptyList() else photos.split("\n"),
@@ -637,6 +665,8 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         try {
             val a = arrayOf(id.toString())
             db.delete("points", "track_id=?", a)
+            // What was pinned stays on the map without the route
+            db.execSQL("UPDATE entries SET track_id=NULL WHERE track_id=? AND imported=1 AND pinned=1", a)
             db.delete("entries", "track_id=? AND imported=1", a)
             db.delete("tracks", "id=?", a)
             db.setTransactionSuccessful()

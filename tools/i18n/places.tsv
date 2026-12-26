@@ -1,0 +1,72 @@
+из OpenStreetMap	from OpenStreetMap	din OpenStreetMap
+убрал	removed	am scos
+Ничего такого рядом с маршрутом нет (источник: {})	Nothing like that near the route (source: {})	Nimic de acest fel lângă traseu (sursa: {})
+Новых меток: {}	New marks: {}	Marcaje noi: {}
+. Нет рядом: 	. None nearby: 	. Nu sunt aproape: 
+Нашёл не всё: сервер карт не ответил	Not everything was found: the map server did not answer	Nu am găsit tot: serverul de hărți nu a răspuns
+Не нашёл: нет файла поиска для этих мест и нет интернета	Not found: no search file for this area and no internet	Nu am găsit: nu există fișier de căutare pentru zona asta și nici internet
+Места вдоль маршрута	Places along the route	Locuri de-a lungul traseului
+Не дальше от маршрута	No further from the route than	Nu mai departe de traseu de
+Что искать	What to look for	Ce să caut
+Убрать {}	Remove {}	Scoate {}
+Все найденные места	All found places	Toate locurile găsite
+🗑 Убрать все найденные: {}	🗑 Remove all found: {}	🗑 Scoate toate cele găsite: {}
+Беру из файла поиска на телефоне. Для мест, которых в нём нет, нужен интернет.	Taken from the search file on the phone. Areas it does not cover need internet.	Iau din fișierul de căutare de pe telefon. Pentru zonele care lipsesc din el e nevoie de internet.
+Беру из интернета (OpenStreetMap). Чтобы работало без связи, скачай поиск: «Ещё» → «Карты без интернета».	Taken from the internet (OpenStreetMap). To have it work offline, download the search: “More” → “Offline maps”.	Iau de pe internet (OpenStreetMap). Ca să meargă fără semnal, descarcă căutarea: „Mai mult” → „Hărți fără internet”.
+🔎 Найти и поставить на карту	🔎 Find and put on the map	🔎 Găsește și pune pe hartă
+Точки из файла маршрута	Points from the route file	Puncte din fișierul traseului
+🗑 Убрал метку	🗑 Mark removed	🗑 Am scos marcajul
+Скрыть все	Hide all	Ascunde tot
+Показать все	Show all	Arată tot
+Мои записи	My entries	Notările mele
+Веломагазины и ремонт	Bike shops and repair	Magazine și reparații de biciclete
+Инструменты и снаряжение	Tools and gear	Unelte și echipament
+Кемпинги	Campsites	Campinguri
+Приюты в горах	Mountain huts	Refugii montane
+Отели и гостевые дома	Hotels and guest houses	Hoteluri și pensiuni
+Аптеки	Pharmacies	Farmacii
+Больницы	Hospitals	Spitale
+Банкоматы	Cash machines	Bancomate
+Заправки	Petrol stations	Benzinării
+Вокзалы	Stations	Gări
+Что посмотреть	Sights	De văzut
+поиск на телефоне	search file on the phone	fișierul de căutare de pe telefon
+🔧 Веломагазины редкие, для них отдельно	🔧 Bike shops are rare, so they have their own distance	🔧 Magazinele de biciclete sunt rare, au distanța lor
+Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту	The map server is busy and did not answer. Try again in a minute	Serverul de hărți e ocupat și nu a răspuns. Mai încearcă peste un minut
+Все	All	Toate
+Мои и закреплённые	Mine and pinned	Ale mele și fixate
+Ремонт	Repair	Reparații
+Аптека, врач	Pharmacy, doctor	Farmacie, medic
+Интересное	Sights	Interesant
+📌 Касайся меток: закреплю или откреплю	📌 Touch marks to pin or unpin them	📌 Atinge marcajele: le fixez sau le eliberez
+🗑 Касайся лишних меток: уберу	🗑 Touch marks you do not need: I'll remove them	🗑 Atinge marcajele de prisos: le scot
+Ближе всего:	Nearest:	Cel mai aproape:
+Таких меток пока нет. Нажми «Найти».	No such marks yet. Tap “Find”.	Încă nu sunt astfel de marcaje. Apasă „Găsește”.
+На экране	On the screen	Pe ecran
+🔎 Найти	🔎 Find	🔎 Găsește
+🔎 Что найти…	🔎 What to find…	🔎 Ce să găsesc…
+Закрепить все на экране: {}	Pin all on the screen: {}	Fixează tot de pe ecran: {}
+Закрепить все показанные: {}	Pin all shown: {}	Fixează tot ce se vede: {}
+Закреплять касанием	Pin by touch	Fixează prin atingere
+Открепить все показанные: {}	Unpin all shown: {}	Eliberează tot ce se vede: {}
+Убирать касанием	Remove by touch	Scoate prin atingere
+Убрать все на экране: {}	Remove all on the screen: {}	Scoate tot de pe ecran: {}
+Убрать все показанные: {}	Remove all shown: {}	Scoate tot ce se vede: {}
+Убрать вместе с закреплёнными: {}	Remove together with the pinned: {}	Scoate împreună cu cele fixate: {}
+📌 Закрепил: {}. Они видны всегда	📌 Pinned: {}. They are always seen	📌 Am fixat: {}. Se văd mereu
+📌 Открепил: {}	📌 Unpinned: {}	📌 Am eliberat: {}
+🗑 Убрал меток: {}	🗑 Marks removed: {}	🗑 Marcaje scoase: {}
+Приблизь карту: на экране слишком большой кусок	Zoom in: the piece of the map on the screen is too big	Apropie harta: bucata de pe ecran e prea mare
+Здесь такого нет (источник: {})	There is nothing like that here (source: {})	Aici nu e nimic de acest fel (sursa: {})
+🔎 Нашёл: {}, из них новых: {}	🔎 Found: {}, new among them: {}	🔎 Am găsit: {}, dintre care noi: {}
+📌 Открепить	📌 Unpin	📌 Eliberează
+📌 Закрепить	📌 Pin	📌 Fixează
+🗑 Убрать	🗑 Remove	🗑 Scoate
+↩️ Снова искать убранные по одной: {}	↩️ Look again for those removed one by one: {}	↩️ Caută din nou cele scoase una câte una: {}
+Это твоя запись. Её можно удалить в дневнике	This is your own entry. It can be deleted in the diary	Este notarea ta. O poți șterge în jurnal
+📍 Еда, вода, ремонт и другие места	📍 Food, water, repair and other places	📍 Mâncare, apă, reparații și alte locuri
+Выбери сверху, что искать: еду, воду, ремонт…	Choose above what to look for: food, water, repair…	Alege sus ce să caut: mâncare, apă, reparații…
+Точки берутся из твоих меток, из файла маршрута и из поиска 🔎.	Points come from your marks, from the route file and from the 🔎 search.	Punctele vin din marcajele tale, din fișierul traseului și din căutarea 🔎.
+Вдоль маршрута	Along the route	De-a lungul traseului
+до {}	up to {}	până la {}
+Мои	Mine	Ale mele
