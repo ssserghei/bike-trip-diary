@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -42,15 +43,19 @@ private sealed class Tile(val emoji: String, val label: String, val color: Int) 
     class Form(val type: EntryType) : Tile(type.emoji, type.label, type.color)
     object Photo : Tile("📷", "Фото", 0xFF6A1B9A.toInt())
     object Note : Tile("📝", "Заметка", 0xFF6A1B9A.toInt())
-    object Bag : Tile("⛺", "Привал: съел, выпил", 0xFF2E7D32.toInt())
+    /** «Купил в дороге»: what was bought, got for nothing or filled up, and how much of it was eaten on the spot. */
+    object Buy : Tile("🛒", "Купил, набрал воды", 0xFF2E7D32.toInt())
+    /** What was eaten and drunk is written down in the bag itself. */
+    object Bag : Tile("🎒", "Съел, выпил: рюкзак", 0xFF2E7D32.toInt())
 }
 
 private val tiles = listOf(
+    Tile.Buy,
+    Tile.Bag,
     Tile.Kinds(EntryType.WEATHER),
     Tile.Kinds(EntryType.SURFACE),
     Tile.Kinds(EntryType.DANGER),
     Tile.Kinds(EntryType.REST),
-    Tile.Bag,
     Tile.Photo,
     Tile.Note,
     Tile.Kinds(EntryType.SPRING),
@@ -68,7 +73,7 @@ private val tiles = listOf(
  * at the current position in one tap, no typing.
  */
 @Composable
-fun ReportSheet(state: AppState, onPhoto: () -> Unit, onRest: () -> Unit, onDismiss: () -> Unit) {
+fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -106,8 +111,8 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onRest: () -> Unit, onDism
                         BigTile(t.emoji, t.label, Color(t.color)) {
                             when (t) {
                                 is Tile.Kinds -> open = t.type
-                                // Eating and drinking from the bag is one screen now: the stop
-                                Tile.Bag -> { onDismiss(); onRest() }
+                                Tile.Buy -> { onDismiss(); state.buy = BuyAsk() }
+                                Tile.Bag -> { onDismiss(); state.openBag = true }
                                 is Tile.Form -> { onDismiss(); state.editing = Entry(type = t.type) }
                                 Tile.Photo -> { onDismiss(); onPhoto() }
                                 Tile.Note -> {
@@ -151,7 +156,7 @@ private fun Grid(content: @Composable () -> Unit) {
 @Composable
 private fun BigTile(emoji: String, label: String, color: Color, highlight: Boolean = false, onClick: () -> Unit) {
     Column(
-        Modifier.size(width = 104.dp, height = 112.dp).clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(4.dp),
+        Modifier.size(width = 104.dp, height = 116.dp).clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -160,6 +165,8 @@ private fun BigTile(emoji: String, label: String, color: Color, highlight: Boole
                 .background(if (highlight) color else color.copy(alpha = 0.18f))
                 .padding(top = 10.dp),
         )
-        Text(label, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.height(40.dp).padding(top = 4.dp))
+        // Two lines have to fit: with the line height of the body text the second one fell below the tile and was cut off
+        Text(label, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp))
     }
 }

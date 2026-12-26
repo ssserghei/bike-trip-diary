@@ -76,9 +76,13 @@ import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.gestures.animateScrollBy
 import kotlinx.coroutines.launch
 
 internal fun qtyText(q: Double, unit: String) = Money.fmt(Math.round(q * 100) / 100.0) + " " + unit
+
+/** The narrow cut of the system font, for a long word in a narrow cell. */
+private val narrowLetters = androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
 
 /** Full is green, empty is red, with yellow and orange on the way. */
 internal fun conditionColor(c: Int) = Color.hsv(120f * c.coerceIn(0, 100) / 100f, 0.85f, 0.72f)
@@ -107,10 +111,11 @@ private class DragCtl {
     var listRect by mutableStateOf(Rect.Zero)
     var item by mutableStateOf<Item?>(null)
     var pos by mutableStateOf(Offset.Zero)
-    var eatZone by mutableStateOf(Rect.Zero)
     var loseZone by mutableStateOf(Rect.Zero)
     var giveZone by mutableStateOf(Rect.Zero)
     var dropZone by mutableStateOf(Rect.Zero)
+    /** The strip with the targets. It covers the top of the bag: what lies under it takes nothing while a thing is held. */
+    var strip by mutableStateOf(Rect.Zero)
     /** The whole hero card: a thing dropped anywhere on it goes to its own slot. */
     var doll by mutableStateOf(Rect.Zero)
     /** A thing dragged out of the kit panel, and the panel itself. */
@@ -120,19 +125,26 @@ private class DragCtl {
     var other by mutableStateOf<Item?>(null)
     var otherRect by mutableStateOf(Rect.Zero)
     var otherBag by mutableStateOf<String?>(null)
-    // The drop zones lie over the top of the bag, so they win over what is under them
-    fun overDoll() = item != null && over() == null && doll.contains(pos)
+    /** Whether a target suits the thing held now. One that does not is drawn dim and takes nothing. */
+    var fits: (Item, BagMode) -> Boolean = { _, _ -> true }
+    // The drop zones lie over the top of the bag, so they win over what is under them.
+    // The hero takes only what can be worn: a spoon held over him changes nothing
+    fun overStrip() = item != null && strip.contains(pos)
+    fun overDoll() = item?.let { wearKind(it).isNotEmpty() } == true && !overStrip() && doll.contains(pos)
     val cells = HashMap<Long, Rect>()
-    fun overItem(): Long? = item?.let { d -> cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
+    fun overItem(): Long? = item?.let { d -> if (overStrip()) null else cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
     fun overSlot(): EquipSlot? = item?.let { if (overDoll()) wearSlot(it) else null }
     var origin by mutableStateOf(Offset.Zero)
-    fun over(): BagMode? = when {
-        item == null -> null
-        eatZone.contains(pos) -> BagMode.TAKE
+    /** The target under the finger, whether it suits the thing held or not. */
+    fun zone(): BagMode? = if (item == null) null else when {
         loseZone.contains(pos) -> BagMode.LOSE
         Party.mates.isNotEmpty() && giveZone.contains(pos) -> BagMode.GIVE
         dropZone.contains(pos) -> BagMode.DROP
         else -> null
+    }
+    fun over(): BagMode? {
+        val held = item ?: return null
+        return zone()?.takeIf { fits(held, it) }
     }
 }
 
@@ -141,8 +153,14 @@ fun InventoryScreen(state: AppState) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf<Item?>(null) }
     var editing by remember { mutableStateOf<Item?>(null) }
-    var picking by remember { mutableStateOf<BagMode?>(null) }
     var action by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
+    // The stop being marked: what was eaten, drunk and put in since the last write
+    val stop = remember { Stop() }
+    // The bag has changed under the marks (the card of a thing, a gift, «Отменить»): those that no longer fit are dropped
+    LaunchedEffect(state.version) { stop.prune(state) }
+    var panelH by remember { mutableStateOf(0) }
+    var boxH by remember { mutableStateOf(0) }
+    var sipSet by remember { mutableStateOf(false) }
     var crafting by remember { mutableStateOf<Triple<Recipe, Item, Item>?>(null) }
     var book by remember { mutableStateOf(false) }
     var kits by remember { mutableStateOf(false) }
@@ -162,9 +180,8 @@ fun InventoryScreen(state: AppState) {
     var packed by remember(state.kind) { mutableStateOf(Packing.packed(ctxPack, state.kind)) }
     // The «＋» sheet and what it leads to
     var adding by remember { mutableStateOf(false) }
-    var snack by remember { mutableStateOf(false) }
-    /** An amount already chosen on the slider of the card, for the purchase dialog. */
-    var buying by remember { mutableStateOf<Double?>(null) }
+    // Things the update moved into the new sections, until the owner has read about it
+    var moved by remember { mutableStateOf(Sections.moved(ctxPack)) }
     var layoutCopy by remember { mutableStateOf(false) }
     var layoutNow by remember { mutableStateOf("") }
     // Categories the owner folded away
@@ -191,35 +208,59 @@ fun InventoryScreen(state: AppState) {
     /** Things of one category as the bag shows them: the owner's order first, the rest by name; what has run out goes last. */
     fun shown(cat: ItemCat): List<List<Item>> =
         state.items.filter { it.cat == cat }
-            .groupBy { if (it.cat.consumable) "#${it.id}" else "${it.unit}|${it.name.lowercase()}" }.values
+            .groupBy { if (it.consumable) "#${it.id}" else "${it.unit}|${it.name.lowercase()}" }.values
             .sortedWith(compareBy<List<Item>>(
                 { g -> if (state.carried(g) <= 0.0001) 1 else 0 },
                 { g -> g.minOf { state.order[it.id] ?: Int.MAX_VALUE } },
                 { g -> g.first().name.lowercase() },
             ))
 
-    /** An action on a thing, from a drop zone or from its card: done at once when there is nothing to ask, with «Отменить». */
-    fun act(item: Item, mode: BagMode) {
+    /** Writes the stop that is being marked, if there is one. */
+    suspend fun settle(auto: Boolean = false) {
+        val lines = stop.lines(state)
+        stop.clear(); stop.picked = null
+        writeStop(state, lines, auto)
+    }
+    // Leaving the bag or the app writes the stop by itself: nothing marked is lost, and «Отменить» is offered at the top
+    fun flush() {
+        val lines = stop.lines(state)
+        stop.clear(); stop.picked = null
+        if (lines.isNotEmpty()) kotlinx.coroutines.CoroutineScope(Dispatchers.Main).launch { runCatching { writeStop(state, lines, auto = true) } }
+    }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) flush() }
+        owner.lifecycle.addObserver(watch)
+        onDispose { owner.lifecycle.removeObserver(watch); flush() }
+    }
+    androidx.activity.compose.BackHandler(enabled = stop.picked != null) {
+        // First the change of the open thing goes, then the panel itself
+        val id = stop.picked
+        if (id != null && id in stop.left) stop.reset(id) else stop.picked = null
+    }
+    // A target takes only what there is something to do with: an empty cell cannot be handed over or left on the ground
+    drag.fits = { item, mode -> mode == BagMode.LOSE || state.inBag(item) > 0.0001 }
+
+    /**
+     * An action on a thing, from a drop zone or from its card: done at once when there is nothing to ask, with «Отменить».
+     * [quick] is a thing dragged onto «Выбросить»: all of it goes, a stack of gear still asks how many.
+     */
+    fun act(item: Item, mode: BagMode, quick: Boolean = false) {
         val have = state.inBag(item)
         val counted = item.unit != "г" && item.unit != "мл" && item.unit != "л" && item.unit != "кг"
         when {
-            mode == BagMode.ADD -> action = item to mode
-            mode == BagMode.TAKE && !item.cat.consumable -> state.message = "${item.emoji} ${item.name} — не расходник. Его можно только выбросить или отметить износ."
             // Nothing of it is left: the cell itself goes
             mode == BagMode.LOSE && have <= 0.0001 -> scope.launch {
+                stop.reset(item.id); if (stop.picked == item.id) stop.picked = null
                 val u = state.removeItems(listOf(item)); Sfx.play(Sfx.Kind.LOSE)
                 state.say("🗑 Убрал из раскладки: ${item.emoji} ${item.name}", u)
             }
             have <= 0.0001 -> state.message = "${item.emoji} ${item.name}: в рюкзаке нет"
-            // The usual helping at once; another amount is set in the card of the thing
-            mode == BagMode.TAKE -> scope.launch {
-                val n = minOf(state.portion(item), have)
-                val u = state.take(item, n); Sfx.play(Sfx.Kind.EAT)
-                state.say(tookText(item, n, have - n), u)
-            }
-            mode == BagMode.LOSE && counted && have <= 1.0001 -> scope.launch {
+            mode == BagMode.LOSE && (counted && have <= 1.0001 || quick && item.consumable) -> scope.launch {
+                // All of it is gone: its panel has nothing left to mark, and must not come back with «Отменить»
+                stop.reset(item.id); if (stop.picked == item.id) stop.picked = null
                 val u = state.lose(item, have, "выбросил"); Sfx.play(Sfx.Kind.LOSE)
-                state.say("🗑 Выбросил: ${item.emoji} ${item.name}", u)
+                state.say("🗑 Выбросил: ${item.emoji} ${item.name}" + (if (have > 1.0001 || !counted) " " + qtyText(have, item.unit) else ""), u)
             }
             else -> action = item to mode
         }
@@ -240,6 +281,13 @@ fun InventoryScreen(state: AppState) {
             return
         }
         val mode = drag.over()
+        // Let go over a dim target: it takes nothing, and neither does what lies under the targets. The reason is told
+        if (mode == null && drag.overStrip()) {
+            val dim = drag.zone()
+            drag.item = null
+            if (dim != null) { Sfx.play(Sfx.Kind.FAIL); state.message = "${item.emoji} ${item.name}: в рюкзаке нет" }
+            return
+        }
         val onDoll = drag.overDoll()
         val slot = drag.overSlot()
         val target = if (mode == null && !onDoll) drag.overItem()?.let { id -> state.items.firstOrNull { it.id == id } } else null
@@ -247,10 +295,18 @@ fun InventoryScreen(state: AppState) {
         drag.item = null
         when {
             target != null -> {
-                // Let go over another cell: the thing takes the place next to it, inside its own category
+                // Let go over another cell: the thing takes the place next to it. Over a thing of another section it moves
+                // there, when the two sections take the same kind of things; food, clothes and bike parts stay what they are
                 if (target.cat != item.cat) {
-                    Sfx.play(Sfx.Kind.FAIL)
-                    state.message = "${item.emoji} ${item.name} лежит в категории «${item.cat.label}». Место меняется внутри неё; категорию можно сменить в карточке вещи, «Изменить»."
+                    val to = target.cat
+                    val open = setOf(ItemCat.GEAR, ItemCat.KITCHEN, ItemCat.SLEEP, ItemCat.HYGIENE, ItemCat.DOCS, ItemCat.SUPPLY)
+                    if (item.cat in open && to in open && (to.mixed || to.consumable == item.consumable)) scope.launch {
+                        val u = state.moveTo(item, to); Sfx.play(Sfx.Kind.EQUIP)
+                        state.say("${item.emoji} ${item.name}: теперь в разделе «${to.label}»", u)
+                    } else {
+                        Sfx.play(Sfx.Kind.FAIL)
+                        state.message = "${item.emoji} ${item.name}: это раздел «${item.cat.label}». Поменять раздел можно в карточке вещи."
+                    }
                 } else {
                     val row = shown(item.cat).filter { g -> g.none { it.id == item.id } }.toMutableList()
                     val at = row.indexOfFirst { g -> g.any { it.id == target.id } }
@@ -261,10 +317,6 @@ fun InventoryScreen(state: AppState) {
                 }
             }
             onDoll -> when {
-                wearKind(item).isEmpty() -> {
-                    Sfx.play(Sfx.Kind.FAIL)
-                    state.message = "${item.emoji} ${item.name} (${item.cat.label}) не надевается. Надеть можно только одежду и детали велосипеда; категория меняется в «Изменить»."
-                }
                 (stock[item.id] ?: 0.0) <= 0.0001 -> state.message = "${item.emoji} ${item.name}: в рюкзаке нет"
                 // Not clear where it goes: the item sheet offers the slots
                 slot == null -> { open = item; state.message = "${item.emoji} ${item.name}: не знаю, куда это надеть — выбери место" }
@@ -277,11 +329,15 @@ fun InventoryScreen(state: AppState) {
                         (def?.let { " · ресурс ${Money.fmt(it.second)} ${it.first.unit}, поправь в «Изменить»" } ?: "")
                 }
             }
-            mode != null -> act(item, mode)
+            mode != null -> act(item, mode, quick = true)
         }
     }
 
-    Box(Modifier.fillMaxSize().onGloballyPositioned { drag.origin = it.positionInRoot() }) {
+    val listScroll = rememberScrollState()
+    val density = LocalDensity.current
+    val picked = stop.picked?.let { id -> state.items.firstOrNull { it.id == id } }?.takeIf { !cleaning && !packing }
+    val lines = stop.lines(state)
+    Box(Modifier.fillMaxSize().onGloballyPositioned { drag.origin = it.positionInRoot(); boxH = it.size.height }) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val tight = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)
@@ -297,6 +353,7 @@ fun InventoryScreen(state: AppState) {
                                     menu = false
                                     val old = state.kind
                                     if (k != old) scope.launch {
+                                        settle()
                                         state.switchKind(k)
                                         Sfx.play(Sfx.Kind.EQUIP)
                                         state.message = "${k.emoji} ${k.label}" + ": свой рюкзак. Вещи прежнего класса сохранены"
@@ -319,6 +376,7 @@ fun InventoryScreen(state: AppState) {
                                 onClick = {
                                     menu = false
                                     if (l.key != state.bag) scope.launch {
+                                        settle()
                                         state.openBag(state.kind, l.key); Sfx.play(Sfx.Kind.EQUIP)
                                         state.message = "📦 ${l.name}" + ": открыл раскладку. Прежняя сохранена"
                                     }
@@ -350,12 +408,11 @@ fun InventoryScreen(state: AppState) {
                         Act("⇄ Раскладки", twin) { twin = !twin; if (twin) kits = false }
                         if (state.order.isNotEmpty()) Act("🔤 Разложить по алфавиту") { scope.launch { state.arrange(emptyList()); state.message = "🔤 Вещи снова лежат по алфавиту внутри категорий" } }
                         if (Care.tasks(state.kind).isNotEmpty()) Act("🔧 Уход") { care = true }
+                        Act("💧 Привычный глоток: ${state.sipMl} мл") { sipSet = true }
                         Act("📜 Рецепты") { book = true }
                     }
                 }
             }
-            val listScroll = rememberScrollState()
-            val density = LocalDensity.current
             // While dragging near the top or bottom edge, scroll so that far slots can be reached
             LaunchedEffect(drag.item != null) {
                 val edge = with(density) { 90.dp.toPx() }
@@ -417,7 +474,23 @@ fun InventoryScreen(state: AppState) {
                         if (Party.mates.isNotEmpty()) Text("Отряд: " + Party.mates.joinToString { "${it.avatar} ${it.name}" }, fontSize = 13.sp)
                     }
                 }
-                val worn = state.items.filter { (!it.cat.consumable || it.equipped) && state.ceiling(it) < 40 }
+                if (moved.isNotEmpty()) Column(
+                    Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
+                    Text("🗂 Новые разделы: Кухня, Ночёвка, Гигиена, Документы", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text("Разложил по ним вещей: ${moved.size}. Что-то попало не туда: нажми на вещь и выбери раздел под её названием, или перетащи её на вещь из нужного раздела.",
+                        fontSize = 13.sp, lineHeight = 17.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { Sections.forget(ctxPack); moved = emptyMap() }) { Text("Понятно") }
+                        TextButton(onClick = {
+                            val back = moved
+                            Sections.forget(ctxPack); moved = emptyMap()
+                            scope.launch { val u = state.unsection(back); state.say("🗂 Вернул вещи в прежние разделы", u) }
+                        }) { Text("Вернуть как было") }
+                    }
+                }
+                val worn = state.items.filter { (!it.consumable || it.equipped) && state.ceiling(it) < 40 }
                 val dirty = state.items.filter { it.cat == ItemCat.CLOTHES && (state.freshness(it) ?: 1.0) < 0.25 }
                 val wash = state.dirty()
                 val bad = state.items.filter { it.cat != ItemCat.CLOTHES && (stock[it.id] ?: 0.0) > 0.0001 && (state.freshness(it) ?: 1.0) < 0.3 }
@@ -440,12 +513,12 @@ fun InventoryScreen(state: AppState) {
                             androidx.compose.material3.Text(if (all) "▴" else "▾", fontSize = 14.sp, color = MaterialTheme.colorScheme.onErrorContainer)
                         }
                         if (all) {
-                            if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${it.name} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
-                            if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.map { it.name }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                            if (worn.isNotEmpty()) Text("⚠️ Пора менять: " + worn.map { "${state.shownName(it)} (${state.ceiling(it)} %)" }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                            if (dirty.isNotEmpty()) Text("🧼 Пора стирать: " + dirty.map { state.shownName(it) }.distinct().joinToString(), color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
                             if (wash.isNotEmpty()) TextButton(onClick = { scope.launch { val n = state.washAll(); Sfx.play(Sfx.Kind.CRAFT); state.message = "🧼 Постирал всё грязное: $n" } }) {
                                 Text("🧼 Постирал всё грязное (${wash.size})")
                             }
-                            if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${it.name} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
+                            if (bad.isNotEmpty()) Text("🤢 Портится: " + bad.joinToString { "${state.shownName(it)} (${state.condition(it)} %)" }, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
                             if (careDue.isNotEmpty()) Text("🔧 Пора: " + careDue.joinToString { "${it.task.label} (${it.gone.toInt()} км)" },
                                 color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp, modifier = Modifier.clickable { care = true })
                             if (old.isNotEmpty()) Text("⏳ Срок: " + old.joinToString { "${it.name} — ${state.expiryNote(it)}" }, color = MaterialTheme.colorScheme.onErrorContainer, fontSize = 13.sp)
@@ -501,7 +574,7 @@ fun InventoryScreen(state: AppState) {
                                         val ps = state.pieces(r)
                                         val q = state.carried(ps)
                                         Packing.Row(r.cat.label, r.name, q, r.unit, r.weightG, weightOf(r, q)?.takeIf { it > 0 },
-                                            if (r.cat.consumable && r.freshLife == null) null else state.condition(r), Packing.key(r) in packed)
+                                            if (r.consumable && r.freshLife == null) null else state.condition(r), Packing.key(r) in packed)
                                     }
                                     val name = Packing.export(ctxPack, rows)
                                     state.message = if (name != null) "📊 Сохранил в Загрузки/Velodnevnik: $name" else "Не получилось сохранить файл"
@@ -552,12 +625,20 @@ fun InventoryScreen(state: AppState) {
                                 androidx.compose.runtime.key(item.id) {
                                     val qty = if (listing) state.carried(g) else state.loose(g)
                                     val ok = Packing.key(item) in packed
+                                    // What the stop being marked does to this thing, shown on its cell until it is written
+                                    val change = if (listing) null else stop.leftOf(state, item)?.let { it - state.carried(listOf(item)) }?.takeIf { kotlin.math.abs(it) > 0.0001 }
                                     Box(Modifier.alpha(if (packing && !ok) 0.45f else 1f)) {
-                                        Slot(cell, item, qty, state.condition(item), state.ceiling(item),
-                                            if (item.cat.consumable) state.leftPct(item, qty) else null, state.expiryNote(item),
+                                        val spoil = state.spoilStage(item)
+                                        val worn = state.wornStage(item)
+                                        Slot(cell, item, state.shownName(item), Shabby.tile(item.name, item.cat, spoil, worn), spoil, worn, qty, state.condition(item), state.ceiling(item),
+                                            if (item.consumable) state.leftPct(item, qty) else null, state.expiryNote(item),
+                                            picked = picked?.id == item.id,
+                                            badge = change?.let { (if (it < 0) "−" else "+") + Money.fmt(Math.round(kotlin.math.abs(it) * 100) / 100.0) },
+                                            badgeColor = if (change == null) Color.Transparent else if (change > 0) addColor else if (stop.kept[item.id] == true) keepColor else eatColor,
                                             dragging = drag.item?.id == item.id, drag = drag, onDrop = { drop() }) {
                                             if (cleaning) marked = if (item.id in marked) marked - item.id else marked + item.id
-                                            else if (!packing) open = item
+                                            // Food, drinks and supplies are marked right here, at the bottom of the bag; a thing that is kept opens its card
+                                            else if (!packing) { if (item.consumable) stop.picked = if (stop.picked == item.id) null else item.id else { stop.picked = null; open = item } }
                                             else {
                                                 packed = if (ok) packed - Packing.key(item) else packed + Packing.key(item)
                                                 Packing.save(ctxPack, state.kind, packed)
@@ -573,48 +654,68 @@ fun InventoryScreen(state: AppState) {
                     }
                 }
                 }
-                Box(Modifier.height(100.dp))
+                Box(Modifier.height(maxOf(100.dp, with(density) { panelH.toDp() } + 24.dp)))
             }
+        }
+        // The cell that was touched stays in sight above the panel
+        LaunchedEffect(stop.picked, panelH) {
+            val id = stop.picked ?: return@LaunchedEffect
+            if (panelH == 0) return@LaunchedEffect
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            val cellRect = drag.cells[id] ?: return@LaunchedEffect
+            val over = cellRect.bottom - (drag.origin.y + boxH - panelH - with(density) { 10.dp.toPx() })
+            if (over > 0) listScroll.animateScrollBy(over)
         }
 
         if (drag.item != null) {
             // Drop zones: they appear over the top of the bag while a thing is dragged, so the list does not jump
             val hover = drag.over()
-            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).onGloballyPositioned { drag.strip = it.boundsInRoot() }) {
+            val held = drag.item
             Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(top = 8.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Eating and drinking is marked on the thing itself; here are the three things done with a thing as a whole.
+                // A target that has nothing to do with the thing held is dim and takes nothing
                 DropZone(
-                    "😋", "Съесть / выпить / использовать", hover == BagMode.TAKE, drag.item != null, Color(0xFF2E7D32),
-                    Modifier.weight(2f).onGloballyPositioned { drag.eatZone = it.boundsInRoot() },
-                )
-                DropZone(
-                    "🗑", "Выбросить", hover == BagMode.LOSE, drag.item != null, Color(0xFFC62828),
-                    Modifier.weight(1.25f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
+                    "🗑", "Выбросить", hover == BagMode.LOSE, held != null && drag.fits(held, BagMode.LOSE), Color(0xFFC62828),
+                    Modifier.weight(1f).onGloballyPositioned { drag.loseZone = it.boundsInRoot() },
                 )
                 if (Party.mates.isNotEmpty()) {
                     DropZone(
-                        "🤝", "Передать", hover == BagMode.GIVE, drag.item != null, Color(0xFF6A1B9A),
+                        "🤝", "Передать", hover == BagMode.GIVE, held != null && drag.fits(held, BagMode.GIVE), Color(0xFF6A1B9A),
                         Modifier.weight(1f).onGloballyPositioned { drag.giveZone = it.boundsInRoot() },
                     )
                 }
-                // Leave on the ground: the zone shows up only while a thing is dragged
-                if (drag.item != null) {
-                    DropZone(
-                        "📍", "На землю", hover == BagMode.DROP, true, Color(0xFF795548),
-                        Modifier.weight(1f).onGloballyPositioned { drag.dropZone = it.boundsInRoot() },
-                    )
-                }
+                DropZone(
+                    "📍", "На землю", hover == BagMode.DROP, held != null && drag.fits(held, BagMode.DROP), Color(0xFF795548),
+                    Modifier.weight(1f).onGloballyPositioned { drag.dropZone = it.boundsInRoot() },
+                )
             }
-            Text("Или отпусти на другой вещи той же категории: встанет рядом с ней.", fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
+            Text("Или отпусти на другой вещи: встанет рядом с ней, а на вещи из соседнего раздела переедет в тот раздел.", fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 6.dp))
             }
         }
 
         // One way in: everything that puts a thing into the bag is behind «＋». Eating and throwing away is done on the thing itself.
-        if (drag.item == null && !cleaning && !packing) Box(
-            Modifier.align(Alignment.BottomEnd).padding(16.dp).size(60.dp).shadow(6.dp, CircleShape).clip(CircleShape)
+        val waits = picked == null && lines.isNotEmpty() && !cleaning && !packing
+        val low = drag.item == null && (picked != null || waits)
+        LaunchedEffect(low) { if (!low) panelH = 0 }
+        if (drag.item == null && !cleaning && !packing && picked == null) Box(
+            Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = with(density) { panelH.toDp() }).size(60.dp).shadow(6.dp, CircleShape).clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary).clickable { adding = true },
             contentAlignment = Alignment.Center,
         ) { androidx.compose.material3.Text("＋", fontSize = 28.sp, color = MaterialTheme.colorScheme.onPrimary) }
+        if (drag.item == null && picked != null) QuickPanel(
+            state, picked, stop, Modifier.align(Alignment.BottomCenter).onGloballyPositioned { panelH = it.size.height },
+            onCard = { open = picked },
+            onBuy = { n -> stop.reset(picked.id); state.buy = BuyAsk(picked.id, n) },
+            onSip = { sipSet = true },
+            onLose = { act(picked, BagMode.LOSE, quick = true) },
+            onWrite = { scope.launch { settle() } },
+            onClose = { stop.picked = null },
+        ) else if (drag.item == null && waits) StopBar(
+            state, lines, Modifier.align(Alignment.BottomCenter).onGloballyPositioned { panelH = it.size.height },
+            onReset = { stop.clear() }, onWrite = { scope.launch { settle() } },
+        )
 
         drag.other?.let { d ->
             val half = with(LocalDensity.current) { 32.dp.toPx() }
@@ -651,7 +752,12 @@ fun InventoryScreen(state: AppState) {
             state, fresh, state.inBag(fresh),
             onEdit = { open = null; editing = fresh },
             onAction = { mode -> open = null; act(fresh, mode) },
-            onBuy = { n -> open = null; buying = n; action = fresh to BagMode.ADD },
+            onBuy = { n -> open = null; stop.reset(fresh.id); state.buy = BuyAsk(fresh.id, n) },
+            onSection = { to ->
+                // What is worn now stays where clothes are: take it off first
+                if (state.pieces(fresh).any { it.equipped } && wearKind(fresh.copy(cat = to)).isEmpty()) state.message = "${fresh.emoji} ${fresh.name}: сначала сними. В разделе «${to.label}» вещи не носят."
+                else scope.launch { val u = state.moveTo(fresh, to); Sfx.play(Sfx.Kind.EQUIP); state.say("${fresh.emoji} ${fresh.name}: теперь в разделе «${to.label}»", u) }
+            },
             onPick = { open = it },
             onCraft = { open = null; crafting = it },
             onRemove = {
@@ -668,18 +774,11 @@ fun InventoryScreen(state: AppState) {
         onNew = { adding = false; editing = Item() },
         onKit = { adding = false; kits = true; twin = false },
         onTwin = { adding = false; twin = true; kits = false },
-        onBought = { adding = false; picking = BagMode.ADD },
-        onSnack = { adding = false; snack = true },
+        onBought = { adding = false; state.buy = BuyAsk() },
+        onWater = { adding = false; state.buy = BuyAsk(mode = BuyAsk.WATER) },
     ) { adding = false }
-    if (snack) SnackDialog(state, onDone = { snack = false }, onCancel = { snack = false })
-    picking?.let { mode ->
-        ItemPicker(
-            state, mode,
-            onPick = { picking = null; buying = null; action = it to mode },
-            onNewItem = { picking = null; editing = Item() },
-        ) { picking = null }
-    }
-    action?.let { (item, mode) -> AmountDialog(state, item, mode, preset = buying.takeIf { mode == BagMode.ADD }) { action = null; buying = null } }
+    if (sipSet) SipDialog(state) { sipSet = false }
+    action?.let { (item, mode) -> AmountDialog(state, item, mode) { action = null } }
     crafting?.let { (r, main, add) -> CraftDialog(state, r, main, add) { crafting = null } }
     if (book) RecipeBook(state, onCraft = { book = false; crafting = it }) { book = false }
     if (confirmAll) AlertDialog(
@@ -718,6 +817,7 @@ fun InventoryScreen(state: AppState) {
                 layoutEdit = null
                 val from = if (layoutCopy) state.items else emptyList()
                 scope.launch {
+                    settle()
                     state.addLayout(layoutName)
                     if (from.isNotEmpty()) state.share(from, state.bag) else { kits = true; twin = false }
                     state.message = "📦 Новая раскладка «${layoutName.trim()}» открыта. Прежняя сохранена"
@@ -744,7 +844,7 @@ fun InventoryScreen(state: AppState) {
             onDismissRequest = { layoutEdit = null },
             title = { Text("Удалить эту раскладку?") },
             text = { Text("Раскладка и все её вещи исчезнут. Остальные раскладки не меняются.") },
-            confirmButton = { TextButton(onClick = { layoutEdit = null; scope.launch { state.deleteLayout(); Sfx.play(Sfx.Kind.LOSE) } }) {
+            confirmButton = { TextButton(onClick = { layoutEdit = null; stop.clear(); stop.picked = null; scope.launch { state.deleteLayout(); Sfx.play(Sfx.Kind.LOSE) } }) {
                 Text("Удалить", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = { layoutEdit = null }) { Text("Отмена") } },
         )
@@ -755,7 +855,7 @@ fun InventoryScreen(state: AppState) {
 
 /** Everything that puts a thing into the bag, behind the one «＋» button. */
 @Composable
-private fun AddSheet(twoLayouts: Boolean, onNew: () -> Unit, onKit: () -> Unit, onTwin: () -> Unit, onBought: () -> Unit, onSnack: () -> Unit, onClose: () -> Unit) {
+private fun AddSheet(twoLayouts: Boolean, onNew: () -> Unit, onKit: () -> Unit, onTwin: () -> Unit, onBought: () -> Unit, onWater: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -774,11 +874,12 @@ private fun AddSheet(twoLayouts: Boolean, onNew: () -> Unit, onKit: () -> Unit, 
                     }
                 }
             }
-            Line("✏️", "Новая вещь", "Название, сколько кладу, вес. Знакомые вещи подскажу сам.", onNew)
+            // On the road first: what is bought, found or filled up between two towns
+            Line("🛒", "Купил в дороге", "Магазин, кафе, угостили, нашёл. Что съел на месте, сразу уйдёт в дневник.", onBought)
+            Line("🚰", "Набрал воды", "Родник, колонка, кран: без цены.", onWater)
+            Line("✏️", "Новая вещь из дома", "Название, сколько кладу, вес. Знакомые вещи подскажу сам.", onNew)
             Line("🎒", "Из готового набора", "Списки для похода, велосипеда и мотоцикла: бери по одной или группой.", onKit)
             if (twoLayouts) Line("⇄", "Из другой раскладки", "Та же вещь будет в обеих, с общим запасом.", onTwin)
-            Line("🛒", "Купил или нашёл в дороге", "Пополнить то, что уже лежит, с ценой или без.", onBought)
-            Line("🍽", "Съел не из рюкзака", "Кафе, угостили, сорвал с дерева: сразу в дневник.", onSnack)
         }
     }
 }
@@ -916,7 +1017,8 @@ private fun DropZone(emoji: String, label: String, hover: Boolean, active: Boole
 
 /** An inventory slot, like in a game. Long-press and drag it: onto an action, onto the hero, or next to another thing. */
 @Composable
-private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, cond: Int, cap: Int, left: Int?, expiry: String?, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
+private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, name: String, tile: Pair<String, String>?, spoil: Int, worn: Int, qty: Double, cond: Int, cap: Int, left: Int?, expiry: String?,
+                 picked: Boolean, badge: String?, badgeColor: Color, dragging: Boolean, drag: DragCtl, onDrop: () -> Unit, onClick: () -> Unit) {
     val empty = qty <= 0.0001
     val where = remember { mutableStateOf(Offset.Zero) }
     val dropNow by rememberUpdatedState(onDrop)
@@ -927,6 +1029,9 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, co
     val mark = MaterialTheme.colorScheme.primary
     // A cell that goes away while it is held (its row was laid out anew) lets go of the thing, or the drop zones would stay
     DisposableEffect(item.id) { onDispose { drag.cells.remove(item.id); if (drag.item?.id == item.id) drag.item = null } }
+    // A thing that has gone bad or is worn carries it in its name: two short lines instead of one
+    val shabby = !empty && (spoil > 0 || worn > 0)
+    Box {
     Column(
         Modifier.size(width, 62.dp)
             .onGloballyPositioned { where.value = it.positionInRoot(); drag.cells[item.id] = it.boundsInRoot() }
@@ -956,8 +1061,9 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, co
                 }
             )
             .border(
-                if (item.equipped) 2.dp else 1.dp,
+                if (picked) 3.dp else if (item.equipped) 2.dp else 1.dp,
                 when {
+                    picked -> MaterialTheme.colorScheme.primary
                     expiry != null && !empty -> MaterialTheme.colorScheme.error
                     item.equipped -> Color(0xFF3949AB)
                     else -> MaterialTheme.colorScheme.outlineVariant
@@ -967,10 +1073,23 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, co
             .clickable { onClick() }.padding(horizontal = 2.dp, vertical = 1.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(item.emoji, fontSize = 20.sp, lineHeight = 24.sp, maxLines = 1, modifier = Modifier.alpha(if (dragging) 0.3f else if (empty) 0.45f else 1f))
-        Text(item.name, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        ThingIcon(item.emoji, item.cat, if (empty) 0 else spoil, if (empty) 0 else worn, 20.sp, Modifier.alpha(if (dragging) 0.3f else if (empty) 0.45f else 1f),
+            lineHeight = if (shabby) 22.sp else 24.sp)
+        val ink = if (spoil >= 2 || worn >= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+        if (shabby && tile != null) {
+            // The word of the state on its own line, the name under it: neither pushes the other out of the cell
+            // «Заплесневелый» is the longest of them: narrow letters keep the whole word inside the cell
+            val long = tile.first.length > 11
+            androidx.compose.material3.Text(tile.first, fontSize = if (long) 7.5.sp else if (tile.first.length > 9) 8.sp else 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false,
+                fontFamily = if (long) narrowLetters else null,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = ink, fontWeight = FontWeight.Medium)
+            androidx.compose.material3.Text(tile.second, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = ink)
+        } else if (shabby) androidx.compose.material3.Text(name, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 2, textAlign = TextAlign.Center,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = ink)
+        else Text(item.name, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             modifier = Modifier.alpha(if (empty) 0.6f else 1f))
-        if (item.cat.consumable) {
+        if (item.consumable) {
             // Blue frame = on the hero, red frame = expiring
             Text(if (empty) "нет" else qtyText(qty, item.unit), fontSize = 10.sp, lineHeight = 12.sp, maxLines = 1, fontWeight = FontWeight.Bold,
                 color = if (empty) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
@@ -995,6 +1114,10 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, qty: Double, co
             StateBar(cond, cap, Modifier.padding(top = if (line.isEmpty()) 3.dp else 1.dp).fillMaxWidth(0.8f))
         }
     }
+    // What the stop being marked takes from the thing or adds to it
+    if (badge != null) androidx.compose.material3.Text(badge, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1,
+        modifier = Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(7.dp)).background(badgeColor).padding(horizontal = 4.dp, vertical = 1.dp))
+    }
 }
 
 /** How finely an amount is changed by the slider and by − and ＋: a piece, a sip, a handful. */
@@ -1005,10 +1128,10 @@ internal fun stepOf(unit: String, top: Double): Double = when (unit) {
     else -> 1.0
 }
 
-private fun snap(v: Double, step: Double) = Math.round(Math.round(v / step) * step * 1000) / 1000.0
+internal fun snapTo(v: Double, step: Double) = Math.round(Math.round(v / step) * step * 1000) / 1000.0
 
 @Composable
-private fun RoundStep(sign: String, enabled: Boolean, onClick: () -> Unit) {
+internal fun RoundStep(sign: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.size(44.dp).clip(CircleShape)
             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = if (enabled) 1f else 0.4f))
@@ -1026,16 +1149,16 @@ internal fun AmountSlider(value: Double, top: Double, step: Double, grow: Boolea
     val end = maxOf(top, step)
     val marks = Math.round(end / step).toInt()
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        RoundStep("−", value > 0.0001) { onChange(snap((value - step).coerceAtLeast(0.0), step)) }
+        RoundStep("−", value > 0.0001) { onChange(snapTo((value - step).coerceAtLeast(0.0), step)) }
         Slider(
             value = value.toFloat().coerceIn(0f, end.toFloat()),
-            onValueChange = { onChange(snap(it.toDouble(), step).coerceIn(0.0, end)) },
+            onValueChange = { onChange(snapTo(it.toDouble(), step).coerceIn(0.0, end)) },
             valueRange = 0f..end.toFloat(),
             // Few pieces: the slider clicks from one to the next
             steps = if (marks in 2..12) marks - 1 else 0,
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
         )
-        RoundStep("＋", grow || value < end - 0.0001) { onChange(snap(value + step, step)) }
+        RoundStep("＋", grow || value < end - 0.0001) { onChange(snapTo(value + step, step)) }
     }
 }
 
@@ -1141,7 +1264,7 @@ private fun CountBlock(state: AppState, item: Item) {
 
 @Composable
 private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Unit, onAction: (BagMode) -> Unit, onBuy: (Double) -> Unit,
-                      onPick: (Item) -> Unit, onCraft: (Triple<Recipe, Item, Item>) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
+                      onSection: (ItemCat) -> Unit, onPick: (Item) -> Unit, onCraft: (Triple<Recipe, Item, Item>) -> Unit, onRemove: () -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var condition by remember(item.id) { mutableFloatStateOf(state.ceiling(item).toFloat()) }
@@ -1152,11 +1275,21 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(item.emoji, fontSize = 40.sp, modifier = Modifier.padding(end = 10.dp))
+                ThingIcon(item.emoji, item.cat, state.spoilStage(item), state.wornStage(item), 40.sp, Modifier.padding(end = 10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(item.name, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    androidx.compose.material3.Text(state.shownName(item), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    // The section is a choice: a touch moves the thing to another one
+                    Box {
+                        var menu by remember { mutableStateOf(false) }
+                        Text("${item.cat.emoji} ${item.cat.label} ▾", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { menu = true }.padding(vertical = 3.dp))
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            ItemCat.entries.forEach { c ->
+                                DropdownMenuItem(text = { Text((if (c == item.cat) "✓ " else "") + "${c.emoji} ${c.label}") }, onClick = { menu = false; if (c != item.cat) onSection(c) })
+                            }
+                        }
+                    }
                     val facts = buildList {
-                        add(Lang.tr(item.cat.label))
                         // A number nobody gave is the app's guess: marked, and «Изменить» takes the real one
                         Kcal.per(item)?.takeIf { it > 0 || item.kcalPer != null }?.let {
                             add((if (item.kcalPer == null) "≈" else "") + "${Money.fmt(Math.round(it * 100) / 100.0)} ${Lang.tr("ккал")}/${Lang.tr(item.unit)}")
@@ -1165,16 +1298,16 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                         state.expiryNote(item)?.let { add("⏳ " + Lang.tr(it)) }
                         item.expires?.let { add(Lang.tr("годно до ${Fmt.date(Fmt.day(it))}")) }
                     }
-                    androidx.compose.material3.Text(facts.joinToString(" · "), fontSize = 13.sp)
+                    if (facts.isNotEmpty()) androidx.compose.material3.Text(facts.joinToString(" · "), fontSize = 13.sp)
                 }
                 TextButton(onClick = onEdit) { Text("Изменить") }
             }
             // The amount comes first: it is what the card is opened for most often
-            if (item.cat.consumable) AmountBlock(state, item, onBuy, onClose) else CountBlock(state, item)
+            if (item.consumable) AmountBlock(state, item, onBuy, onClose) else CountBlock(state, item)
 
             // State: what care brings back and what is gone for good
             val fresh = state.freshness(item)
-            if (fresh != null || !item.cat.consumable) {
+            if (fresh != null || !item.consumable) {
                 val cond = state.condition(item)
                 val cap = state.ceiling(item)
                 Text("Состояние $cond %" + if (state.broken(item)) " · сломано: постирай, почини или выбрось" else "", fontWeight = FontWeight.Medium, color = conditionColor(cond))
@@ -1260,7 +1393,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     Text("Износ ${item.wearMode.label.lowercase()}: ${used.toInt()} из ${life.toInt()} ${item.wearMode.unit} · ресурс ${state.ceiling(item)} %",
                         fontSize = 13.sp)
                 }
-                if (!item.cat.consumable) {
+                if (!item.consumable) {
                     HorizontalDivider()
                     Text((if (item.cat == ItemCat.ELECTRONICS) "Заряд или ресурс вручную" else "Ресурс вручную (починил, порвал)") + ": ${condition.toInt()} %", fontWeight = FontWeight.Medium)
                     Slider(value = condition, onValueChange = { condition = it }, valueRange = 0f..100f, steps = if (item.cat == ItemCat.ELECTRONICS) 99 else 19)
@@ -1297,6 +1430,8 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
     val isNew = initial.id == 0L
     var name by remember { mutableStateOf(initial.name) }
     var cat by remember { mutableStateOf(initial.cat) }
+    // Used up (gas, a roll of paper) or kept (a mug): asked only where the section holds both kinds
+    var uses by remember { mutableStateOf(initial.consumable) }
     var emoji by remember { mutableStateOf(initial.emoji) }
     var unit by remember { mutableStateOf(initial.unit) }
     var kcal by remember { mutableStateOf(initial.kcalPer?.let { Money.fmt(it) } ?: "") }
@@ -1315,7 +1450,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     fun fill(t: Item) {
-        name = t.name; emoji = t.emoji; cat = t.cat; unit = t.unit
+        name = t.name; emoji = t.emoji; cat = t.cat; unit = t.unit; uses = t.consumable
         kcal = t.kcalPer?.let { Money.fmt(it) } ?: ""
         weight = t.weightG?.let { Money.fmt(it) } ?: ""
         slot = t.slot; wearMode = t.wearMode; life = t.life?.let { Money.fmt(it) } ?: ""
@@ -1335,7 +1470,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                         val mine = Catalog.learned[v.trim().lowercase()]
                         if (mine != null) fill(mine.copy(name = v))
                         else Catalog.find(v)?.let { p ->
-                            if (emoji == cat.emoji) { emoji = p.emoji; if (unit == cat.defaultUnit) unit = p.unit; cat = p.cat }
+                            if (emoji == cat.emoji) { emoji = p.emoji; if (unit == cat.defaultUnit) unit = p.unit; cat = Sections.of(p.name, p.cat); uses = p.cat.consumable }
                         }
                     }
                 }, label = { Text("Название") }, singleLine = true)
@@ -1355,8 +1490,16 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                         FilterChip(selected = cat == c, onClick = {
                             if (emoji == cat.emoji) emoji = c.emoji
                             if (unit == cat.defaultUnit) unit = c.defaultUnit
+                            if (!c.mixed) uses = c.consumable
                             cat = c
                         }, label = { Text("${c.emoji} ${c.label}", fontSize = 12.sp) })
+                    }
+                }
+                if (cat.mixed) {
+                    Text("Что это:", fontSize = 13.sp)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FilterChip(selected = !uses, onClick = { uses = false }, label = { Text("🧰 Вещь: служит долго", fontSize = 12.sp) })
+                        FilterChip(selected = uses, onClick = { uses = true }, label = { Text("♻️ Расходник: тратится", fontSize = 12.sp) })
                     }
                 }
                 OutlinedTextField(value = emoji, onValueChange = { emoji = it.take(4) }, label = { Text("Значок (эмодзи)") },
@@ -1399,7 +1542,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                 OutlinedTextField(value = weight, onValueChange = { v -> weight = v.filter { it.isDigit() || it == '.' || it == ',' } },
                     label = { Text("Вес 1 $unit, г (необязательно)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                if (cat.consumable) {
+                if (uses) {
                     OutlinedTextField(value = expires, onValueChange = { expires = it.take(10) },
                         label = { Text("Годно до (д.м.гггг), если важно") }, singleLine = true,
                         isError = expires.isNotBlank() && expiresMs == null)
@@ -1430,7 +1573,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                         fontSize = 12.sp,
                     )
                 }
-                if (cat == ItemCat.CLOTHES || cat == ItemCat.BIKE || cat == ItemCat.SUPPLY || cat == ItemCat.GEAR) {
+                if (cat == ItemCat.CLOTHES || cat == ItemCat.BIKE || cat == ItemCat.SUPPLY || cat == ItemCat.GEAR || cat == ItemCat.KITCHEN || cat == ItemCat.SLEEP) {
                     Text("Изнашивается само:", fontSize = 13.sp)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         WearMode.entries.forEach { m ->
@@ -1460,7 +1603,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                 if (name.isBlank()) return@TextButton
                 scope.launch {
                     val item = initial.copy(
-                        name = name.trim(), cat = cat, emoji = emoji.ifBlank { cat.emoji }, unit = unit,
+                        name = name.trim(), cat = cat, emoji = emoji.ifBlank { cat.emoji }, unit = unit, consumable = if (cat.mixed) uses else cat.consumable,
                         kcalPer = kcal.replace(',', '.').toDoubleOrNull(),
                         weightG = weight.replace(',', '.').toDoubleOrNull(),
                         slot = when (cat) {
@@ -1585,7 +1728,7 @@ private fun TwinPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
                             ) {
                                 Text((if (got) "✓ " else "") + head.emoji + " " + head.name, fontSize = 12.sp, maxLines = 1,
                                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                                if (qty > 1.0001 || head.cat.consumable) androidx.compose.material3.Text(" ×" + Money.fmt(Math.round(qty * 10) / 10.0), fontSize = 11.sp)
+                                if (qty > 1.0001 || head.consumable) androidx.compose.material3.Text(" ×" + Money.fmt(Math.round(qty * 10) / 10.0), fontSize = 11.sp)
                             }
                         }
                     }

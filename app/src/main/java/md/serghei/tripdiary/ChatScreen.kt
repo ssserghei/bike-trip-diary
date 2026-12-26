@@ -146,7 +146,7 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
             scope.launch {
                 state.handOut(t, n, "отправил через чат")
                 Squad.offer(ctx, who, words, Gift(id = "", to = who, from = "p:$me", fromName = Hero.name, name = t.name, cat = t.cat,
-                    emoji = t.emoji, unit = t.unit, kcalPer = t.kcalPer, weightG = t.weightG, qty = n, time = System.currentTimeMillis()))
+                    emoji = t.emoji, unit = t.unit, kcalPer = t.kcalPer, weightG = t.weightG, qty = n, time = System.currentTimeMillis(), consumable = t.consumable))
                 Sfx.play(Sfx.Kind.GIVE)
                 push()
             }

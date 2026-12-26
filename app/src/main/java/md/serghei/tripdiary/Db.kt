@@ -6,7 +6,9 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
-class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 12) {
+class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diary.db", null, 13) {
+    private val appContext = context.applicationContext
+
 
     companion object {
         @Volatile private var instance: Db? = null
@@ -75,6 +77,7 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         addBagQty(db)
         addBagOrder(db)
         addKcalGuess(db)
+        addSections(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -92,6 +95,30 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         if (oldVersion < 10) addBagQty(db)
         if (oldVersion < 11) addBagOrder(db)
         if (oldVersion < 12) addKcalGuess(db)
+        if (oldVersion < 13) addSections(db)
+    }
+
+    /**
+     * v13: kitchen, sleeping, hygiene and papers get sections of their own. A thing of a mixed section says itself whether
+     * it is used up (NULL: as its section says). What already lay in «Снаряжение» and «Расходники» moves to its new section
+     * once, here; the list of what moved is kept for the note in the bag, which can take the move back.
+     */
+    private fun addSections(db: SQLiteDatabase) {
+        db.execSQL("ALTER TABLE items ADD COLUMN consumable INTEGER")
+        // The things stay where they were if anything goes wrong here: tidy sections are not worth a database that does not open
+        runCatching {
+            val moved = LinkedHashMap<Long, String>()
+            val found = ArrayList<Triple<Long, ItemCat, Boolean>>()
+            db.rawQuery("SELECT id, name, cat, emoji FROM items WHERE cat IN ('GEAR', 'SUPPLY')", null).use { c ->
+                while (c.moveToNext()) {
+                    val from = ItemCat.of(c.getString(2))
+                    val to = Sections.of(c.getString(1), from)
+                    if (to != from) { found += Triple(c.getLong(0), to, from.consumable); moved[c.getLong(0)] = from.name }
+                }
+            }
+            found.forEach { (id, to, used) -> db.execSQL("UPDATE items SET cat = '${to.name}', consumable = ${if (used) 1 else 0} WHERE id = $id") }
+            Sections.remember(appContext, moved)
+        }
     }
 
     /**
@@ -222,13 +249,18 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
                     freshLife = if (c.isNull(col("fresh_life"))) null else c.getDouble(col("fresh_life")),
                     freshMark = c.getDouble(col("fresh_mark")),
                     freshAt = if (c.isNull(col("fresh_at"))) null else c.getLong(col("fresh_at")),
+                    consumable = used(c.getString(col("cat")), if (c.isNull(col("consumable"))) null else c.getInt(col("consumable"))),
                 )
             }
             out
         }
 
+    /** Whether a thing is used up: its own answer in a mixed section, else what the section says. */
+    private fun used(cat: String, own: Int?): Boolean = ItemCat.of(cat).let { c -> if (c.mixed && own != null) own != 0 else c.consumable }
+
     fun saveItem(i: Item): Long {
         val v = ContentValues().apply {
+            if (i.cat.mixed) put("consumable", if (i.consumable) 1 else 0) else putNull("consumable")
             put("name", i.name); put("cat", i.cat.name); put("emoji", i.emoji); put("unit", i.unit)
             if (i.kcalPer != null) put("kcal_per", i.kcalPer) else putNull("kcal_per")
             if (i.weightG != null) put("weight_g", i.weightG) else putNull("weight_g")
@@ -345,10 +377,11 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
     /** Something came into the open bag or left it: its own amount there follows. */
     private fun adjustLimit(itemId: Long, delta: Double) {
         val db = writableDatabase
-        val row = db.rawQuery("SELECT name, unit, cat FROM items WHERE id=?", arrayOf(itemId.toString())).use { c ->
-            if (c.moveToFirst()) Triple(c.getString(0), c.getString(1), c.getString(2)) else null
+        var own: Int? = null
+        val row = db.rawQuery("SELECT name, unit, cat, consumable FROM items WHERE id=?", arrayOf(itemId.toString())).use { c ->
+            if (c.moveToFirst()) { own = if (c.isNull(3)) null else c.getInt(3); Triple(c.getString(0), c.getString(1), c.getString(2)) } else null
         } ?: return
-        if (ItemCat.of(row.third).consumable) {
+        if (used(row.third, own)) {
             db.execSQL("UPDATE bag_items SET qty = MAX(0, qty + ?) WHERE bag=? AND qty IS NOT NULL AND item_id=?", arrayOf<Any>(delta, kind, itemId))
             // A refill: what is in the bag now is the new full stock (NULL: counted from the moves)
             if (delta > 0) db.execSQL("UPDATE bag_items SET full = qty WHERE bag=? AND item_id=?", arrayOf<Any>(kind, itemId))

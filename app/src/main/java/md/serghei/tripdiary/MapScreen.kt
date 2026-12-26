@@ -97,12 +97,6 @@ fun MapScreen(state: AppState) {
     var along by remember { mutableStateOf<Long?>(null) }
     var freeTop by remember { mutableIntStateOf(0) }
     var showReport by remember { mutableStateOf(false) }
-    var bagPick by remember { mutableStateOf<BagMode?>(null) }
-    var bagAction by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
-    var bagNew by remember { mutableStateOf(false) }
-    // A stop (what was eaten and drunk) and a snack past the bag
-    var rest by remember { mutableStateOf(false) }
-    var snack by remember { mutableStateOf(false) }
     // Stretch A–B picked on a recorded track
     var segMode by remember { mutableStateOf(false) }
     var segA by remember { mutableStateOf<Pick?>(null) }
@@ -739,30 +733,18 @@ fun MapScreen(state: AppState) {
                 else { pendingCamera = uri; camera.launch(uri) }
             }
             // What is done on the move, in one row under the thumb, big enough for a glove.
-            // A sip is not here any more: it is written down in the bag, at a stop, or from the recording's notification
+            // Eating and drinking is not here any more: at a stop the bag is opened anyway, and it is written down there
             Row(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom,
             ) {
                 BigRound("📷", "Фото", Color(0xFF6A1B9A)) { takePhoto() }
-                BigRound("⛺", "Привал", Color(0xFF2E7D32)) { rest = true }
                 BigRound("⚡", "Событие", Color(0xFFFF8F00)) { showReport = true }
             }
-            if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onRest = { rest = true }, onDismiss = { showReport = false })
+            if (showReport) ReportSheet(state, onPhoto = { takePhoto() }, onDismiss = { showReport = false })
         }
     }
     viewPhoto?.let { PhotoViewer(it) { viewPhoto = null } }
-    bagPick?.let { mode ->
-        ItemPicker(
-            state, mode,
-            onPick = { bagPick = null; bagAction = it to mode },
-            onNewItem = { bagPick = null; bagNew = true },
-        ) { bagPick = null }
-    }
-    bagAction?.let { (item, mode) -> AmountDialog(state, item, mode) { bagAction = null } }
-    if (bagNew) ItemEditor(state, Item()) { bagNew = false }
-    if (rest) RestSheet(state, onBuy = { rest = false; bagPick = BagMode.ADD }, onSnack = { rest = false; snack = true }) { rest = false }
-    if (snack) SnackDialog(state, onDone = { snack = false }, onCancel = { snack = false })
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)

@@ -79,9 +79,10 @@ object Game {
             }
         }
         val today = own.filter { it.time in midnight..now }
-        val kcalIn = DoubleArray(n); val mlIn = DoubleArray(n); val rest = IntArray(n)
+        val kcalIn = DoubleArray(n); val mlIn = DoubleArray(n); val rest = IntArray(n); val sick = IntArray(n)
         for (e in today) {
             val k = ((e.time - dayStart) / step).toInt().coerceIn(0, n - 1)
+            if (e.sub == Forage.ROTTEN) sick[k]++
             e.kcal?.let { kcalIn[k] += it }
             e.waterMl?.let { mlIn[k] += it }
             if (e.type == EntryType.REST) rest[k] = when (e.sub) { "Сон" -> 3; "Дневной сон" -> 2; else -> 1 }
@@ -105,6 +106,8 @@ object Game {
             if (kcalIn[k] > 0) stamina += minOf(8.0, kcalIn[k] / 100)
             if (mlIn[k] > 0) stamina += minOf(4.0, mlIn[k] / 250)
             when (rest[k]) { 1 -> stamina += 10.0; 2 -> stamina += 35.0; 3 -> stamina = 100.0 }
+            // Food that had gone bad fills the stomach and takes the strength away
+            stamina -= ROTTEN_COST * sick[k]
             // running empty hurts
             if (food < 0.1 * foodCap || water < 0.1 * waterCap) stamina -= if (moving) 2.0 else 0.5
             stamina = stamina.coerceIn(0.0, 100.0)
@@ -117,6 +120,9 @@ object Game {
             kcal = today.sumOf { it.kcal ?: 0 }, ml = today.sumOf { it.waterMl ?: 0 },
         )
     }
+
+    /** What one helping of rotten food takes off the stamina bar. */
+    const val ROTTEN_COST = 15.0
 
     /** Typical speed of the hero's class, km/h, until the recording shows the real one. */
     fun pace(kind: Catalog.Kind): Double {
@@ -234,7 +240,7 @@ object Achievements {
         Ach("hr3h", "💚", "Ровный мотор", "3 часа в движении в своих лимитах пульса") { d -> "hr3h" in d.flags },
         Ach("hrfull", "❤️‍🔥", "Шкала до края", "пульс дошёл до верхнего порога") { d -> "hrfull" in d.flags },
         Ach("give5", "🎁", "Меценат", "5 передач спутникам") { d -> d.moves.count { it.kind == "give" } >= 5 },
-        Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.cat.consumable } } },
+        Ach("wornout", "🩹", "Сносил до дыр", "выбросил сношенную вещь") { d -> d.moves.any { m -> m.kind == "lose" && d.items.any { it.id == m.itemId && !it.consumable } } },
         Ach("forage", "🥒", "Подножный корм", "съел по пути то, что нашёл или чем угостили") { d -> foraged(d) >= 1 },
         Ach("forage10", "🧺", "Собиратель", "10 раз ел по пути найденное или подаренное") { d -> foraged(d) >= 10 },
         Ach("knot1", "🪢", "Первый узел", "освоил узел в «Знаниях»") { _ -> Knowledge.count(Section.KNOTS) >= 1 },

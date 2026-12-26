@@ -51,6 +51,17 @@ class Undo internal constructor() {
     }
 }
 
+/** One line of a stop marked in the bag: the thing and how much of it is left. [eaten] false: nothing was used, less is simply taken along. */
+class StopLine(val item: Item, val left: Double, val eaten: Boolean)
+
+/** One thing of a purchase: [item] with id 0 is a new thing; [qty] was bought (or got for nothing), [eaten] of it on the spot. */
+class Bought(val item: Item, val qty: Double, val eaten: Double)
+
+/** What the «Купил в дороге» screen is opened with: a thing and an amount already chosen in the bag, and the tab. */
+class BuyAsk(val itemId: Long? = null, val qty: Double? = null, val mode: Int = BOUGHT) {
+    companion object { const val BOUGHT = 0; const val WATER = 1; const val FREE = 2 }
+}
+
 /** A short message of the app, shown as a strip at the top of the screen. */
 class Note(val id: Long, val text: String, val undo: Undo? = null)
 
@@ -118,6 +129,8 @@ class AppState(context: Context) {
     var chatOpen by mutableStateOf(false)
     /** The map asks for the bag (a touch on «на сколько хватит» at its top). */
     var openBag by mutableStateOf(false)
+    /** The «Купил в дороге» screen is open over everything else. */
+    var buy by mutableStateOf<BuyAsk?>(null)
     /** A place the map is asked to show (sent in the chat, a companion picked from a list). */
     var lookAt by mutableStateOf<org.osmdroid.util.GeoPoint?>(null)
     /** The search is open over everything else. */
@@ -145,7 +158,7 @@ class AppState(context: Context) {
         entries = l.entries; tracks = l.tracks; items = l.items; moves = l.moves; limits = l.limits; fulls = l.fulls; order = l.order
         // What companions may be shown: the open layout, one line per thing
         Squad.setBag(appContext, layouts().firstOrNull { it.key == bag }?.name ?: "", kind,
-            stacks().map { it to carried(pieces(it)) }.filter { it.second > 0.0001 || !it.first.cat.consumable })
+            stacks().map { it to carried(pieces(it)) }.filter { it.second > 0.0001 || !it.first.consumable })
         kmWorn = withContext(Dispatchers.IO) {
             val now = System.currentTimeMillis()
             l.items.filter { it.wearMode == WearMode.KM && it.equippedSince != null }
@@ -262,8 +275,24 @@ class AppState(context: Context) {
     /** State shown to the player: the ceiling, lowered by dirt or spoiling. */
     fun condition(i: Item): Int = (ceiling(i) * (freshness(i) ?: 1.0)).toInt().coerceIn(0, 100)
 
+    /** How far the freshness has gone: 0 fine, 1 on the way (подвявшее яблоко, несвежие носки), 2 gone (гнилое, вонючие). */
+    fun spoilStage(i: Item): Int {
+        val f = freshness(i) ?: return 0
+        return if (i.cat == ItemCat.CLOTHES) (if (f < 0.25) 2 else if (f < 0.5) 1 else 0) else (if (f < 0.3) 2 else if (f < 0.6) 1 else 0)
+    }
+
+    /** Wear of clothes that no wash brings back: 1 протёртые, 2 дырявые. Other gear keeps its name and its bar. */
+    fun wornStage(i: Item): Int {
+        if (i.cat != ItemCat.CLOTHES) return 0
+        val c = ceiling(i)
+        return if (c < 40) 2 else if (c < 60) 1 else 0
+    }
+
+    /** The name of a thing as its state makes it: «Гнилое яблоко», «Вонючие дырявые носки». */
+    fun shownName(i: Item): String = Shabby.name(i.name, i.cat, spoilStage(i), wornStage(i))
+
     /** Below this the thing counts as broken: wash it, repair it (set the state by hand) or throw it away. */
-    fun broken(i: Item): Boolean = !i.cat.consumable && condition(i) < 5
+    fun broken(i: Item): Boolean = !i.consumable && condition(i) < 5
 
     /** Washed: freshness is full again, the wear stays. */
     suspend fun wash(i: Item) {
@@ -287,7 +316,7 @@ class AppState(context: Context) {
     }
 
     /** All pieces of one thing: a stack in the bag plus the ones taken out of it and worn. Food has no pieces. */
-    fun pieces(i: Item): List<Item> = if (i.cat.consumable) listOf(i)
+    fun pieces(i: Item): List<Item> = if (i.consumable) listOf(i)
         else items.filter { it.cat == i.cat && it.unit == i.unit && it.name.equals(i.name, true) }
 
     /** The piece that stands for the whole thing in the bag: the best one that is not worn now. */
@@ -319,7 +348,7 @@ class AppState(context: Context) {
     /** How much of this very thing can leave the open bag: not more than the layout carries. */
     fun inBag(i: Item): Double {
         val own = stock()[i.id] ?: 0.0
-        return (if (i.cat.consumable) carried(listOf(i)) else minOf(own, limitOf(pieces(i)) ?: own)).coerceAtLeast(0.0)
+        return (if (i.consumable) carried(listOf(i)) else minOf(own, limitOf(pieces(i)) ?: own)).coerceAtLeast(0.0)
     }
 
     /** How many of a thing (all its pieces) the open layout carries: its own amount, or all there is. */
@@ -342,19 +371,70 @@ class AppState(context: Context) {
      * More than there is at all: the rest is written down as put in from home.
      */
     suspend fun pack(i: Item, qty: Double): Undo {
+        val u = withContext(Dispatchers.IO) { packNow(i, qty) }
+        reload()
+        return u
+    }
+
+    private fun packNow(i: Item, qty: Double): Undo {
+        val g = pieces(i)
+        val u = snap(g)
+        val want = qty.coerceAtLeast(0.0)
+        val total = g.sumOf { stock()[it.id] ?: 0.0 }
+        if (want > total + 0.0001) {
+            refresh(i, want - total)
+            u.moves += db.addMove(Move(itemId = i.id, delta = want - total, kind = "add"))
+        }
+        val ids = g.map { it.id }
+        db.setLimit(bag, ids, if (want >= total - 0.0001) null else want)
+        db.setFull(bag, ids, want)
+        return u
+    }
+
+    /**
+     * A stop marked in the bag: everything eaten, drunk, used up and put in, written at once and taken back as one.
+     * Null: nothing has changed.
+     */
+    suspend fun stop(lines: List<StopLine>): Undo? {
+        val (lat, lon) = here()
+        val u = withContext(Dispatchers.IO) {
+            val u = Undo()
+            var any = false
+            lines.forEach { l ->
+                val diff = l.left - carried(listOf(l.item))
+                if (diff < -0.0001 && l.eaten) { if (takeNow(l.item, -diff, lat, lon, u)) any = true }
+                else if (kotlin.math.abs(diff) > 0.0001) { u += packNow(l.item, l.left); any = true }
+            }
+            u.takeIf { any }
+        }
+        reload()
+        return u
+    }
+
+    /** A thing goes to another section of the bag, with all its pieces. In a mixed section it stays what it was. */
+    suspend fun moveTo(i: Item, to: ItemCat): Undo {
         val g = pieces(i)
         val u = withContext(Dispatchers.IO) {
-            val u = snap(g)
-            val want = qty.coerceAtLeast(0.0)
-            val total = g.sumOf { stock()[it.id] ?: 0.0 }
-            if (want > total + 0.0001) {
-                refresh(i, want - total)
-                u.moves += db.addMove(Move(itemId = i.id, delta = want - total, kind = "add"))
+            snap(g).also {
+                g.forEach { p -> db.saveItem(p.copy(cat = to, consumable = if (to.mixed) p.consumable else to.consumable,
+                    emoji = if (p.emoji == p.cat.emoji) to.emoji else p.emoji)) }
             }
-            val ids = g.map { it.id }
-            db.setLimit(bag, ids, if (want >= total - 0.0001) null else want)
-            db.setFull(bag, ids, want)
-            u
+        }
+        reload()
+        items.firstOrNull { it.id == i.id }?.let { Catalog.learn(appContext, it) }
+        return u
+    }
+
+    /** Takes back the one-time move of things into the new sections: each goes where it lay before. «Отменить» sorts them again. */
+    suspend fun unsection(moved: Map<Long, String>): Undo {
+        val u = withContext(Dispatchers.IO) {
+            val list = db.items(all = true).filter { it.id in moved }
+            snap(list).also {
+                list.forEach { i ->
+                    val old = ItemCat.entries.firstOrNull { it.name == moved[i.id] } ?: return@forEach
+                    db.saveItem(i.copy(cat = old, consumable = old.consumable, emoji = if (i.emoji == i.cat.emoji) old.emoji else i.emoji))
+                }
+            }
         }
         reload()
         return u
@@ -373,7 +453,7 @@ class AppState(context: Context) {
     fun looseStacks(): List<Item> = stacks().filter { !it.equipped }
 
     /** The bag as the player sees it: one cell per thing, however many pieces it has. */
-    fun stacks(): List<Item> = items.groupBy { if (it.cat.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }
+    fun stacks(): List<Item> = items.groupBy { if (it.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }
         .values.map { best(it) }
 
     /** Clothes that are not clean. */
@@ -416,7 +496,7 @@ class AppState(context: Context) {
             val now = System.currentTimeMillis()
             var target = i
             var left = stock()[i.id] ?: 0.0
-            if (!i.cat.consumable && left > 1.0001) {
+            if (!i.consumable && left > 1.0001) {
                 // A stack (socks ×6): one piece goes on, the rest stays in the bag with its own state
                 var stack = i
                 if (i.equipped) { stack = parkWorn(i, now); left -= 1 }
@@ -554,7 +634,7 @@ class AppState(context: Context) {
 
     /** What lies in another bag, one entry per thing. */
     suspend fun itemsOf(key: String): List<List<Item>> = withContext(Dispatchers.IO) {
-        db.items(bag = key).groupBy { if (it.cat.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }.values.toList()
+        db.items(bag = key).groupBy { if (it.consumable) "#${it.id}" else "${it.cat}|${it.unit}|${it.name.lowercase()}" }.values.toList()
     }
 
     /** The same thing (all its pieces) is shown in one more layout: one record, one state, one stock. */
@@ -571,7 +651,7 @@ class AppState(context: Context) {
     private fun unequipNow(i: Item) {
         val since = i.equippedSince ?: return
         val now = System.currentTimeMillis()
-        if (!i.cat.consumable && (stock()[i.id] ?: 0.0) > 1.0001) { parkWorn(i, now); return }
+        if (!i.consumable && (stock()[i.id] ?: 0.0) > 1.0001) { parkWorn(i, now); return }
         val km = if (i.wearMode == WearMode.KM) kmBetween(tracks, since, now) else 0.0
         db.saveItem(i.copy(equippedSince = null, usedH = i.usedH + (now - since) / 3_600_000.0, usedKm = i.usedKm + km))
         db.addMove(Move(itemId = i.id, delta = 0.0, kind = "wear", note = if (i.slot == EquipSlot.BIKE) "снял с велосипеда" else "снял"))
@@ -623,7 +703,7 @@ class AppState(context: Context) {
         val left = (st[i.id] ?: 0.0) - out
         val total = g.sumOf { st[it.id] ?: 0.0 } - out
         val here = carried(g) - out
-        if (i.cat.consumable) { if (always && here <= 0.0001) db.unlink(bag, i.id) }
+        if (i.consumable) { if (always && here <= 0.0001) db.unlink(bag, i.id) }
         else if (total <= 0.0001) g.forEach { db.archiveItem(it.id) }
         else {
             if (left <= 0.0001) db.archiveItem(i.id)
@@ -676,18 +756,71 @@ class AppState(context: Context) {
         return u
     }
 
+    /**
+     * Bought on the way, got for nothing or filled up: one purchase of several things. What stays goes into the bag
+     * (a thing the bag did not know is made) and is its full stock from now on; what was eaten on the spot never saw
+     * the bag and goes straight to the diary; the price is written once. [how] is one of [BuyAsk]: bought, water, free.
+     */
+    suspend fun purchase(list: List<Bought>, price: Double?, currency: String, place: String, how: Int): Undo {
+        val (lat, lon) = here()
+        val u = Undo()
+        val from = place.trim()
+        // A thing got for nothing counts for the forager by this note, as it did when it was put in as «нашёл»
+        val note = from.ifBlank { if (how == BuyAsk.FREE) Forage.PLACE else "" }
+        val mark = when (how) { BuyAsk.FREE -> Forage.FREE; BuyAsk.BOUGHT -> Forage.BOUGHT; else -> "" }
+        val stays = list.filter { it.qty - it.eaten > 0.0001 }
+        withContext(Dispatchers.IO) {
+            var entryId: Long? = null
+            if (price != null) lastCurrency = currency
+            if (price != null && stays.isNotEmpty()) {
+                val first = stays.first().item.cat
+                val sub = if (stays.all { it.item.cat == ItemCat.FOOD || it.item.cat == ItemCat.WATER }) "Продукты"
+                    else if (first == ItemCat.MEDS) "Аптека" else if (first == ItemCat.BIKE) "Ремонт / запчасти" else "Снаряжение / одежда"
+                entryId = db.save(Entry(
+                    type = EntryType.EXPENSE, sub = sub, title = "Купил: " + list.joinToString { "${it.item.name} ${qtyText(it.qty, it.item.unit)}" },
+                    price = price, currency = currency, place = from, lat = lat, lon = lon,
+                ))
+                u.entries += entryId
+            }
+            stays.forEach { b ->
+                val put = b.qty - b.eaten
+                var i = b.item
+                if (i.id == 0L) {
+                    val id = db.saveItem(i.copy(freshAt = System.currentTimeMillis()))
+                    i = i.copy(id = id); u.made += id
+                } else {
+                    u += snap(listOfNotNull(items.firstOrNull { it.id == i.id }))
+                    // A thing of another layout, or one that was taken out: it lies in this bag again
+                    db.restoreItem(i.id); db.link(bag, i.id)
+                    refresh(i, put)
+                }
+                u.moves += db.addMove(Move(itemId = i.id, delta = put, kind = if (price != null) "buy" else "add",
+                    lat = lat, lon = lon, note = note, entryId = entryId))
+            }
+            // The price of a purchase eaten whole sits on its first line; a purchase with things that stay has its own entry
+            var pay = price.takeIf { stays.isEmpty() }
+            list.filter { it.eaten > 0.0001 }.forEach { b ->
+                val i = b.item
+                val food = i.cat == ItemCat.FOOD
+                val water = i.cat == ItemCat.WATER
+                if (!food && !water) return@forEach
+                u.entries += db.save(Entry(
+                    type = if (water) EntryType.WATER else EntryType.FOOD, sub = mark, title = i.name,
+                    kcal = (if (food) Kcal.per(i) else i.kcalPer)?.let { (it * b.eaten).toInt() }?.takeIf { it > 0 || i.kcalPer != null },
+                    kcalEst = i.kcalPer == null, waterMl = if (water) mlPer(i)?.let { (it * b.eaten).toInt() } else null,
+                    price = pay, currency = currency, place = from, lat = lat, lon = lon,
+                ))
+                pay = null
+            }
+        }
+        reload()
+        return u
+    }
+
     /** Picked on the way and eaten at once, past the bag: a free food entry with rough calories. */
     suspend fun eatFound(name: String, kcal: Int?) {
         val (lat, lon) = here()
         save(Entry(type = EntryType.FOOD, sub = Forage.MARK, title = name, kcal = kcal, place = Forage.PLACE, lat = lat, lon = lon))
-    }
-
-    /** Eaten or drunk past the bag (café, treated, found): a food entry with rough calories and an optional price. */
-    suspend fun snack(name: String, kcal: Int?, price: Double?, currency: String, sub: String) {
-        val (lat, lon) = here()
-        if (price != null) lastCurrency = currency
-        save(Entry(type = EntryType.FOOD, sub = sub, title = name, kcal = kcal, price = price, currency = currency,
-            place = if (sub == Forage.MARK) Forage.PLACE else "", lat = lat, lon = lon))
     }
 
     /** A repair done on the road, from the knowledge base. */
@@ -708,17 +841,19 @@ class AppState(context: Context) {
         val out = minOf(qty, inBag(i))
         if (out <= 0.0001) return false
         u += snap(listOf(i))
+        // Eaten when it had already gone bad: the diary remembers, and the stamina pays for it
+        val bad = if (spoilStage(i) >= 2) Forage.ROTTEN else ""
         val entry = when (i.cat) {
             // Food without calories of its own is counted by a rough guess, or the satiety bar would not notice it
-            ItemCat.FOOD -> Entry(type = EntryType.FOOD, title = i.name,
+            ItemCat.FOOD -> Entry(type = EntryType.FOOD, title = i.name, sub = bad, note = if (bad.isEmpty()) "" else "Зря.",
                 kcal = Kcal.per(i)?.let { (it * out).toInt() }?.takeIf { it > 0 || i.kcalPer != null }, kcalEst = i.kcalPer == null,
                 place = "из рюкзака", lat = lat, lon = lon)
-            ItemCat.WATER -> Entry(type = EntryType.WATER, title = i.name, place = "из рюкзака", lat = lat, lon = lon,
+            ItemCat.WATER -> Entry(type = EntryType.WATER, title = i.name, sub = bad, note = if (bad.isEmpty()) "" else "Зря.",
+                place = "из рюкзака", lat = lat, lon = lon,
                 waterMl = mlPer(i)?.let { (it * out).toInt() },
                 kcal = i.kcalPer?.let { (it * out).toInt() })
-            ItemCat.MEDS, ItemCat.SUPPLY -> Entry(type = EntryType.SUPPLY, title = i.name, qty = out,
-                place = "из рюкзака", lat = lat, lon = lon)
-            else -> null
+            // Gas of the kitchen and paper of the hygiene section are supplies like any other
+            else -> if (i.consumable) Entry(type = EntryType.SUPPLY, title = i.name, qty = out, place = "из рюкзака", lat = lat, lon = lon) else null
         }
         val entryId = entry?.let { db.save(it) }
         entryId?.let { u.entries += it }
@@ -735,19 +870,6 @@ class AppState(context: Context) {
     suspend fun take(i: Item, qty: Double): Undo? {
         val (lat, lon) = here()
         val u = withContext(Dispatchers.IO) { Undo().takeIf { takeNow(i, qty, lat, lon, it) } }
-        reload()
-        return u
-    }
-
-    /** A stop: several things eaten and drunk at once, taken back as one. */
-    suspend fun takeAll(list: List<Pair<Item, Double>>): Undo? {
-        val (lat, lon) = here()
-        val u = withContext(Dispatchers.IO) {
-            val u = Undo()
-            var any = false
-            list.forEach { (i, q) -> if (takeNow(i, q, lat, lon, u)) any = true }
-            u.takeIf { any }
-        }
         reload()
         return u
     }
@@ -838,7 +960,7 @@ class AppState(context: Context) {
             u.moves += db.addMove(Move(itemId = i.id, delta = -out, kind = "lose", lat = lat, lon = lon, note = why))
             // Gear thrown away: the next one starts new
             val left = (stock()[i.id] ?: 0.0) - out
-            if (!i.cat.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0,
+            if (!i.consumable) db.saveItem(i.copy(condition = 100, usedH = 0.0, usedKm = 0.0, freshMark = 0.0,
                 equippedSince = if (i.equipped && left > 0.0001) System.currentTimeMillis() else null))
             clearCell(i, out, always = true)
             u
@@ -867,13 +989,14 @@ class AppState(context: Context) {
         if (qty <= 0.0001) return true
         withContext(Dispatchers.IO) {
             db.addMove(Move(itemId = i.id, delta = -qty, kind = "drop", lat = lat, lon = lon, note = "оставил на земле"))
-            if (!i.cat.consumable && i.equipped && (stock()[i.id] ?: 0.0) - qty <= 0.0001) db.saveItem(i.copy(equippedSince = null))
+            if (!i.consumable && i.equipped && (stock()[i.id] ?: 0.0) - qty <= 0.0001) db.saveItem(i.copy(equippedSince = null))
             clearCell(i, qty, always = false)
             Drops.add(appContext, Drop(
                 id = "${System.currentTimeMillis()}-${(Math.random() * 1e6).toInt()}",
                 owner = Party.myPid(appContext), ownerName = Hero.name,
                 name = i.name, cat = i.cat, emoji = i.emoji, unit = i.unit,
                 kcalPer = i.kcalPer, weightG = i.weightG, qty = qty, lat = lat, lon = lon, time = System.currentTimeMillis(),
+                consumable = i.consumable,
             ))
         }
         reload()
@@ -887,7 +1010,7 @@ class AppState(context: Context) {
             Drops.take(appContext, d)
             val existing = db.items().firstOrNull { it.name.equals(d.name, ignoreCase = true) && it.cat == d.cat && it.unit == d.unit }
             val id = existing?.id ?: db.saveItem(Item(name = d.name, cat = d.cat, emoji = d.emoji, unit = d.unit,
-                kcalPer = d.kcalPer, weightG = d.weightG))
+                kcalPer = d.kcalPer, weightG = d.weightG, consumable = if (d.cat.mixed) d.consumable else d.cat.consumable))
             db.addMove(Move(itemId = id, delta = d.qty, kind = "add", lat = lat, lon = lon,
                 note = if (d.owner == Party.myPid(appContext)) "подобрал своё с земли" else "подобрал с земли, оставил ${d.ownerName.ifBlank { "спутник" }}"))
         }
@@ -920,6 +1043,7 @@ class AppState(context: Context) {
                 to = to.key, from = Party.myRepo(appContext).ifBlank { "p:" + Party.myPid(appContext) }, fromName = Hero.name,
                 name = i.name, cat = i.cat, emoji = i.emoji, unit = i.unit,
                 kcalPer = i.kcalPer, weightG = i.weightG, qty = qty, time = System.currentTimeMillis(),
+                consumable = i.consumable,
             ))
         }
         reload()
@@ -931,7 +1055,7 @@ class AppState(context: Context) {
         withContext(Dispatchers.IO) {
             val existing = db.items().firstOrNull { it.name.equals(g.name, ignoreCase = true) && it.cat == g.cat && it.unit == g.unit }
             val id = existing?.id ?: db.saveItem(Item(name = g.name, cat = g.cat, emoji = g.emoji, unit = g.unit,
-                kcalPer = g.kcalPer, weightG = g.weightG))
+                kcalPer = g.kcalPer, weightG = g.weightG, consumable = if (g.cat.mixed) g.consumable else g.cat.consumable))
             db.addMove(Move(itemId = id, delta = g.qty, kind = "add", lat = lat, lon = lon,
                 note = "подарок от ${g.fromName.ifBlank { g.from }}"))
             Party.markReceived(appContext, g.id)
