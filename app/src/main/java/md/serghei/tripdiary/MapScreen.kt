@@ -56,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -260,8 +261,9 @@ fun MapScreen(state: AppState) {
             val ph = Photos.import(ctx, uri) ?: return@launch
             val loc = Recorder.lastLocation?.takeIf { System.currentTimeMillis() - it.time < 120_000 }
                 ?: Locator.current(ctx)
-            state.save(Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude, photos = listOf(ph.path)))
-            state.message = "📷 Фото сохранено на карте"
+            val e = Entry(type = EntryType.NOTE, lat = loc?.latitude, lon = loc?.longitude, photos = listOf(ph.path))
+            val id = state.save(e)
+            state.say("Фото на карте", photo = e.copy(id = id))
         }
     }
 
@@ -398,7 +400,7 @@ fun MapScreen(state: AppState) {
             if (e.showKey() in hidden) continue
             val m = Marker(mapView)
             m.position = GeoPoint(lat, lon)
-            m.icon = icons.getOrPut(e.markEmoji + e.markColor) { markerIcon(ctx, e.markEmoji, e.markColor) }
+            m.icon = if (e.type == EntryType.BEAST) beastIcon(ctx, e) else icons.getOrPut(e.markEmoji + e.markColor) { markerIcon(ctx, e.markEmoji, e.markColor) }
             m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             m.infoWindow = null
             m.setOnMarkerClickListener { _, _ -> selected = e; true }
@@ -713,6 +715,8 @@ fun MapScreen(state: AppState) {
         } else if (sel != null) {
             Card(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(10.dp)) {
                 EntryDetails(sel, onPhoto = { viewPhoto = it }) {
+                    if (sel.type == EntryType.NOTE && sel.photos.isNotEmpty() && !sel.imported)
+                        TextButton(onClick = { selected = null; Beasts.ask(sel) }) { Text("🐾 Это зверь") }
                     TextButton(onClick = { state.editing = sel; selected = null }) { Text("Изменить") }
                     if (sel.imported) PlaceActions(state, sel) { selected = null }
                     TextButton(onClick = { selected = null }) { Text("Закрыть") }
@@ -878,6 +882,26 @@ private fun markerIcon(ctx: Context, emoji: String, tint: Int): Drawable {
     val y = size / 2f - (text.ascent() + text.descent()) / 2
     c.drawText(emoji, size / 2f, y, text)
     return BitmapDrawable(ctx.resources, bmp)
+}
+
+private val beastIcons = HashMap<String, Drawable>()
+
+/** An animal met here: its drawing in a white circle, the ring in the colour of its rarity. */
+private fun beastIcon(ctx: Context, e: Entry): Drawable = beastIcons.getOrPut(Beasts.pictureOf(e)) {
+    val d = ctx.resources.displayMetrics.density
+    val size = (36 * d).toInt()
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    val mid = size / 2f; val r = mid - 2 * d
+    c.drawCircle(mid, mid, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE })
+    Beasts.picture(ctx, Beasts.pictureOf(e))?.let {
+        c.drawBitmap(it.asAndroidBitmap(), null, android.graphics.RectF(mid - 11.5f * d, mid - 11.5f * d, mid + 11.5f * d, mid + 11.5f * d),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    }
+    c.drawCircle(mid, mid, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = (Beasts.of(e)?.rarity ?: Rarity.COMMON).color; style = Paint.Style.STROKE; strokeWidth = 3 * d
+    })
+    BitmapDrawable(ctx.resources, bmp)
 }
 
 /** A companion on the map: avatar in a coloured circle with the name under it. */

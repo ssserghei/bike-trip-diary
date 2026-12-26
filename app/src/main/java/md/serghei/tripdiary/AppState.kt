@@ -63,7 +63,11 @@ class BuyAsk(val itemId: Long? = null, val qty: Double? = null, val mode: Int = 
 }
 
 /** A short message of the app, shown as a strip at the top of the screen. */
-class Note(val id: Long, val text: String, val undo: Undo? = null)
+class Note(
+    val id: Long, val text: String, val undo: Undo? = null,
+    /** A photo just taken: the strip shows it and offers to put it into the bestiary. */
+    val photo: Entry? = null,
+)
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
@@ -116,7 +120,7 @@ class AppState(context: Context) {
     private var noteId = 0L
 
     /** Tells the user something; with [undo] the strip offers «Отменить». */
-    @Synchronized fun say(text: String, undo: Undo? = null) { notes = (notes + Note(++noteId, text, undo)).takeLast(12) }
+    @Synchronized fun say(text: String, undo: Undo? = null, photo: Entry? = null) { notes = (notes + Note(++noteId, text, undo, photo)).takeLast(12) }
     @Synchronized fun seen(upTo: Long = Long.MAX_VALUE) { notes = notes.filter { it.id > upTo } }
     /** One message is dealt with; the rest stay. */
     @Synchronized fun seen(note: Note) { notes = notes.filter { it.id != note.id } }
@@ -188,7 +192,10 @@ class AppState(context: Context) {
     }
 
     /** What is not shown on the map and in «Впереди»: keys of [showKey]. */
-    var hidden by mutableStateOf(prefs.getStringSet("marks_hidden", emptySet())!!.toSet())
+    var hidden by mutableStateOf(
+        // Build 70 had a switch of its own for the animals: what was chosen there holds until something is chosen here
+        prefs.getStringSet("marks_hidden", null)?.toSet() ?: if (prefs.getBoolean("map_beasts", true)) emptySet() else setOf("own:BEAST")
+    )
         private set
     fun hide(keys: Collection<String>, on: Boolean) {
         hidden = if (on) hidden + keys else hidden - keys.toSet()
@@ -1102,9 +1109,10 @@ class AppState(context: Context) {
     suspend fun donePoints(): List<TrackPoints> =
         tracks.filter { it.kind == TrackKind.DONE }.map { points(it.id) }
 
-    suspend fun save(e: Entry) {
-        withContext(Dispatchers.IO) { db.save(Kcal.fill(e)) }
+    suspend fun save(e: Entry): Long {
+        val id = withContext(Dispatchers.IO) { db.save(Kcal.fill(e)) }
         reload()
+        return id
     }
 
     suspend fun delete(e: Entry) {

@@ -179,6 +179,7 @@ fun EntryEditor(state: AppState, initial: Entry) {
                             EntryType.WATER -> "Что пил (вода, чай, кефир…)"
                             EntryType.STAGE -> "Название этапа"
                             EntryType.EXPENSE -> "На что потратил"
+                            EntryType.BEAST -> "Имя зверя"
                             EntryType.SUPPLY -> "Что именно (название лекарства, геля…)"
                             else -> "Название / описание"
                         }
@@ -301,6 +302,10 @@ fun EntryEditor(state: AppState, initial: Entry) {
                     else { pendingCamera = uri; camera.launch(uri) }
                 }) { Text("📷 Камера") }
                 OutlinedButton(onClick = { gallery.launch("image/*") }) { Text("🖼 Из галереи") }
+            }
+            // A photo of an animal taken long ago goes into the bestiary from here
+            if (!isNew && type == EntryType.NOTE && photos.isNotEmpty()) {
+                OutlinedButton(onClick = { val e = build(); state.editing = null; Beasts.ask(e) }) { Text("🐾 Это зверь: в бестиарий") }
             }
             if (photos.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

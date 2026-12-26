@@ -2178,6 +2178,218 @@ SOS всегда отправляет точные координаты, даж�
 съел {}. Зря: ⚡ −{}	ate {}. Bad idea: ⚡ −{}	ai mâncat {}. Proastă idee: ⚡ −{}
 зря, ⚡ −{}.	bad idea, ⚡ −{}.	proastă idee, ⚡ −{}.
 Записал сам.	Written down by itself.	Notat automat.
+🐾 Бестиарий	🐾 Bestiary	🐾 Bestiar
+{} из {} ›	{} of {} ›	{} din {} ›
+Встретил зверя: сними его кнопкой «Фото» на карте и нажми «🐾 Это зверь».	Met an animal? Take its picture with “Photo” on the map and tap “🐾 It's an animal”.	Ai întâlnit un animal? Fă-i o poză cu „Foto” pe hartă și apasă „🐾 E un animal”.
+Последняя встреча:	Last meeting:	Ultima întâlnire:
+Все	All	Toate
+Встретил	Met	Întâlnite
+Ищу	Looking for	De găsit
+⚠️ Опасные	⚠️ Dangerous	⚠️ Periculoase
+{} из {}	{} of {}	{} din {}
+✏️ Не из книги	✏️ Not in the book	✏️ Nu sunt în carte
+Пока никого. Первая кошка ждёт у ближайшего магазина.	Nobody yet. The first cat is waiting at the nearest shop.	Încă nimeni. Prima pisică te așteaptă la cel mai apropiat magazin.
+🐾 Встретил зверя	🐾 I met an animal	🐾 Am întâlnit un animal
+🏅 Цели	🏅 Goals	🏅 Obiective
+Без имени	No name	Fără nume
+🗺 На карте	🗺 On the map	🗺 Pe hartă
+✏️ Изменить	✏️ Edit	✏️ Modifică
+Осторожно, видел здесь	Careful, I saw it here	Atenție, l-am văzut aici
+⚠️ Предупредил отряд	⚠️ The party is warned	⚠️ Am avertizat echipa
+Что делать	What to do	Ce să faci
+⚠️ Отряду	⚠️ To the party	⚠️ Echipei
+встреч: {}	meetings: {}	întâlniri: {}
+⚠️ опасный	⚠️ dangerous	⚠️ periculos
+ещё не встречал	not met yet	încă neîntâlnit
+Фото не нужно: опыт за встречу тот же.	No photo needed: the meeting gives the same experience.	Nu e nevoie de poză: întâlnirea aduce aceeași experiență.
+Где искать	Where to look	Unde să cauți
+Подсказка	Hint	Indiciu
+🐾 Я уже далеко: отметить	🐾 I'm far away now: mark it	🐾 Sunt deja departe: notează
+🐾 Я его встретил	🐾 I met it	🐾 L-am întâlnit
+🐾 Ещё одна встреча	🐾 One more meeting	🐾 Încă o întâlnire
+Не удалось открыть фото	Could not open the photo	Nu am putut deschide poza
+Кто это?	Who is it?	Cine e?
+📍 место есть	📍 place known	📍 cu loc
+🔍 Найти по имени	🔍 Find by name	🔍 Caută după nume
+Все {}	All {}	Toate {}
+Другой	Other	Altul
+🖼 Взять фото из галереи	🖼 Take a photo from the gallery	🖼 Ia o poză din galerie
+Кто это был	Who it was	Cine a fost
+Имя, можно не писать	Name, optional	Nume, opțional
+встреча	meeting	întâlnirea
+🐾 В бестиарий	🐾 Into the bestiary	🐾 În bestiar
+НОВЫЙ ЗВЕРЬ	NEW ANIMAL	ANIMAL NOU
+В книге уже {} из {}	Already {} of {} in the book	În carte sunt deja {} din {}
+Встретил:	Met:	Am întâlnit:
+Рассказал отряду	Told the party	Am povestit echipei
+Отряду 💬	To the party 💬	Echipei 💬
+Обычный	Common	Obișnuit
+Редкий	Rare	Rar
+Легендарный	Legendary	Legendar
+Двор	Yard	Curte
+Поле и лес	Field and forest	Câmp și pădure
+Горы	Mountains	Munți
+Другой зверь	Another animal	Alt animal
+Кошка	Cat	Pisică
+🛒 Живёт у магазинов и на заборах.	🛒 Lives by the shops and on fences.	🛒 Trăiește pe lângă magazine și pe garduri.
+🧀 Просит колбасу.	🧀 Begs for sausage.	🧀 Cerșește salam.
+Собака	Dog	Câine
+🏡 Есть почти в каждом дворе.	🏡 There is one in almost every yard.	🏡 E aproape în fiecare curte.
+👂 Слышно раньше, чем видно.	👂 You hear it before you see it.	👂 Îl auzi înainte să-l vezi.
+Корова	Cow	Vacă
+🌾 Пасётся на лугах у сёл.	🌾 Grazes in the meadows near villages.	🌾 Paște pe pajiștile de lângă sate.
+🔔 Вечером сама идёт домой.	🔔 Walks home by itself in the evening.	🔔 Seara se întoarce singură acasă.
+Лошадь	Horse	Cal
+🛒 До сих пор возит телеги по сёлам.	🛒 Still pulls carts in the villages.	🛒 Încă trage căruțe prin sate.
+Гусь	Goose	Gâscă
+🏡 Ходит строем по сельской улице.	🏡 Marches in line down the village street.	🏡 Merge în șir pe ulița satului.
+😠 Шипит, если подойти.	😠 Hisses if you come close.	😠 Sâsâie dacă te apropii.
+Коза	Goat	Capră
+🌿 Привязана к колышку на обочине.	🌿 Tied to a peg by the roadside.	🌿 Legată de un țăruș la marginea drumului.
+🧗 Залезет куда угодно.	🧗 Climbs anywhere.	🧗 Se cațără oriunde.
+Овца	Sheep	Oaie
+⛰ Ходит только большой компанией.	⛰ Walks only in a big company.	⛰ Umblă numai în grup mare.
+👨‍🌾 Рядом пастух.	👨‍🌾 The shepherd is near.	👨‍🌾 Ciobanul e pe aproape.
+Осёл	Donkey	Măgar
+👂 Длинные уши.	👂 Long ears.	👂 Urechi lungi.
+🐑 Часто идёт вместе с отарой и несёт поклажу.	🐑 Often walks with the flock and carries the load.	🐑 Merge des cu turma și cară poverile.
+Аист	Stork	Barză
+🪵 Гнездо на столбе посреди села.	🪵 A nest on a pole in the middle of the village.	🪵 Cuib pe un stâlp în mijlocul satului.
+☀️ Прилетает весной, в конце лета улетает.	☀️ Comes in spring, leaves at the end of summer.	☀️ Vine primăvara, pleacă la sfârșitul verii.
+Лягушка	Frog	Broască
+🌙 Поёт вечером у пруда.	🌙 Sings by the pond in the evening.	🌙 Cântă seara la iaz.
+Утка	Duck	Rață
+💧 Пруды, реки и сельские лужи.	💧 Ponds, rivers and village puddles.	💧 Iazuri, râuri și băltoacele satului.
+Лебедь	Swan	Lebădă
+💧 Большая вода: озёра и водохранилища.	💧 Big water: lakes and reservoirs.	💧 Ape mari: lacuri și lacuri de acumulare.
+👫 Чаще вдвоём.	👫 Usually in pairs.	👫 De obicei în pereche.
+Черепаха	Turtle	Broască țestoasă
+☀️ Греется на коряге у тихой воды.	☀️ Basks on a log by quiet water.	☀️ Stă la soare pe un buștean, la o apă liniștită.
+💦 Ныряет, если подойти.	💦 Dives if you come close.	💦 Se scufundă dacă te apropii.
+Бобр	Beaver	Castor
+🪵 Ищи погрызенные стволы у реки.	🪵 Look for gnawed trunks by the river.	🪵 Caută trunchiuri roase lângă râu.
+🌙 Выходит в сумерках.	🌙 Comes out at dusk.	🌙 Iese la amurg.
+Выдра	Otter	Vidră
+🐟 Чистые реки, где есть рыба.	🐟 Clean rivers with fish.	🐟 Râuri curate, cu pește.
+🌙 Осторожная, выходит в сумерках.	🌙 Shy, comes out at dusk.	🌙 Precaută, iese la amurg.
+Уж	Grass snake	Șarpe de casă
+🟡 Жёлтые пятна по бокам головы.	🟡 Yellow spots on the sides of the head.	🟡 Pete galbene pe părțile capului.
+🏊 Хорошо плавает.	🏊 A good swimmer.	🏊 Înoată bine.
+Ёж	Hedgehog	Arici
+🌙 Шуршит листьями по ночам.	🌙 Rustles in the leaves at night.	🌙 Foșnește noaptea prin frunze.
+🏕 Приходит в лагерь на запах еды.	🏕 Comes to the camp for the smell of food.	🏕 Vine în tabără la miros de mâncare.
+Бабочка	Butterfly	Fluture
+🌼 Любой цветущий луг в солнечный день.	🌼 Any meadow in bloom on a sunny day.	🌼 Orice pajiște înflorită într-o zi cu soare.
+Лиса	Fox	Vulpe
+🌾 Края полей на рассвете и на закате.	🌾 Edges of fields at sunrise and sunset.	🌾 Marginea câmpurilor, la răsărit și la apus.
+🍗 Не оставляй ей ужин.	🍗 Do not leave your dinner to it.	🍗 Nu-i lăsa cina ta.
+Заяц	Hare	Iepure
+🌾 Выскакивает из-под колёс на полевой дороге.	🌾 Jumps out from under the wheels on a field road.	🌾 Sare de sub roți pe drumul de câmp.
+Белка	Squirrel	Veveriță
+🌲 Парки и леса, смотри вверх.	🌲 Parks and forests, look up.	🌲 Parcuri și păduri, uită-te în sus.
+Олень или косуля	Deer or roe deer	Cerb sau căprioară
+🌅 Выходит на опушку рано утром.	🌅 Comes to the edge of the forest early in the morning.	🌅 Iese la marginea pădurii dis-de-dimineață.
+🤫 Стой тихо: слух у него отличный.	🤫 Stand still: its hearing is excellent.	🤫 Stai liniștit: are auzul foarte bun.
+Кабан	Wild boar	Mistreț
+🌳 Изрытая земля под дубами.	🌳 Dug-up ground under the oaks.	🌳 Pământ răscolit sub stejari.
+🌙 Ходит ночью, часто всей семьёй.	🌙 Walks at night, often with the whole family.	🌙 Umblă noaptea, des cu toată familia.
+Не подходи и не снимай, особенно если рядом полосатые поросята.	Do not come close or take pictures, above all if there are striped piglets nearby.	Nu te apropia și nu fotografia, mai ales dacă sunt purcei dungați în preajmă.
+Без резких движений. Медленно отходи назад.	No sudden moves. Back away slowly.	Fără mișcări bruște. Retrage-te încet, cu spatele înainte.
+Ты с велосипедом: держи его между собой и кабаном.	If you have a bicycle, keep it between you and the boar.	Dacă ești cu bicicleta, ține-o între tine și mistreț.
+Едешь мимо стада: спокойно проезжай дальше, не останавливайся.	Riding past a herd: ride on calmly, do not stop.	Treci cu bicicleta pe lângă o turmă: mergi calm mai departe, nu te opri.
+Барсук	Badger	Bursuc
+🌙 Выходит в сумерках и ночью.	🌙 Comes out at dusk and at night.	🌙 Iese la amurg și noaptea.
+🕳 Роет большие норы на лесных склонах.	🕳 Digs big burrows on forest slopes.	🕳 Sapă vizuini mari pe pante împădurite.
+⚪ На морде белые полосы.	⚪ White stripes on its face.	⚪ Are dungi albe pe bot.
+Сова	Owl	Bufniță
+🌙 Ухает ночью, днём спит на дереве.	🌙 Hoots at night, sleeps in a tree by day.	🌙 Noaptea se aude, ziua doarme în copac.
+🔄 Поворачивает голову назад.	🔄 Turns its head backwards.	🔄 Își întoarce capul la spate.
+Ящерица	Lizard	Șopârlă
+☀️ Греется на камнях и тропе.	☀️ Basks on stones and on the trail.	☀️ Stă la soare pe pietre și pe potecă.
+💨 Убегает быстрее, чем достанешь камеру.	💨 Runs away before you get the camera out.	💨 Fuge înainte să scoți camera.
+Летучая мышь	Bat	Liliac
+🌆 Кружит у фонарей после заката.	🌆 Circles around street lamps after sunset.	🌆 Se rotește în jurul felinarelor după apus.
+🦇 Днём висит вниз головой.	🦇 Hangs upside down by day.	🦇 Ziua stă atârnat cu capul în jos.
+Пастушьи собаки	Shepherd dogs	Câini ciobănești
+🐑 Где отара, там и они.	🐑 Where the flock is, there they are.	🐑 Unde e turma, acolo sunt și ei.
+Увидел отару издалека: обойди её широкой дугой.	You see a flock from afar: go around it in a wide arc.	Vezi o turmă de departe: ocolește-o larg.
+Не беги, не кричи и не маши руками.	Do not run, shout or wave your arms.	Nu fugi, nu striga și nu da din mâini.
+Слезь с велосипеда и поставь его между собой и собаками.	Get off the bicycle and put it between you and the dogs.	Coboară de pe bicicletă și pune-o între tine și câini.
+Прикрой лицо и руки рюкзаком или курткой, уходи спокойно.	Cover your face and hands with the backpack or a jacket, walk away calmly.	Acoperă-ți fața și mâinile cu rucsacul sau cu geaca și pleacă liniștit.
+Не корми и не гладь, даже если они дружелюбные.	Do not feed or pet them, even if they are friendly.	Nu-i hrăni și nu-i mângâia, chiar dacă sunt prietenoși.
+Медведь	Bear	Urs
+⛰ Карпаты, глухие леса.	⛰ The Carpathians, deep forests.	⛰ Carpații, păduri adânci.
+🗑 Приходит на запах еды и мусора.	🗑 Comes for the smell of food and rubbish.	🗑 Vine la miros de mâncare și gunoi.
+Не беги и не делай резких движений.	Do not run or make sudden moves.	Nu fugi și nu face mișcări bruște.
+Медленно отходи назад, не поворачиваясь спиной. В глаза не смотри.	Back away slowly without turning your back. Do not look it in the eyes.	Retrage-te încet, fără să-i întorci spatele. Nu-l privi în ochi.
+Не подходи, не снимай и не корми.	Do not come close, take pictures or feed it.	Nu te apropia, nu-l fotografia și nu-l hrăni.
+Опасно или он идёт к людям: звони 112.	It is dangerous or it is heading for people: call 112.	E periculos sau se îndreaptă spre oameni: sună la 112.
+Чтобы не встретить: иди не один, шуми и говори громко, еду на ночь вешай в стороне от палатки.	To avoid meeting one: do not walk alone, make noise and talk loudly, hang the food away from the tent at night.	Ca să nu-l întâlnești: nu merge singur, fă zgomot și vorbește tare, noaptea atârnă mâncarea departe de cort.
+Волк	Wolf	Lup
+🌲 Большие леса и горы.	🌲 Big forests and mountains.	🌲 Păduri mari și munți.
+🐾 Чаще увидишь след, чем его самого.	🐾 You will see its track more often than the wolf itself.	🐾 Mai des îi vezi urma decât pe el.
+Не беги и не поворачивайся спиной.	Do not run and do not turn your back.	Nu fugi și nu-i întoarce spatele.
+Медленно отходи назад, без резких движений.	Back away slowly, without sudden moves.	Retrage-te încet, fără mișcări bruște.
+Не подходи и не корми.	Do not come close and do not feed it.	Nu te apropia și nu-l hrăni.
+Не оставляй еду и мусор в лагере.	Do not leave food and rubbish in the camp.	Nu lăsa mâncare și gunoi în tabără.
+Рысь	Lynx	Râs
+🌲 Старый лес, скалы.	🌲 Old forest, rocks.	🌲 Pădure bătrână, stânci.
+👂 На ушах кисточки.	👂 Tufts on its ears.	👂 Are smocuri pe urechi.
+🤫 Увидеть её почти невозможно.	🤫 It is almost impossible to see one.	🤫 E aproape imposibil să-l vezi.
+Серна	Chamois	Capră neagră
+⛰ Скалы и крутые склоны высоко в горах.	⛰ Rocks and steep slopes high in the mountains.	⛰ Stânci și pante abrupte, sus în munți.
+🪝 Рожки загнуты крючком.	🪝 The horns are bent like hooks.	🪝 Coarnele sunt îndoite ca un cârlig.
+Зубр	Bison	Zimbru
+🌲 Живёт на воле в горах Царку и у Нямца.	🌲 Lives free in the Țarcu mountains and near Neamț.	🌲 Trăiește liber în Munții Țarcu și lângă Neamț.
+🐂 Самый большой зверь Европы.	🐂 The biggest animal in Europe.	🐂 Cel mai mare animal din Europa.
+Не подходи: спокойный с виду зверь разгоняется мгновенно.	Do not come close: it looks calm but gets up to speed in a moment.	Nu te apropia: pare calm, dar prinde viteză într-o clipă.
+Стоит на тропе: подожди или обойди далеко стороной.	It stands on the trail: wait or go around it from far away.	Stă pe potecă: așteaptă sau ocolește-l de departe.
+Без резких движений, медленно отходи назад.	Without sudden moves, back away slowly.	Fără mișcări bruște, retrage-te încet.
+Орёл	Eagle	Acvilă
+🌤 Кружит высоко и почти не машет крыльями.	🌤 Circles high up and hardly flaps its wings.	🌤 Se rotește sus și aproape nu dă din aripi.
+Гадюка	Viper	Viperă
+☀️ Греется на камнях, на тропе и у поленниц.	☀️ Basks on stones, on the trail and by woodpiles.	☀️ Stă la soare pe pietre, pe potecă și lângă stive de lemne.
+〰️ Тёмный зигзаг на спине.	〰️ A dark zigzag on its back.	〰️ Zigzag închis la culoare pe spate.
+Остановись и дай ей уползти. Не трогай и не лови.	Stop and let it crawl away. Do not touch or catch it.	Oprește-te și las-o să plece. N-o atinge și n-o prinde.
+Смотри, куда ставишь ногу и кладёшь руку.	Watch where you put your foot and your hand.	Uită-te unde pui piciorul și mâna.
+Укусила: сядь, не двигай рукой или ногой, звони 112.	Bitten: sit down, do not move the arm or the leg, call 112.	Te-a mușcat: așază-te, nu mișca mâna sau piciorul, sună la 112.
+Сними кольца и браслеты, пока нет отёка.	Take off rings and bracelets before the swelling.	Scoate inelele și brățările înainte să se umfle.
+Не режь, не отсасывай яд, не накладывай жгут и лёд.	Do not cut, do not suck out the venom, no tourniquet and no ice.	Nu tăia, nu suge veninul, nu pune garou și nici gheață.
+Саламандра	Salamander	Salamandră
+🌧 Выходит на лесную тропу после дождя.	🌧 Comes out on the forest trail after rain.	🌧 Iese pe poteca din pădure după ploaie.
+🟡 Чёрная с жёлтыми пятнами.	🟡 Black with yellow spots.	🟡 Neagră cu pete galbene.
+✋ В руки не бери: кожа ядовитая.	✋ Do not pick it up: the skin is poisonous.	✋ N-o lua în mână: pielea e otrăvitoare.
+Первая встреча	First meeting	Prima întâlnire
+первый зверь в книге	the first animal in the book	primul animal din carte
+10 котов	10 cats	10 pisici
+десять кошек с фото	ten cats with a photo	zece pisici cu poză
+Пять птиц	Five birds	Cinci păsări
+пять разных птиц	five different birds	cinci păsări diferite
+Свой во дворе	At home in the yard	De-al casei
+все домашние звери	all the farm animals	toate animalele din curte
+Ночной дозор	Night watch	Straja de noapte
+три встречи после 21:00	three meetings after 21:00	trei întâlniri după 21:00
+Сердце Карпат	Heart of the Carpathians	Inima Carpaților
+медведь, волк, рысь, зубр или серна	a bear, wolf, lynx, bison or chamois	urs, lup, râs, zimbru sau capră neagră
+Разошлись мирно	Parted in peace	Despărțire pașnică
+встретил опасного зверя и спокойно ушёл	met a dangerous animal and walked away calmly	ai întâlnit un animal periculos și ai plecat liniștit
+Вся книга	The whole book	Toată cartea
+все звери бестиария	all the animals of the bestiary	toate animalele din bestiar
+Имя зверя	Animal's name	Numele animalului
+🐾 Это зверь: в бестиарий	🐾 It's an animal: into the bestiary	🐾 E un animal: în bestiar
+Встречи со зверями: {}. 	Animals met: {}. 	Animale întâlnite: {}. 
+{} XP, до уровня {}: {}. Опыт: 1 за 100 м, 1 за метр подъёма, 100 за достижение, 5 за фото, 20–150 за нового зверя	{} XP, to level {}: {}. Experience: 1 per 100 m, 1 per metre of climb, 100 per achievement, 5 per photo, 20–150 per new animal	{} XP, până la nivelul {}: {}. Experiență: 1 la 100 m, 1 la un metru de urcare, 100 la o realizare, 5 la o poză, 20–150 la un animal nou
+прямой, восьмёрка, булинь…	square, figure eight, bowline…	pătrat, opt, bulină…
+камера, цепь, тросик…	tube, chain, cable…	cameră, lanț, cablu…
+раны, перегрев, укусы…	wounds, overheating, bites…	răni, supraîncălzire, mușcături…
+палатка, тент, вода…	tent, tarp, water…	cort, prelată, apă…
+📚 База знаний	📚 Knowledge base	📚 Baza de cunoștințe
+{} из {}  ›	{} of {}  ›	{} din {}  ›
+Фото на карте	Photo is on the map	Poza e pe hartă
+🐾 Это зверь	🐾 It's an animal	🐾 E un animal
+🐾 Звери на карте	🐾 Animals on the map	🐾 Animale pe hartă
+Зверь	Animal	Animal
+звери, узлы, ремонт, помощь	animals, knots, repair, first aid	animale, noduri, reparații, prim ajutor
 скрыто	hidden	ascuns
 Точки берутся из твоих меток, из файла маршрута и из поиска 🔎. Скрытые виды включаются кнопкой 👁.	Points come from your marks, from the route file and from the 🔎 search. Hidden kinds are switched on with the 👁 button.	Punctele vin din marcajele tale, din fișierul traseului și din căutarea 🔎. Felurile ascunse se pornesc cu butonul 👁.
 Сначала импортируй маршрут (GPX): «Ещё» → «Маршруты и треки»	First import a route (GPX): “More” → “Routes and tracks”	Mai întâi importă un traseu (GPX): „Mai mult” → „Trasee și track-uri”

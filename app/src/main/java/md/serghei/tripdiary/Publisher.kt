@@ -83,6 +83,8 @@ object Publisher {
             val priv = privacy(ctx)
             val cutoff = System.currentTimeMillis() - s.delayMin * 60_000L
             val entries = db.entries().filter { !it.imported && it.time <= cutoff }
+                // An animal met at home would tell about the home: such a meeting stays on the phone altogether
+                .filter { it.type != EntryType.BEAST || it.lat == null || it.lon == null || !priv.hides(it.lat, it.lon) }
             val tracks = db.tracks().filter { it.visible }
             // Published track points, to know which markers lie on the route
             val near = ArrayList<DoubleArray>()
