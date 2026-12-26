@@ -118,6 +118,8 @@ private class DragCtl {
     var strip by mutableStateOf(Rect.Zero)
     /** The whole hero card: a thing dropped anywhere on it goes to its own slot. */
     var doll by mutableStateOf(Rect.Zero)
+    /** The hero's bar among the targets. It is there while a thing that can be worn is held: the hero's own card may be screens away, at the top of a long bag. */
+    var wearZone by mutableStateOf(Rect.Zero)
     /** A thing dragged out of the kit panel, and the panel itself. */
     var kit by mutableStateOf<Preset?>(null)
     var kitRect by mutableStateOf(Rect.Zero)
@@ -130,7 +132,9 @@ private class DragCtl {
     // The drop zones lie over the top of the bag, so they win over what is under them.
     // The hero takes only what can be worn: a spoon held over him changes nothing
     fun overStrip() = item != null && strip.contains(pos)
-    fun overDoll() = item?.let { wearKind(it).isNotEmpty() } == true && !overStrip() && doll.contains(pos)
+    fun wearable() = item?.let { wearKind(it).isNotEmpty() } == true
+    fun overWear() = wearable() && wearZone.contains(pos)
+    fun overDoll() = wearable() && (wearZone.contains(pos) || !overStrip() && doll.contains(pos))
     val cells = HashMap<Long, Rect>()
     fun overItem(): Long? = item?.let { d -> if (overStrip()) null else cells.entries.firstOrNull { it.key != d.id && it.value.contains(pos) }?.key }
     fun overSlot(): EquipSlot? = item?.let { if (overDoll()) wearSlot(it) else null }
@@ -281,14 +285,14 @@ fun InventoryScreen(state: AppState) {
             return
         }
         val mode = drag.over()
+        val onDoll = drag.overDoll()
         // Let go over a dim target: it takes nothing, and neither does what lies under the targets. The reason is told
-        if (mode == null && drag.overStrip()) {
+        if (mode == null && !onDoll && drag.overStrip()) {
             val dim = drag.zone()
             drag.item = null
             if (dim != null) { Sfx.play(Sfx.Kind.FAIL); state.message = "${item.emoji} ${item.name}: в рюкзаке нет" }
             return
         }
-        val onDoll = drag.overDoll()
         val slot = drag.overSlot()
         val target = if (mode == null && !onDoll) drag.overItem()?.let { id -> state.items.firstOrNull { it.id == id } } else null
         val after = target != null && (drag.cells[target.id]?.let { drag.pos.x > it.center.x } ?: false)
@@ -317,7 +321,7 @@ fun InventoryScreen(state: AppState) {
                 }
             }
             onDoll -> when {
-                (stock[item.id] ?: 0.0) <= 0.0001 -> state.message = "${item.emoji} ${item.name}: в рюкзаке нет"
+                (stock[item.id] ?: 0.0) <= 0.0001 -> { Sfx.play(Sfx.Kind.FAIL); state.message = "${item.emoji} ${item.name}: в рюкзаке нет" }
                 // Not clear where it goes: the item sheet offers the slots
                 slot == null -> { open = item; state.message = "${item.emoji} ${item.name}: не знаю, куда это надеть — выбери место" }
                 else -> scope.launch {
@@ -420,7 +424,7 @@ fun InventoryScreen(state: AppState) {
                 while (drag.item != null) {
                     val r = drag.listRect
                     val y = drag.pos.y
-                    val top = r.top + with(density) { 92.dp.toPx() } // the drop zones cover the top
+                    val top = maxOf(r.top + with(density) { 92.dp.toPx() }, drag.strip.bottom) // the drop zones cover the top
                     val speed = when {
                         y in top..(top + edge) -> -(top + edge - y) / edge * 30f
                         y in (r.bottom - bottomEdge)..r.bottom -> (y - (r.bottom - bottomEdge)) / bottomEdge * 30f
@@ -689,6 +693,29 @@ fun InventoryScreen(state: AppState) {
                     "📍", "На землю", hover == BagMode.DROP, held != null && drag.fits(held, BagMode.DROP), Color(0xFF795548),
                     Modifier.weight(1f).onGloballyPositioned { drag.dropZone = it.boundsInRoot() },
                 )
+            }
+            // Clothes are put on right here. The hero's own card is at the top of the bag, and a thing from the bottom of a long
+            // bag would have to be carried all the way up to it
+            if (held != null && wearKind(held).isNotEmpty()) {
+                val to = wearSlot(held)
+                val can = (stock[held.id] ?: 0.0) > 0.0001
+                val hot = can && drag.overWear()
+                val ink = Color(0xFF3949AB)
+                Row(
+                    Modifier.fillMaxWidth().onGloballyPositioned { drag.wearZone = it.boundsInRoot() }
+                        .padding(horizontal = 10.dp).padding(top = 4.dp, bottom = 4.dp).height(52.dp).clip(RoundedCornerShape(16.dp))
+                        .background(if (hot) ink.copy(alpha = 0.45f) else if (can) ink.copy(alpha = 0.18f) else MaterialTheme.colorScheme.surfaceVariant)
+                        .border(if (hot) 3.dp else 1.dp, ink.copy(alpha = if (can) 1f else 0.4f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center,
+                ) {
+                    Text(if (to == EquipSlot.BIKE) "🚲" else Hero.avatar, fontSize = if (hot) 26.sp else 22.sp)
+                    Text(
+                        if (to == EquipSlot.BIKE) "Поставить на велосипед" else "Надеть на героя" + (to?.let { " · ${it.emoji} ${it.label}" } ?: ""),
+                        fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
             Text("Или отпусти на другой вещи: встанет рядом с ней, а на вещи из соседнего раздела переедет в тот раздел.", fontSize = 12.sp, lineHeight = 14.sp, textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 6.dp))
