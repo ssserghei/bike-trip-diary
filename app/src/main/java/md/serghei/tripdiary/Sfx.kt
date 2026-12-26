@@ -1,52 +1,76 @@
 package md.serghei.tripdiary
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.SoundPool
+import android.os.SystemClock
 import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.random.Random
 
 /**
- * Short retro game sounds, synthesised on the fly (square waves and noise),
- * so there are no borrowed sound files.
+ * Sounds of the app: short nature recordings (res/raw/snd_*.ogg, all CC0, sources in README).
+ * The pulse alarms stay synthesised square waves on purpose: they must be heard on the move.
  */
 object Sfx {
-    enum class Kind { ADD, EAT, LOSE, GIVE, GET, JOIN, EQUIP, CRAFT, FAIL, HR_HIGH, HR_LOW }
+    /** [res] is the recording; the pulse alarms have none and are synthesised. */
+    enum class Kind(val res: Int = 0) {
+        ADD(R.raw.snd_add), EAT(R.raw.snd_eat), LOSE(R.raw.snd_lose), GIVE(R.raw.snd_give), GET(R.raw.snd_get),
+        /** A message came in the party chat */
+        MSG(R.raw.snd_msg),
+        JOIN(R.raw.snd_join), EQUIP(R.raw.snd_equip), CRAFT(R.raw.snd_craft), FAIL(R.raw.snd_fail),
+        HR_HIGH, HR_LOW
+    }
 
     private const val RATE = 22050
+
+    private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    private var pool: SoundPool? = null
+    private val ids = HashMap<Kind, Int>()
+    private val last = HashMap<Kind, Long>()
+
+    /** Loads the recordings once; until they are loaded a sound is simply skipped. */
+    @Synchronized
+    fun init(ctx: Context) {
+        if (pool != null) return
+        val p = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(attributes).build()
+        for (k in Kind.entries) if (k.res != 0) ids[k] = p.load(ctx.applicationContext, k.res, 1)
+        pool = p
+    }
 
     /** [force] plays even with game sounds switched off (alarms the user set up on purpose). */
     fun play(kind: Kind, force: Boolean = false) {
         if (!Hero.sound && !force) return
+        if (kind.res == 0) alarm(kind) else nature(kind)
+    }
+
+    @Synchronized
+    private fun nature(kind: Kind) {
+        val now = SystemClock.elapsedRealtime()
+        // Several messages at once are one bird, not a flock; quick taps on "+" still sound each
+        val gap = if (kind == Kind.MSG || kind == Kind.GET || kind == Kind.JOIN) 900L else 60L
+        if (now - (last[kind] ?: -gap) < gap) return
+        last[kind] = now
+        // A slightly different pitch each time, so that a repeated sound does not tire
+        val rate = 0.96f + Random.nextFloat() * 0.08f
+        ids[kind]?.let { pool?.play(it, 1f, 1f, 1, 0, rate) }
+    }
+
+    private fun alarm(kind: Kind) {
         Thread {
             runCatching {
-                val pcm = when (kind) {
-                    // "coin": two quick high notes
-                    Kind.ADD -> notes(988.0 to 70, 1319.0 to 260)
-                    // "chomp": three short bursts
-                    Kind.EAT -> chomp()
-                    // falling "whoop"
-                    Kind.LOSE -> sweep(700.0, 140.0, 320)
-                    // hand over: rising arpeggio
-                    Kind.GIVE -> notes(523.0 to 70, 659.0 to 70, 784.0 to 70, 1047.0 to 200)
-                    // received: arpeggio down and up
-                    Kind.GET -> notes(1047.0 to 70, 784.0 to 70, 1047.0 to 70, 1568.0 to 220)
-                    // someone joins: small fanfare
-                    // put on armour: low thud and a ring
-                    Kind.EQUIP -> notes(196.0 to 60, 392.0 to 50, 784.0 to 180)
-                    // sparkle: fast arpeggio up
-                    Kind.CRAFT -> notes(784.0 to 50, 988.0 to 50, 1175.0 to 50, 1568.0 to 50, 1976.0 to 220)
-                    // nope: low buzz
-                    Kind.FAIL -> notes(110.0 to 120, 98.0 to 200)
+                val pcm = if (kind == Kind.HR_HIGH) {
                     // pulse too high: three sharp high beeps
-                    Kind.HR_HIGH -> notes(1760.0 to 120, 0.0 to 60, 1760.0 to 120, 0.0 to 60, 1760.0 to 220)
+                    notes(1760.0 to 120, 0.0 to 60, 1760.0 to 120, 0.0 to 60, 1760.0 to 220)
+                } else {
                     // pulse too low: two slow low beeps
-                    Kind.HR_LOW -> notes(440.0 to 220, 0.0 to 100, 330.0 to 320)
-                    Kind.JOIN -> notes(523.0 to 110, 523.0 to 110, 523.0 to 110, 698.0 to 380)
+                    notes(440.0 to 220, 0.0 to 100, 330.0 to 320)
                 }
                 val track = AudioTrack.Builder()
-                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setAudioAttributes(attributes)
                     .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(pcm.size * 2)
@@ -69,31 +93,6 @@ object Sfx {
                 val env = 1.0 - i.toDouble() / len * 0.7
                 out += (sq * env * 5000).toInt().toShort()
             }
-        }
-        return out.toShortArray()
-    }
-
-    private fun sweep(from: Double, to: Double, ms: Int): ShortArray {
-        val len = RATE * ms / 1000
-        var phase = 0.0
-        return ShortArray(len) { i ->
-            val f = from + (to - from) * i / len
-            phase += 2 * PI * f / RATE
-            val sq = if (sin(phase) >= 0) 1.0 else -1.0
-            (sq * (1.0 - i.toDouble() / len) * 5000).toInt().toShort()
-        }
-    }
-
-    private fun chomp(): ShortArray {
-        val rnd = java.util.Random(7)
-        val out = ArrayList<Short>()
-        repeat(3) {
-            val len = RATE * 60 / 1000
-            for (i in 0 until len) {
-                val env = 1.0 - i.toDouble() / len
-                out += ((rnd.nextDouble() * 2 - 1) * env * 6000).toInt().toShort()
-            }
-            repeat(RATE * 50 / 1000) { out += 0 }
         }
         return out.toShortArray()
     }
