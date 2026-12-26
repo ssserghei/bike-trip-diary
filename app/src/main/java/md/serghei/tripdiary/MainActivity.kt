@@ -230,6 +230,9 @@ fun App(state: AppState) {
             // The party chat takes the whole screen, over any tab
             if (state.chatOpen && Hero.isSet && !Hero.editing && state.editing == null) ChatScreen(state) { state.chatOpen = false }
             if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
+            // «Кто это?» and the card of a new animal lie over any screen
+            BeastSheet(state)
+            BeastWon(state)
             // Messages of the app: a strip at the top, over every screen
             TopNotes(state, Modifier.align(Alignment.TopCenter))
         }
@@ -253,16 +256,16 @@ private fun Screens(state: AppState, tab: Int, scheme: androidx.compose.material
             }
             return
         }
-        if (Knowledge.open) {
-            Scaffold { pad ->
-                Box(Modifier.padding(pad)) { KnowledgeScreen(state) }
-            }
-            return
-        }
         val editing = state.editing
         if (editing != null) {
             BackHandler { state.editing = null }
             EntryEditor(state, editing)
+            return
+        }
+        if (Knowledge.open) {
+            Scaffold { pad ->
+                Box(Modifier.padding(pad)) { KnowledgeScreen(state) }
+            }
             return
         }
         UpdatePrompt(state)
