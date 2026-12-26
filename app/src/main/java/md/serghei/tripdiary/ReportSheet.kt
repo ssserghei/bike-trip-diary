@@ -42,15 +42,19 @@ private sealed class Tile(val emoji: String, val label: String, val color: Int) 
     class Form(val type: EntryType) : Tile(type.emoji, type.label, type.color)
     object Photo : Tile("📷", "Фото", 0xFF6A1B9A.toInt())
     object Note : Tile("📝", "Заметка", 0xFF6A1B9A.toInt())
-    object Bag : Tile("⛺", "Привал: съел, выпил", 0xFF2E7D32.toInt())
+    /** «Купил в дороге»: what was bought, got for nothing or filled up, and how much of it was eaten on the spot. */
+    object Buy : Tile("🛒", "Купил, набрал воды", 0xFF2E7D32.toInt())
+    /** What was eaten and drunk is written down in the bag itself. */
+    object Bag : Tile("🎒", "Съел, выпил: рюкзак", 0xFF2E7D32.toInt())
 }
 
 private val tiles = listOf(
+    Tile.Buy,
+    Tile.Bag,
     Tile.Kinds(EntryType.WEATHER),
     Tile.Kinds(EntryType.SURFACE),
     Tile.Kinds(EntryType.DANGER),
     Tile.Kinds(EntryType.REST),
-    Tile.Bag,
     Tile.Photo,
     Tile.Note,
     Tile.Kinds(EntryType.SPRING),
@@ -68,7 +72,7 @@ private val tiles = listOf(
  * at the current position in one tap, no typing.
  */
 @Composable
-fun ReportSheet(state: AppState, onPhoto: () -> Unit, onRest: () -> Unit, onDismiss: () -> Unit) {
+fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -106,8 +110,8 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onRest: () -> Unit, onDism
                         BigTile(t.emoji, t.label, Color(t.color)) {
                             when (t) {
                                 is Tile.Kinds -> open = t.type
-                                // Eating and drinking from the bag is one screen now: the stop
-                                Tile.Bag -> { onDismiss(); onRest() }
+                                Tile.Buy -> { onDismiss(); state.buy = BuyAsk() }
+                                Tile.Bag -> { onDismiss(); state.openBag = true }
                                 is Tile.Form -> { onDismiss(); state.editing = Entry(type = t.type) }
                                 Tile.Photo -> { onDismiss(); onPhoto() }
                                 Tile.Note -> {

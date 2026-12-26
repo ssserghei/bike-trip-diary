@@ -27,19 +27,22 @@ data class Drop(
     val name: String, val cat: ItemCat, val emoji: String, val unit: String,
     val kcalPer: Double?, val weightG: Double?, val qty: Double,
     val lat: Double, val lon: Double, val time: Long,
+    /** Used up or kept, see [Item.consumable]; an older build does not send it. */
+    val consumable: Boolean = cat.consumable,
 ) {
     fun toJson(): JSONObject = JSONObject().put("id", id).put("owner", owner).put("ownerName", ownerName)
-        .put("name", name).put("cat", cat.name).put("emoji", emoji).put("unit", unit)
+        .put("name", name).put("cat", cat.legacy(consumable).name).put("sec", cat.name).put("emoji", emoji).put("unit", unit)
         .put("kcalPer", kcalPer ?: JSONObject.NULL).put("weightG", weightG ?: JSONObject.NULL)
-        .put("qty", qty).put("lat", lat).put("lon", lon).put("time", time)
+        .put("qty", qty).put("lat", lat).put("lon", lon).put("time", time).put("cons", consumable)
 
     companion object {
         fun from(o: JSONObject) = Drop(
             o.getString("id"), o.optString("owner"), o.optString("ownerName"),
-            o.optString("name"), ItemCat.of(o.optString("cat")), o.optString("emoji", "📦"), o.optString("unit", "шт"),
+            o.optString("name"), ItemCat.received(o.optString("sec"), o.optString("cat"), o.optString("name")), o.optString("emoji", "📦"), o.optString("unit", "шт"),
             if (o.isNull("kcalPer")) null else o.optDouble("kcalPer"),
             if (o.isNull("weightG")) null else o.optDouble("weightG"),
             o.optDouble("qty", 1.0), o.getDouble("lat"), o.getDouble("lon"), o.optLong("time"),
+            o.optBoolean("cons", ItemCat.of(o.optString("cat")).consumable),
         )
     }
 }
