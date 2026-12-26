@@ -125,15 +125,23 @@ object Catalog {
                     kcalPer = if (o.has("kcal")) o.getDouble("kcal") else null, weightG = if (o.has("weight")) o.getDouble("weight") else null,
                     slot = EquipSlot.of(o.optString("slot")), wearMode = WearMode.of(o.optString("wear")),
                     life = if (o.has("life")) o.getDouble("life") else null, freshLife = if (o.has("fresh")) o.getDouble("fresh") else null,
+                    consumable = if (cat.mixed && o.has("cons")) o.getBoolean("cons") else cat.consumable,
                 )
             }.getOrNull()
         }.toMap()
+        // Things described before the kitchen, sleeping, hygiene and papers sections came: they move there once, as the bag did
+        val flags = ctx.getSharedPreferences("sections", android.content.Context.MODE_PRIVATE)
+        if (!flags.getBoolean("learned", false)) {
+            flags.edit().putBoolean("learned", true).apply()
+            learned.values.toList().forEach { i -> Sections.place(i).takeIf { it.cat != i.cat }?.let { learn(ctx, it) } }
+        }
     }
 
     fun learn(ctx: android.content.Context, i: Item) {
         val o = org.json.JSONObject().put("name", i.name).put("cat", i.cat.name).put("emoji", i.emoji).put("unit", i.unit).put("wear", i.wearMode.name)
         i.kcalPer?.let { o.put("kcal", it) }; i.weightG?.let { o.put("weight", it) }; i.slot?.let { o.put("slot", it.name) }
         i.life?.let { o.put("life", it) }; i.freshLife?.let { o.put("fresh", it) }
+        if (i.cat.mixed) o.put("cons", i.consumable)
         prefs(ctx).edit().putString(i.name.trim().lowercase(), o.toString()).apply()
         learned = learned + (i.name.trim().lowercase() to i.copy(id = 0, condition = 100, note = "", expires = null, equippedSince = null,
             usedH = 0.0, usedKm = 0.0, freshMark = 0.0, freshAt = null))
@@ -144,11 +152,12 @@ object Catalog {
         learned[p.name.lowercase()]?.let { return it }
         val slot = p.slot ?: if (p.name in mounted) EquipSlot.BIKE else null
         val wear = slot?.let { defaultWear(Item(name = p.name), it) }
-        return Item(
+        // A mug goes to the kitchen and a tent to the sleeping things, whatever the list it comes from calls them
+        return Sections.place(Item(
             name = p.name, cat = p.cat, emoji = p.emoji, unit = p.unit, kcalPer = p.kcal?.takeIf { it > 0 }, weightG = p.weightG,
             slot = slot, wearMode = wear?.first ?: WearMode.NONE, life = wear?.second,
             freshLife = if (p.cat == ItemCat.CLOTHES) defaultFresh(slot) else shelfDays[p.name]?.let { it * 24 },
-        )
+        ))
     }
 
     enum class Kind(val label: String, val emoji: String) { HIKER("Пешком", "🥾"), CYCLIST("Велосипед", "🚴"), MOTO("Мотоцикл", "🏍") }
@@ -163,6 +172,16 @@ object Catalog {
         return if (t.isEmpty()) fresh.filter { it.cat == cat }.take(limit)
         else (fresh.filter { it.name.lowercase().startsWith(t) } + fresh.filter { t in it.name.lowercase() && !it.name.lowercase().startsWith(t) })
             .filter { !it.name.equals(typed.trim(), true) }.take(limit)
+    }
+
+    /** The built-in thing a typed name stands for: the same name, a name that goes on after it («Хлеб белый»), or its beginning. */
+    fun like(typed: String): Preset? {
+        val t = typed.trim().lowercase()
+        if (t.length < 3) return null
+        val list = all + Kits.presets
+        return list.firstOrNull { it.name.lowercase() == t }
+            ?: list.filter { t.startsWith(it.name.lowercase() + " ") }.maxByOrNull { it.name.length }
+            ?: list.firstOrNull { it.name.lowercase().startsWith(t) }
     }
 
     /** The icon for a typed name, when the name is known. */

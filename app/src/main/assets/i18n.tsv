@@ -1957,7 +1957,7 @@ SOS всегда отправляет точные координаты, даж�
 Аптечка и расходники ({}) ▾	First aid and supplies ({}) ▾	Trusă și consumabile ({}) ▾
 💧 {} мл	💧 {} ml	💧 {} ml
 ⛺ Привал: 	⛺ Rest stop: 	⛺ Popas: 
-Сначала сдвинь ползунок	Move a slider first	Mai întâi mută un cursor
+Сначала сдвинь ползунок	Move the slider first	Mai întâi mută cursorul
 Готово: записать ({})	Done: write down ({})	Gata: notează ({})
 🛒 Купил, набрал воды	🛒 Bought, filled up water	🛒 Am cumpărat, am luat apă
 🍽 Съел не из рюкзака	🍽 Ate not from the backpack	🍽 Mâncat nu din rucsac
@@ -2061,3 +2061,120 @@ SOS всегда отправляет точные координаты, даж�
 ◎ Карта идёт за тобой. Сдвинь её пальцем, и она отпустит	◎ The map follows you. Drag it with a finger and it lets go	◎ Harta te urmează. Mișc-o cu degetul și te lasă
 💧 Привычный глоток: {} мл	💧 The usual sip: {} ml	💧 Înghițitura obișnuită: {} ml
 Кнопка «💧 Глоток» в уведомлении записи пишет за одно касание столько:	The «💧 Sip» button in the recording notification writes this much per tap:	Butonul «💧 Înghițitură» din notificarea înregistrării notează la o atingere atât:
+Купил: 	Bought: 	Cumpărat: 
+Зря.	Bad idea.	Proastă idee.
+🚰 Набрал	🚰 Filled up	🚰 Am umplut
+ (выпил всё)	 (drank it all)	 (am băut tot)
+ (съел всё)	 (ate it all)	 (am mâncat tot)
+ (выпил {})	 (drank {})	 (am băut {})
+ (съел {})	 (ate {})	 (am mâncat {})
+Набрал воды	Filled up water	Am luat apă
+Досталось бесплатно	Got it for free	Primit gratis
+Купил в дороге	Bought on the road	Cumpărat pe drum
+🚰 Набрал воды	🚰 Filled up water	🚰 Am luat apă
+, съел {}	, ate {}	, mâncat {}
+КУДА НАБРАЛ	FILLED INTO	UNDE AM PUS
+ЧТО	WHAT	CE
+Пирожок, вода, батончик…	Hand pie, water, a bar…	Piroșcă, apă, baton…
+Уже лежит в рюкзаке: {}	Already in the backpack: {}	Deja în rucsac: {}
+Есть в рюкзаке, сейчас закончилось	Known to the backpack, none left now	E în rucsac, acum s-a terminat
+Новая вещь: положу в «{}»	A new thing: goes to “{}”	Lucru nou: îl pun la „{}”
+, ≈{} ккал в 1 {}	, ≈{} kcal per 1 {}	, ≈{} kcal la 1 {}
+Поправить	Adjust	Corectează
+СКОЛЬКО	HOW MUCH	CÂT
+До полной: +{}	To full: +{}	Până la plin: +{}
+другое	other	altceva
+ВЫПИЛ СРАЗУ	DRANK ON THE SPOT	BĂUT PE LOC
+СЪЕЛ СРАЗУ	ATE ON THE SPOT	MÂNCAT PE LOC
+ничего	nothing	nimic
+половину	half	jumătate
+Всё пойдёт в рюкзак: {}.	All of it goes into the backpack: {}.	Totul merge în rucsac: {}.
+Выпил всё: в рюкзак ничего не кладу.	Drank it all: nothing goes into the backpack.	Am băut tot: nu pun nimic în rucsac.
+Съел всё: в рюкзак ничего не кладу.	Ate it all: nothing goes into the backpack.	Am mâncat tot: nu pun nimic în rucsac.
+ Запишу ≈{} ккал.	 I'll note ≈{} kcal.	 Trec ≈{} kcal.
+В рюкзак пойдёт {}. 	Into the backpack: {}. 	În rucsac: {}. 
+: запишу ≈{} ккал.	: I'll note ≈{} kcal.	: trec ≈{} kcal.
+ЗАПЛАТИЛ (можно пусто)	PAID (may stay empty)	PLĂTIT (poate rămâne gol)
+Выходит {} {} за 1 {}	That's {} {} per 1 {}	Iese {} {} pentru 1 {}
+ГДЕ (можно пусто)	WHERE (may stay empty)	UNDE (poate rămâne gol)
+Родник, колонка, кафе…	Spring, pump, café…	Izvor, cișmea, cafenea…
+Магазин, рынок, кафе…	Shop, market, café…	Magazin, piață, cafenea…
+＋ Ещё вещь из этой покупки	＋ One more thing from this purchase	＋ Încă un lucru din această cumpărătură
+🎒 в рюкзак {}	🎒 into the backpack {}	🎒 în rucsac {}
+🎒 в рюкзак вещей: {}	🎒 things into the backpack: {}	🎒 lucruri în rucsac: {}
+😋 сразу {}	😋 on the spot {}	😋 pe loc {}
+😋 сразу: {}	😋 on the spot: {}	😋 pe loc: {}
+, ≈{} ккал	, ≈{} kcal	, ≈{} kcal
+Готово: записать	Done: write it down	Gata: notează
+Сначала выбери, куда набрал	First choose what you filled	Mai întâi alege în ce ai pus
+Сначала напиши, что купил	First type what you bought	Mai întâi scrie ce ai cumpărat
+Сначала выбери, сколько	First choose how much	Mai întâi alege cât
+{} {}: теперь в разделе «{}»	{} {}: now in the “{}” section	{} {}: acum în secțiunea „{}”
+{} {} лежит в разделе «{}». Другой раздел выбирается в карточке вещи: нажми на раздел под её названием.	{} {} is in the “{}” section. Another section is chosen in the thing's card: tap the section under its name.	{} {} este în secțiunea „{}”. Altă secțiune se alege în fișa lucrului: apasă pe secțiunea de sub nume.
+🗂 Новые разделы: Кухня, Ночёвка, Гигиена, Документы	🗂 New sections: Kitchen, Overnight, Hygiene, Documents	🗂 Secțiuni noi: Bucătărie, Înnoptare, Igienă, Documente
+Разложил по ним вещей: {}. Что-то попало не туда: нажми на вещь и выбери раздел под её названием, или перетащи её на вещь из нужного раздела.	Things sorted into them: {}. Something landed in the wrong place: tap the thing and choose the section under its name, or drag it onto a thing from the right section.	Lucruri puse în ele: {}. Ceva a ajuns greșit: apasă pe lucru și alege secțiunea de sub nume, sau trage-l peste un lucru din secțiunea potrivită.
+Понятно	Got it	Am înțeles
+🗂 Вернул вещи в прежние разделы	🗂 Things are back in their old sections	🗂 Lucrurile sunt înapoi în secțiunile vechi
+Вернуть как было	Put it back as it was	Pune înapoi cum era
+Или отпусти на другой вещи: встанет рядом с ней, а на вещи из соседнего раздела переедет в тот раздел.	Or let go over another thing: it will stand next to it, and over a thing from another section it moves to that section.	Sau dă drumul peste alt lucru: se așază lângă el, iar peste un lucru din altă secțiune se mută în acea secțiune.
+{} {}: сначала сними. В разделе «{}» вещи не носят.	{} {}: take it off first. Things in the “{}” section are not worn.	{} {}: mai întâi dă-l jos. Lucrurile din secțiunea „{}” nu se poartă.
+Магазин, кафе, угостили, нашёл. Что съел на месте, сразу уйдёт в дневник.	Shop, café, a treat, a find. What you ate on the spot goes straight to the diary.	Magazin, cafenea, tratație, găsit. Ce ai mâncat pe loc merge direct în jurnal.
+Родник, колонка, кран: без цены.	Spring, pump, tap: no price.	Izvor, cișmea, robinet: fără preț.
+Новая вещь из дома	A new thing from home	Lucru nou de acasă
+Что это:	What it is:	Ce este:
+🧰 Вещь: служит долго	🧰 A thing: lasts long	🧰 Lucru: ține mult
+♻️ Расходник: тратится	♻️ A consumable: gets used up	♻️ Consumabil: se termină
+Гигиена	Hygiene	Igienă
+Ночёвка	Overnight	Înnoptare
+Испорченное	Spoiled	Stricat
+Записать: положил ещё {}	Write down: put in {} more	Notează: am mai pus {}
+Записать: беру {}	Write down: taking {}	Notează: iau {}
+Записать: съел {}	Write down: ate {}	Notează: am mâncat {}
+Записать: выпил {}	Write down: drank {}	Notează: am băut {}
+Записать: потратил {}	Write down: used {}	Notează: am folosit {}
+Записал сам, раз рюкзак закрыт.	Written down by itself, as the backpack was closed.	Notat automat, fiindcă rucsacul s-a închis.
+🤢 Съел испорченное: {}. Зря: выносливость ⚡ −{}	🤢 Ate spoiled food: {}. Bad idea: stamina ⚡ −{}	🤢 Ai mâncat ceva stricat: {}. Proastă idee: rezistență ⚡ −{}
+было	was	era
+закончилось	none left	s-a terminat
+в рюкзаке {} из {}	in the backpack: {} of {}	în rucsac: {} din {}
+🤢 Испортилось. Съешь: выносливость ⚡ −{}. Лучше выбросить.	🤢 It has spoiled. Eat it: stamina ⚡ −{}. Better throw it away.	🤢 S-a stricat. Dacă mănânci: rezistență ⚡ −{}. Mai bine aruncă.
+Беру меньше на	Taking less by	Iau mai puțin cu
+😋 {}: запишу в дневник	😋 {}: goes to the diary	😋 {}: trec în jurnal
+🎒 Не ел: просто беру меньше	🎒 Not eaten: just taking less	🎒 N-am mâncat: doar iau mai puțin
+🎒 Не пил: просто беру меньше	🎒 Not drunk: just taking less	🎒 N-am băut: doar iau mai puțin
+🎒 Не тратил: просто беру меньше	🎒 Not used: just taking less	🎒 N-am folosit: doar iau mai puțin
+останется {}	{} will be left	rămân {}
+Положил ещё {}	Put in {} more	Am mai pus {}
+станет {}	makes {}	vor fi {}
+Влево: сколько съел. Вправо: положил ещё.	Left: how much you ate. Right: you put in more.	Stânga: cât ai mâncat. Dreapta: ai mai pus.
+Влево: сколько выпил. Вправо: долил.	Left: how much you drank. Right: you topped up.	Stânga: cât ai băut. Dreapta: ai completat.
+Влево: сколько потратил. Вправо: положил ещё.	Left: how much you used. Right: you put in more.	Stânga: cât ai folosit. Dreapta: ai mai pus.
+↩ Как было	↩ As it was	↩ Cum era
+Глоток {}	Sip {}	Înghițitură {}
+Половину	Half	Jumătate
+Всё	All	Tot
+До полной	To full	Până la plin
+🛒 Купил: цена, магазин	🛒 Bought: price, shop	🛒 Cumpărat: preț, magazin
+🛒 Купил ещё	🛒 Bought more	🛒 Am mai cumpărat
+Записать привал ({})	Write down the stop ({})	Notează popasul ({})
+Купил, набрал воды	Bought, filled up water	Cumpărat, luat apă
+Съел, выпил: рюкзак	Ate, drank: backpack	Mâncat, băut: rucsac
+Вещь подвяла: {}	Wilted {}	{} · pe ducă
+Вещь сгнила: {}	Rotten {}	{} · cu putregai
+Вещь зачерствела: {}	Stale {}	{} · de ieri
+Вещь заплесневела: {}	Moldy {}	{} · cu mucegai
+Вещь прокисла: {}	Sour {}	{} · s-a acrit
+Вещь протухла: {}	Putrid {}	{} · s-a alterat
+Вещь несвежая: {}	Not-so-fresh {}	{} · la limită
+Одежда несвежая: {}	Not-so-fresh {}	{} · de spălat
+Вещь воняет: {}	Smelly {}	{} · cu miros urât
+Вещь протёрлась: {}	Threadbare {}	{} · cu rosături
+Вещь с дырками: {}	Holey {}	{} · cu găuri
+Вещь испортилась: {}	Spoiled {}	{} · de aruncat
+Большие кнопки внизу рассчитаны на палец в перчатке: «📷 Фото» и «⚡ Событие»: купил в дороге, погода, опасность, родник, ночлег. Долгий тап по карте ставит точку: отметить место, позвать отряд на встречу или узнать расстояние.	The big buttons at the bottom are made for a gloved finger: “📷 Photo” and “⚡ Event”: bought on the road, weather, danger, spring, lodging. A long press on the map sets a point: mark a place, call the party to a meeting or see the distance.	Butoanele mari de jos sunt gândite pentru degetul în mănușă: „📷 Foto” și „⚡ Eveniment”: cumpărat pe drum, vreme, pericol, izvor, cazare. Apăsarea lungă pe hartă pune un punct: marchezi un loc, chemi echipa la întâlnire sau afli distanța.
+Список сборов и инвентарь в одном. На привале нажми на еду или воду и сдвинь ползунок: сколько съел и выпил. Одна кнопка запишет всё разом. Вещи перетаскиваются: на героя, чтобы надеть, или на «выбросить» и «передать». Одежда пачкается и изнашивается, еда портится быстрее в жару: яблоко станет гнилым, носки вонючими. Есть готовые наборы и несколько раскладок под разные походы.	A packing list and an inventory in one. At a stop tap food or water and move the slider: how much you ate and drank. One button writes it all down at once. Things are dragged: onto the hero to wear, or onto “throw away” and “hand over”. Clothes get dirty and wear out, food spoils faster in the heat: an apple turns rotten, socks turn smelly. There are ready kits and several layouts for different trips.	Listă de bagaje și inventar într-unul. La popas apasă pe mâncare sau apă și mută cursorul: cât ai mâncat și ai băut. Un singur buton notează totul. Lucrurile se trag: pe erou ca să le îmbraci, sau pe „aruncă” și „predă”. Hainele se murdăresc și se uzează, mâncarea se strică mai repede la căldură: mărul putrezește, șosetele încep să miroasă. Există truse gata făcute și mai multe seturi pentru drumeții diferite.
+{} {}: это раздел «{}». Поменять раздел можно в карточке вещи.	{} {}: this is the “{}” section. The section can be changed in the thing's card.	{} {}: e secțiunea „{}”. Secțiunea se schimbă din fișa lucrului.
+выпил {}. Зря: ⚡ −{}	drank {}. Bad idea: ⚡ −{}	ai băut {}. Proastă idee: ⚡ −{}
+съел {}. Зря: ⚡ −{}	ate {}. Bad idea: ⚡ −{}	ai mâncat {}. Proastă idee: ⚡ −{}
+зря, ⚡ −{}.	bad idea, ⚡ −{}.	proastă idee, ⚡ −{}.
+Записал сам.	Written down by itself.	Notat automat.
