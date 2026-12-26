@@ -54,6 +54,7 @@ private enum class More(val group: String, val emoji: String, val title: String)
     KNOWLEDGE("В походе", "📚", "База знаний"),
     TRACKS("В походе", "🗺", "Маршруты и треки"),
     MAPS("В походе", "📴", "Карты без интернета"),
+    AUDIO("В походе", "🎧", "Музыка и аудиокниги"),
     SENSOR("В походе", "❤️", "Датчик пульса"),
     PARTY("В походе", "👥", "Отряд"),
     FRIENDS("Дневник", "🌐", "Страница для друзей"),
@@ -80,6 +81,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
         More.KNOWLEDGE -> "звери, узлы, ремонт, помощь"
         More.TRACKS -> if (state.tracks.isEmpty()) "пока нет" else "${state.tracks.size} шт."
         More.MAPS -> OfflineMaps.progress?.let { "скачиваю ${(it * 100).toInt()} %" } ?: if (maps == 0) "не скачаны" else "$maps шт."
+        More.AUDIO -> if (Audio.playing) "играет" else ""
         More.SENSOR -> HeartRate.bpm?.let { "$it уд/мин" } ?: if (HeartRate.savedName(ctx) == null) "не выбран" else HeartRate.status
         More.PARTY -> when {
             waits -> "ждут ответа"
@@ -215,6 +217,7 @@ fun TracksScreen(state: AppState) {
             when (m) {
                 More.KNOWLEDGE -> Knowledge.open = true
                 More.TOUR -> Tour.open = true
+                More.AUDIO -> Audio.page = true
                 else -> page = m
             }
         }
@@ -322,7 +325,7 @@ fun TracksScreen(state: AppState) {
                     More.NIGHT -> NightPicker()
                     More.LANGUAGE -> LanguagePicker()
                     More.UPDATE -> UpdateSection(state)
-                    More.KNOWLEDGE, More.TOUR -> {}
+                    More.KNOWLEDGE, More.TOUR, More.AUDIO -> {}
                 }
             }
         }

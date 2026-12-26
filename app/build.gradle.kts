@@ -78,4 +78,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
     // The invitation link as a QR code
     implementation("com.google.zxing:core:3.5.3")
+    // Music and audiobooks in the background: the notification, the locked screen, headset buttons
+    implementation("androidx.media3:media3-exoplayer:1.8.0")
+    implementation("androidx.media3:media3-session:1.8.0")
 }

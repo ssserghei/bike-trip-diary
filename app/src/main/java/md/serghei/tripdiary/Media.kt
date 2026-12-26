@@ -306,8 +306,19 @@ class VoiceNote(private val ctx: Context) {
     var bars by mutableStateOf<List<Int>>(emptyList())
         private set
     val running get() = rec != null
+    private var focus: AudioFocusRequest? = null
+    private val manager get() = ctx.getSystemService(AudioManager::class.java)
 
-    fun start(): Boolean = open(true) || open(false)
+    fun start(): Boolean = (open(true) || open(false)).also { if (it) hush() }
+
+    /** Music, ours or of another app, must not get into the message: it falls silent and then goes on. */
+    private fun hush() {
+        if (focus != null) return
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .build().also { manager?.requestAudioFocus(it) }
+    }
+    private fun unhush() { focus?.let { manager?.abandonAudioFocusRequest(it) }; focus = null }
 
     private fun open(opus: Boolean): Boolean {
         val f = File(ctx.cacheDir, "voice.tmp")
@@ -342,7 +353,7 @@ class VoiceNote(private val ctx: Context) {
     /** Stops. The file, or null when nothing worth sending was said (under a second) or it failed. */
     fun stop(): File? {
         val r = rec ?: return out?.takeIf { it.exists() }
-        rec = null
+        rec = null; unhush()
         val long = SystemClock.elapsedRealtime() - from
         val ok = runCatching { r.stop() }.isSuccess
         r.release()
@@ -354,6 +365,7 @@ class VoiceNote(private val ctx: Context) {
 
     fun drop() {
         rec?.let { r -> runCatching { r.stop() }; r.release() }
+        unhush()
         rec = null; out?.delete(); out = null; bars = emptyList(); seconds = 0
     }
 
