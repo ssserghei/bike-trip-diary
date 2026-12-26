@@ -119,11 +119,12 @@ tapt "Отменить"; sleep 2; shot 16-undone
 # ---------- without the search file: the internet
 adb shell am force-stop $P; adb shell rm $FD/Romania.find
 run; sleep 3; tapt "Впереди"; sleep 3; tapt "🔎"; sleep 2; tapt "Убрать 1"; shot 17-along-online
-tapt "Найти и поставить"; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; has "Ищу…" || break; done; shot 18-online-found
+tapt "Найти и поставить"; for k in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do sleep 5; has "Ищу…" || break; done; shot 18-online-found
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 tapt "🔎"; sleep 2; tapt "Найти и поставить"; sleep 8; shot 19-no-net
 back; adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
 run; sleep 4; tapt "În față"; sleep 3; tapt "🔎"; sleep 2; shot 20-along-ro
+adb logcat -d -s Overpass | tail -20
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
