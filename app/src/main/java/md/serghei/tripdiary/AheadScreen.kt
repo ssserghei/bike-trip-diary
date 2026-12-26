@@ -101,7 +101,8 @@ fun AheadScreen(state: AppState) {
                 }
                 .sortedBy { it.ahead }
                 .toList()
-            val items = all.filter { it.entry.pinned || focus.takes(it.entry, hidden) }
+            // Pinned ones are always on the map, but here a list of repair shops is not mixed with springs
+            val items = all.filter { it.entry.pinned && focus.kinds.isEmpty() || focus.takes(it.entry, hidden) }
             AheadResult(items, idx.total, my?.along, my?.offset, all)
         }
     }

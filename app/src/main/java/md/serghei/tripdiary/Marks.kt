@@ -148,7 +148,10 @@ enum class TouchMode { OPEN, PIN, ERASE }
 /** The row of choices in «Впереди». [count] = how many places of each are known. */
 @Composable
 fun FocusRow(state: AppState, count: Map<Focus, Int>, modifier: Modifier = Modifier, onPick: (Focus) -> Unit = {}) {
-    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val scroll = rememberScrollState()
+    // The chosen one is in sight from the start
+    LaunchedEffect(scroll.maxValue) { if (scroll.maxValue in 1 until Int.MAX_VALUE) scroll.scrollTo(scroll.maxValue * state.focus.ordinal / Focus.entries.lastIndex) }
+    Row(modifier.horizontalScroll(scroll), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Focus.entries.forEach { f ->
             FilterChip(selected = state.focus == f, onClick = { state.pickFocus(f); onPick(f) }, label = {
                 androidx.compose.material3.Text("${f.emoji} ${Lang.tr(f.title)}" + (count[f]?.takeIf { it > 0 && f.kinds.isNotEmpty() }?.let { " · $it" } ?: ""), maxLines = 1)
@@ -233,7 +236,8 @@ fun MarksPanel(
             if (group) {
                 val near = remember(shown, focus) {
                     val me = here()
-                    if (me == null) null else shown.filter { focus.takes(it, state.hidden) }.map { it to Geo.dist(me.latitude, me.longitude, it.lat!!, it.lon!!) }.minByOrNull { it.second }
+                    // For a repair a bicycle shop is meant first, and only without one a shop with tools
+                    if (me == null) null else shown.filter { focus.takes(it, state.hidden) }.let { l -> l.filter { it.placeKind() == PlaceKind.BIKE }.ifEmpty { l } }.map { it to Geo.dist(me.latitude, me.longitude, it.lat!!, it.lon!!) }.minByOrNull { it.second }
                 }
                 if (near != null) Row(Modifier.fillMaxWidth().clickable { onGo(near.first) }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Ближе всего:", fontSize = 14.sp)
