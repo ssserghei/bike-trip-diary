@@ -1,11 +1,7 @@
 package md.serghei.tripdiary
 
-import android.content.ContentValues
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.MediaStore
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -62,7 +58,8 @@ object ExcelSync {
         private set
     var docs by mutableStateOf(false)
         private set
-    var linked by mutableStateOf(false)
+    /** Turned on by the owner on the page «Таблица Excel». */
+    var on by mutableStateOf(false)
         private set
     private var later = ""
     private val lock = Mutex()
@@ -74,72 +71,37 @@ object ExcelSync {
     fun load(ctx: Context) {
         val p = prefs(ctx)
         auto = p.getBoolean("auto", true); docs = p.getBoolean("docs", false); lastOk = p.getLong("ok", 0L)
-        linked = p.getString("tree", null) != null
+        on = p.getBoolean("on", false)
     }
 
     fun setAuto(ctx: Context, v: Boolean) { auto = v; prefs(ctx).edit().putBoolean("auto", v).apply() }
     fun setDocs(ctx: Context, v: Boolean) { docs = v; prefs(ctx).edit().putBoolean("docs", v).apply() }
 
     // ---------- the folder ----------
+    // It is the folder of the whole app (Folder.kt), shared with the player: that it is picked does not turn the table on,
+    // and turning the table off does not take the folder away.
 
-    /** Makes «Документы/Rucksaga», so that the system's window opens right in it. */
-    suspend fun makeFolder(ctx: Context) = withContext(Dispatchers.IO) {
-        runCatching {
-            val v = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, "rucksaga-${System.currentTimeMillis()}.txt")
-                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "Documents/Rucksaga")
-            }
-            val files = MediaStore.Files.getContentUri("external")
-            // The folder stays when the file that made it is gone
-            ctx.contentResolver.insert(files, v)?.let { u -> ctx.contentResolver.openOutputStream(u)?.use { it.write(32) }; ctx.contentResolver.delete(u, null, null) }
-        }
-        Unit
-    }
-
-    val folder: Uri get() = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/Rucksaga")
-
-    fun link(ctx: Context, tree: Uri) {
-        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        ctx.contentResolver.takePersistableUriPermission(tree, flags)
-        prefs(ctx).edit().putString("tree", tree.toString()).remove("hash").remove("sig").remove("stamp").apply()
-        linked = true; trouble = null; waiting = null; later = ""
+    fun turnOn(ctx: Context) {
+        prefs(ctx).edit().putBoolean("on", true).apply()
+        on = true; trouble = null; later = ""
     }
 
     /** The app stops looking at the file; the file itself stays where it is. */
-    fun unlink(ctx: Context) {
-        val p = prefs(ctx)
-        p.getString("tree", null)?.let { t -> runCatching { ctx.contentResolver.releasePersistableUriPermission(Uri.parse(t), Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION) } }
-        p.edit().remove("tree").remove("hash").remove("sig").remove("stamp").remove("ok").apply()
-        linked = false; trouble = null; waiting = null; ask = null; lastOk = 0
+    fun turnOff(ctx: Context) {
+        prefs(ctx).edit().remove("on").remove("hash").remove("sig").remove("stamp").remove("ok").apply()
+        on = false; trouble = null; waiting = null; ask = null; lastOk = 0
     }
-
-    private fun tree(ctx: Context): Uri? = prefs(ctx).getString("tree", null)?.let { Uri.parse(it) }
-
-    /** «Документы / Rucksaga» as the owner sees it. */
-    fun place(ctx: Context): String = tree(ctx)?.let { runCatching { DocumentsContract.getTreeDocumentId(it).substringAfter(':') }.getOrNull() }
-        ?.replace("Documents", Lang.tr("Документы"))?.replace("/", " / ").orEmpty()
 
     private class Doc(val uri: Uri, val modified: Long)
 
-    private fun find(ctx: Context): Doc? {
-        val t = tree(ctx) ?: return null
-        val kids = DocumentsContract.buildChildDocumentsUriUsingTree(t, DocumentsContract.getTreeDocumentId(t))
-        val c = ctx.contentResolver.query(kids, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-            DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null) ?: throw java.io.IOException("no folder")
-        c.use { while (it.moveToNext()) if (it.getString(1).equals(NAME, true)) return Doc(DocumentsContract.buildDocumentUriUsingTree(t, it.getString(0)), it.getLong(2)) }
-        return null
-    }
+    private fun find(ctx: Context): Doc? =
+        Folder.list(ctx, Folder.rootId).firstOrNull { !it.dir && it.name.equals(NAME, true) }?.let { Doc(Folder.uri(it.id), it.modified) }
 
     suspend fun fileUri(ctx: Context): Uri? = withContext(Dispatchers.IO) { runCatching { find(ctx)?.uri }.getOrNull() }
 
     private fun read(ctx: Context, u: Uri): ByteArray = ctx.contentResolver.openInputStream(u)!!.use { it.readBytes() }
 
-    private fun make(ctx: Context, name: String): Uri {
-        val t = tree(ctx)!!
-        val dir = DocumentsContract.buildDocumentUriUsingTree(t, DocumentsContract.getTreeDocumentId(t))
-        return DocumentsContract.createDocument(ctx.contentResolver, dir, MIME, name) ?: throw java.io.IOException("cannot create")
-    }
+    private fun make(ctx: Context, name: String): Uri = Folder.makeFile(ctx, Folder.rootId, MIME, name)
 
     private fun hash(b: ByteArray) = MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
 
@@ -234,7 +196,7 @@ object ExcelSync {
      * Else the bag goes into the file, if it differs from what was written last.
      */
     private suspend fun sync(ctx: Context, state: AppState): Done = lock.withLock {
-        if (tree(ctx) == null) return@withLock Done.OFF
+        if (!on) return@withLock Done.OFF
         withContext(Dispatchers.IO) {
             try {
                 var done = Done.SAME
@@ -289,15 +251,15 @@ object ExcelSync {
 
     /** The app has come to the screen: the file is looked at, and the owner is asked about what is new in it. */
     suspend fun visit(ctx: Context, state: AppState) {
-        if (!linked || !auto) return
+        if (!on || !auto) return
         if (sync(ctx, state) == Done.ASK) waiting?.let { if (hash(it.bytes) != later) ask = it }
     }
 
     /** Something changed in the app: the file follows without a question. */
-    suspend fun follow(ctx: Context, state: AppState) { if (linked && auto) sync(ctx, state) }
+    suspend fun follow(ctx: Context, state: AppState) { if (on && auto) sync(ctx, state) }
 
     /** The app leaves the screen, perhaps for Excel itself: the last change must be in the file by then. */
-    fun leave(ctx: Context, state: AppState) { if (linked && auto) scope.launch { sync(ctx, state) } }
+    fun leave(ctx: Context, state: AppState) { if (on && auto) scope.launch { sync(ctx, state) } }
 
     /** The buttons «Импорт» and «Экспорт»: the same look at the file, with an answer in words. */
     suspend fun byHand(ctx: Context, state: AppState, import: Boolean) {
@@ -347,7 +309,7 @@ object ExcelSync {
             u
         }
         state.say("📊 Рюкзак обновлён из Excel", undo)
-        if (linked && (auto || a.own)) sync(ctx, state)
+        if (on && (auto || a.own)) sync(ctx, state)
     }
 
     /** «Не импортировать»: the file becomes as the bag is; what was in it is kept next to it under another name. */

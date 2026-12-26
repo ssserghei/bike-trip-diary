@@ -66,6 +66,16 @@ object Media {
         val md = java.security.MessageDigest.getInstance("SHA-256"); md.update("file:".toByteArray()); md.digest(it)
     }?.take(12)?.joinToString("") { "%02x".format(it) }?.let { "chat/$it.bin" }
 
+    /** For the mailbox: the name and the encrypted bytes of my file, the files we lack, and a file that has come. */
+    fun nameOf(m: Msg): String? = m.media?.let { pageName(it) }?.removePrefix("chat/")?.removeSuffix(".bin")
+    fun sealedOf(ctx: Context, m: Msg): Pair<String, ByteArray>? {
+        val f = sealedFile(ctx, m.id)
+        if (!f.exists() || f.length() > MAX) return null
+        return nameOf(m)?.let { it to f.readBytes() }
+    }
+    fun lacking(pid: String) = missing(pid)
+    fun arrived(ctx: Context, m: Msg, sealed: ByteArray) = take(ctx, m, sealed)
+
     /** Keeps only the files of the messages that are still in the chat. */
     fun load(ctx: Context, chat: List<Msg>) {
         val ids = chat.filter { it.media != null }.associateBy { it.id }
@@ -220,7 +230,7 @@ object Media {
     fun far(ctx: Context) = prefs(ctx).getBoolean("media_far", true)
     fun setFar(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("media_far", on).apply() }
     /** Is there a way through the internet at all: my own page and my consent. */
-    fun canFar(ctx: Context) = far(ctx) && Publisher.settings(ctx).let { it.enabled && it.token.isNotBlank() }
+    fun canFar(ctx: Context) = far(ctx) && (Box.active || Publisher.settings(ctx).let { it.enabled && it.token.isNotBlank() })
 
     /**
      * Puts on the page what somebody still waits for. What is being handed over directly right now gets
@@ -240,7 +250,7 @@ object Media {
         }
     }
 
-    private const val GRACE = 40_000L
+    const val GRACE = 40_000L
     private val later = Handler(Looper.getMainLooper())
     /** After [GRACE] whatever has not gone directly goes through the page. */
     fun publishLater(ctx: Context) {
@@ -296,8 +306,19 @@ class VoiceNote(private val ctx: Context) {
     var bars by mutableStateOf<List<Int>>(emptyList())
         private set
     val running get() = rec != null
+    private var focus: AudioFocusRequest? = null
+    private val manager get() = ctx.getSystemService(AudioManager::class.java)
 
-    fun start(): Boolean = open(true) || open(false)
+    fun start(): Boolean = (open(true) || open(false)).also { if (it) hush() }
+
+    /** Music, ours or of another app, must not get into the message: it falls silent and then goes on. */
+    private fun hush() {
+        if (focus != null) return
+        focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .build().also { manager?.requestAudioFocus(it) }
+    }
+    private fun unhush() { focus?.let { manager?.abandonAudioFocusRequest(it) }; focus = null }
 
     private fun open(opus: Boolean): Boolean {
         val f = File(ctx.cacheDir, "voice.tmp")
@@ -332,7 +353,7 @@ class VoiceNote(private val ctx: Context) {
     /** Stops. The file, or null when nothing worth sending was said (under a second) or it failed. */
     fun stop(): File? {
         val r = rec ?: return out?.takeIf { it.exists() }
-        rec = null
+        rec = null; unhush()
         val long = SystemClock.elapsedRealtime() - from
         val ok = runCatching { r.stop() }.isSuccess
         r.release()
@@ -344,6 +365,7 @@ class VoiceNote(private val ctx: Context) {
 
     fun drop() {
         rec?.let { r -> runCatching { r.stop() }; r.release() }
+        unhush()
         rec = null; out?.delete(); out = null; bars = emptyList(); seconds = 0
     }
 

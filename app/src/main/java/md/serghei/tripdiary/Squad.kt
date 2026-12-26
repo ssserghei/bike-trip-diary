@@ -57,8 +57,14 @@ class Msg(val id: String, val from: String, val fromName: String, val to: String
     }
     companion object {
         const val SYS = "sys"
-        fun from(o: JSONObject) = Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), o.optString("text"), o.optLong("time"),
-            o.optJSONObject("gift"), o.optJSONObject("media")?.takeIf { Media.valid(o.getString("id"), it) }, o.optJSONObject("re"))
+        /** The words an app from before photos gets instead of the photo; with the photo at hand they are out of place. */
+        private val instead = Regex("""^(📷|🎤)[^\n]*\(обнови Rucksaga, чтобы открыть\)\n?""")
+        fun from(o: JSONObject): Msg {
+            val media = o.optJSONObject("media")?.takeIf { Media.valid(o.getString("id"), it) }
+            val text = o.optString("text").let { if (media != null) it.replace(instead, "") else it }
+            return Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), text, o.optLong("time"),
+                o.optJSONObject("gift"), media, o.optJSONObject("re"))
+        }
     }
 }
 
@@ -104,7 +110,7 @@ object Squad {
      * Null when nobody it was for can tell (their app is older and does not report it).
      */
     fun delivery(m: Msg): Int? {
-        val to = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) }.map { it.pid }.filter { it in acks }
+        val to = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) && Box.reaches(m, it) }.map { it.pid }.filter { it in acks || Box.has(it) }
         if (to.isEmpty()) return null
         // A photo or a voice has arrived when the whole file has, not only the words about it
         val have = m.media?.let { got[m.id] ?: emptySet() }
@@ -132,7 +138,7 @@ object Squad {
     private var vers = mapOf<String, Int>()
 
     /** Whom my message is for. */
-    fun receivers(m: Msg): List<String> = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) }.map { it.pid }
+    fun receivers(m: Msg): List<String> = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) && Box.reaches(m, it) }.map { it.pid }
     /** My photos and voice that somebody has not got yet. */
     fun waiting(ctx: Context): List<Msg> {
         val me = Party.myPid(ctx)
@@ -393,7 +399,7 @@ object Squad {
         if (pid in asked && pid !in bags) p.put("ask", true)
         val me = Party.myPid(ctx)
         val old = System.currentTimeMillis() - WEEK
-        val mine = chat.filter { it.from == me && it.time > old && (it.to.isEmpty() || it.to == pid) }.takeLast(60)
+        val mine = chat.filter { it.from == me && it.time > old && (it.to.isEmpty() || it.to == pid) && Box.reaches(it, mate) }.takeLast(60)
         // An app from before photos and voice shows at least that something was sent
         val plain = vers[pid] == 2
         p.put("m", JSONArray(mine.map { m ->
@@ -425,7 +431,57 @@ object Squad {
         p.put("oc", JSONArray(claims.filter { it in theirs }))
         meet?.takeIf { shareMarks && System.currentTimeMillis() - it.optLong("t") < 3L * 24 * 3600 * 1000 &&
             !Publisher.inHome(ctx, it.optDouble("lat"), it.optDouble("lon")) }?.let { p.put("meet", it) }
+        // A companion from before the mailbox is called into it with my link
+        if (Box.active && !Box.has(pid)) Box.url(ctx)?.let { p.put("box", it) }
         return p
+    }
+
+    /**
+     * What I tell through the mailbox: "" → one word for everybody, a companion's id → what is only for them.
+     * The same things as in [packetFor], but said once for the whole party, not once for each.
+     */
+    @Synchronized fun boxState(ctx: Context, mates: List<Mate>, filed: Set<String>, at: android.location.Location?): Map<String, JSONObject> {
+        val me = Party.myPid(ctx)
+        val old = System.currentTimeMillis() - WEEK
+        val recent = chat.filter { it.time > old && !it.system }
+        val ids = mates.map { it.pid }
+        val out = LinkedHashMap<String, JSONObject>()
+        fun part(o: JSONObject, ms: List<Msg>, from: String?) {
+            fun arr(k: String, l: List<String>) { if (l.isNotEmpty() || from == null) o.put(k, JSONArray(l)) }
+            arr("h", ms.filter { it.from != me && it.media != null && it.id in Media.ready }.map { it.id })
+            arr("fb", ms.filter { it.from == me && it.id in filed }.map { it.id })
+            arr("oc", ms.filter { it.from != me && it.id in claims }.map { it.id })
+            val l = JSONObject(); ms.forEach { m -> likes[m.id]?.get(me)?.let { l.put(m.id, it) } }
+            val of = JSONObject(); ms.filter { it.from == me && it.gift != null }.forEach { m -> offers[m.id]?.let { of.put(m.id, it) } }
+            if (l.length() > 0 || from == null) o.put("l", l)
+            if (of.length() > 0 || from == null) o.put("o", of)
+        }
+        val p = Drops.packet().also { it.remove("t") }
+        val src = p.optJSONArray("d") ?: JSONArray()
+        p.put("d", JSONArray((0 until src.length()).map { src.getJSONObject(it) }.filter { shareMarks && !Publisher.inHome(ctx, it.optDouble("lat"), it.optDouble("lon")) }))
+        p.put("v", 3)
+        part(p, recent.filter { it.to.isEmpty() }, null)
+        val am = JSONObject()
+        ids.forEach { id -> chat.filter { it.from == id }.maxOfOrNull { it.time }?.let { am.put(id, it) } }
+        p.put("am", am).put("g", Party.title).put("gt", Party.titleAt).put("gb", Party.titleBy)
+        if (shareAll) shownBag()?.let { p.put("bag", it) }
+        meet?.takeIf { shareMarks && !Publisher.inHome(ctx, it.optDouble("lat"), it.optDouble("lon")) }?.let { p.put("meet", it) }
+        // Hidden from somebody means that the common word is «hidden», and the others are told one by one
+        val picky = shareLoc && ids.any { it in noLoc }
+        p.put("loc", if (picky) "off" else locState(ctx, "", at?.latitude, at?.longitude))
+        out[""] = p
+        val gifts = Party.outbox(ctx)
+        for (mate in mates) {
+            val o = JSONObject()
+            part(o, recent.filter { it.to.isNotEmpty() && (it.from == mate.pid || it.to == mate.pid) }, mate.pid)
+            if (!shareAll && mate.pid in allowed) shownBag()?.let { o.put("bag", it) }
+            if (mate.pid in asked && mate.pid !in bags) o.put("ask", true)
+            if (picky && mate.pid !in noLoc) o.put("loc", locState(ctx, mate.pid, at?.latitude, at?.longitude))
+            val g = gifts.filter { it.to == mate.key || it.to == "p:" + mate.pid }
+            if (g.isNotEmpty()) o.put("gifts", JSONArray(g.map { it.toJson() }))
+            out[mate.pid] = o
+        }
+        return out
     }
 
     @Synchronized fun absorb(ctx: Context, mate: Mate, p: JSONObject) {
@@ -501,7 +557,9 @@ object Squad {
             }
         }
         if (answer) Near.flush()
-        heardLoc(pid, p.optString("loc"))
+        // They have a mailbox for the party we are both in: this phone goes there by itself
+        if (p.has("box") && !Box.active && Box.waiting == null && pid in Party.confirmed) Box.follow(ctx, p.optString("box"))
+        if (p.has("loc")) heardLoc(pid, p.optString("loc"))
         if (Drops.absorb(ctx, mate, p) && p.optInt("v") >= 2) {
             p.optJSONObject("l")?.let { heardLikes(mate, it, me) }
             val bag = p.optJSONObject("bag")
@@ -641,11 +699,11 @@ fun SquadSettings() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // One name for the whole party: saved by the button, then it goes to every companion's phone
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(value = title, onValueChange = { title = it.take(40) }, label = { Text("Название отряда") },
+            OutlinedTextField(value = title, onValueChange = { title = it.take(40) }, label = { Text("Название отряда") }, enabled = Box.mayRename(ctx),
                 singleLine = true, modifier = Modifier.weight(1f))
             if (title.trim() != Party.title) Button(onClick = { Squad.rename(ctx, title); title = Party.title }) { Text("Сохранить") }
         }
-        Text("Название одно на всех: кто изменил последним, того и видят все спутники после ближайшей связи.", fontSize = 11.sp,
+        Text(if (Box.active) "Название одно на всех, меняют его владелец и админы." else "Название одно на всех: кто изменил последним, того и видят все спутники после ближайшей связи.", fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         @Composable fun line(label: String, on: Boolean, set: (Boolean) -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -658,7 +716,7 @@ fun SquadSettings() {
         line("🎒 Показывать мою раскладку всему отряду", Squad.shareAll) { Squad.setShareAll(ctx, it) }
         var far by remember { mutableStateOf(Media.far(ctx)) }
         line("🌐 Фото и голос через интернет", far) { far = it; Media.setFar(ctx, it) }
-        Text("Рядом они идут напрямую. Издалека лежат на твоей «Странице для друзей» зашифрованными: откроет только тот, кому отправлено. Но файл остаётся в истории страницы, даже если удалить сообщение.",
+        Text(if (Box.there(ctx)) "Рядом они идут напрямую. Издалека ждут в почтовом ящике зашифрованными, не дольше недели." else "Рядом они идут напрямую. Издалека лежат на твоей «Странице для друзей» зашифрованными: откроет только тот, кому отправлено. Но файл остаётся в истории страницы, даже если удалить сообщение.",
             fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         line("🙈 Не показывать документы, деньги и аптечку", Squad.hide) { Squad.setHide(ctx, it) }
         Text(if (priv.lat == null) "🏠 Домашняя зона не задана" else "🏠 Домашняя зона: ${Money.fmt(priv.radiusM / 1000.0)} км вокруг дома. Внутри неё место, вещи на земле и флажок не передаются.", fontSize = 13.sp)

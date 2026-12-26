@@ -48,7 +48,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 private fun Page(title: String, onBack: () -> Unit, bottom: (@Composable ColumnScope.() -> Unit)? = null, body: @Composable ColumnScope.() -> Unit) {
@@ -87,25 +89,35 @@ fun ExcelScreen(state: AppState, onClose: () -> Unit) {
     fun run(block: suspend () -> Unit) { if (!busy) { busy = true; scope.launch { try { block() } finally { busy = false } } } }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u ->
         if (u != null) run {
-            if (runCatching { ExcelSync.link(ctx, u) }.isFailure) state.message = "Папка с файлом недоступна. Выбери её снова."
-            else ExcelSync.byHand(ctx.applicationContext, state, import = false)
+            if (runCatching { Folder.link(ctx, u) }.isFailure) state.message = "Папка с файлом недоступна. Выбери её снова."
+            else { ExcelSync.turnOn(ctx); ExcelSync.byHand(ctx.applicationContext, state, import = false) }
         }
     }
     val other = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) run { ExcelSync.fromOther(ctx.applicationContext, state, u) } }
-    fun choose() = run { ExcelSync.makeFolder(ctx); folder.launch(ExcelSync.folder) }
+    fun choose() = run { withContext(Dispatchers.IO) { Folder.make(ctx, "") }; folder.launch(Folder.start) }
 
     Page("Таблица Excel", onClose) {
-        if (!ExcelSync.linked) {
+        if (!ExcelSync.on) {
             Block {
                 Text("Рюкзак и файл Excel будут одинаковыми", fontWeight = FontWeight.Bold)
                 Text("Поменял в приложении: файл обновится сам. Поменял в Excel: при открытии приложение спросит, импортировать или нет.", fontSize = 15.sp)
                 Small("В файле все раскладки сразу: вещь это строка, раскладка это колонка. Вес и калории считаются сами.")
             }
-            Block {
-                Text("📁 Папка", fontWeight = FontWeight.Bold)
-                Small("Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Можно выбрать и другую. Остальные файлы телефона приложению не видны.")
+            if (Folder.linked) {
+                // Already picked for the player: no window of the system is needed
+                Block {
+                    Text("📁 Папка", fontWeight = FontWeight.Bold)
+                    Small(Folder.place)
+                }
+                Button(onClick = { run { ExcelSync.turnOn(ctx); ExcelSync.byHand(ctx.applicationContext, state, import = false) } }, enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Включить", fontSize = 16.sp) }
+            } else {
+                Block {
+                    Text("📁 Папка", fontWeight = FontWeight.Bold)
+                    Small("Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Можно выбрать и другую. Остальные файлы телефона приложению не видны.")
+                }
+                Button(onClick = { choose() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Выбрать папку и включить", fontSize = 16.sp) }
             }
-            Button(onClick = { choose() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(50.dp)) { Text("Выбрать папку и включить", fontSize = 16.sp) }
         } else {
             val wait = ExcelSync.waiting
             val bad = ExcelSync.trouble
@@ -124,7 +136,7 @@ fun ExcelScreen(state: AppState, onClose: () -> Unit) {
             }
             Block {
                 androidx.compose.material3.Text("📊 " + ExcelSync.NAME, fontWeight = FontWeight.Bold)
-                Small(ExcelSync.place(ctx))
+                Small(Folder.place)
                 Button(onClick = { run { open(ctx, state) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Открыть в Excel") }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { run { ExcelSync.byHand(ctx.applicationContext, state, import = true) } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("⬇️ Импорт", maxLines = 1) }
@@ -149,9 +161,10 @@ fun ExcelScreen(state: AppState, onClose: () -> Unit) {
                     OutlinedButton(onClick = { other.launch(arrayOf(ExcelSync.MIME, "application/octet-stream", "*/*")) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Другой файл", maxLines = 1) }
                 }
             }
+            Small("Музыка и аудиокниги берут файлы из этой же папки.")
             Row {
                 TextButton(onClick = { choose() }, enabled = !busy) { Text("Сменить папку") }
-                TextButton(onClick = { ExcelSync.unlink(ctx) }, enabled = !busy) { Text("Отключить", color = scheme.error) }
+                TextButton(onClick = { ExcelSync.turnOff(ctx) }, enabled = !busy) { Text("Отключить", color = scheme.error) }
             }
         }
     }

@@ -2491,6 +2491,138 @@ SOS всегда отправляет точные координаты, даж�
 Не нашёл: нет файла поиска для этих мест и нет интернета	Not found: no search file for this area and no internet	Nu am găsit: nu există fișier de căutare pentru zona asta și nici internet
 Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту	The map server is busy and did not answer. Try again in a minute	Serverul de hărți e ocupat și nu a răspuns. Mai încearcă peste un minut
 поиск на телефоне	search file on the phone	fișierul de căutare de pe telefon
+📡 Связь рядом	📡 Nearby link	📡 Legătura din apropiere
+🔄 Искать заново	🔄 Search again	🔄 Caută din nou
+Журнал связи	Link journal	Jurnalul legăturii
+Отправить журнал	Send the journal	Trimite jurnalul
+Связь рядом выключена	The nearby link is off	Legătura din apropiere e oprită
+Нет разрешений для связи рядом	No permissions for the nearby link	Lipsesc permisiunile pentru legătură
+Местоположение на телефоне выключено	Location is off on the phone	Locația e oprită pe telefon
+зову: {}	calling: {}	chem: {}
+не дозвался: {}	no answer: {}	fără răspuns: {}
+ищу заново	searching again	caut din nou
+молчит, разрываю: {}	silent, letting go: {}	tace, întrerup: {}
+вижу рядом: {}	seen nearby: {}	văd aproape: {}
+на связи: {}	linked: {}	în legătură: {}
+связь не удалась: {} {}	the link failed: {} {}	legătura a eșuat: {} {}
+связь пропала: {}	the link is lost: {}	legătura s-a pierdut: {}
+не отправилось: {}	not sent: {}	nu s-a trimis: {}
+👋 Ты в отряде	👋 You are in the party	👋 Ești în echipă
+🚪 В отряд «{}» тебя не впустили	🚪 You were not let into “{}”	🚪 Nu ai fost primit în „{}”
+🚪 Ссылка в отряд «{}» устарела, попроси новую	🚪 The link to “{}” has expired, ask for a new one	🚪 Linkul către „{}” a expirat, cere altul
+🚪 Ты больше не в отряде	🚪 You are no longer in the party	🚪 Nu mai ești în echipă
+🚪 Ты больше не в отряде «{}»	🚪 You are no longer in “{}”	🚪 Nu mai ești în „{}”
+🚪 {} {} больше не в отряде	🚪 {} {} is no longer in the party	🚪 {} {} nu mai este în echipă
+✋ {} {} просится в отряд	✋ {} {} asks to join the party	✋ {} {} cere să intre în echipă
+🔗 Пригласить по ссылке	🔗 Invite by link	🔗 Invită prin link
+Ещё не в почтовом ящике	Not in the mailbox yet	Încă nu sunt în cutia poștală
+📮 лежит в почтовом ящике	📮 waiting in the mailbox	📮 așteaptă în cutia poștală
+📮 если рядом никого, уйдёт через почтовый ящик	📮 if nobody is near, it goes through the mailbox	📮 dacă nu e nimeni aproape, merge prin cutia poștală
+Нет связи с почтовым ящиком. Проверь интернет и попробуй ещё раз.	The mailbox cannot be reached. Check the internet and try again.	Cutia poștală nu răspunde. Verifică internetul și încearcă din nou.
+Ссылка больше не действует. Попроси новую.	The link no longer works. Ask for a new one.	Linkul nu mai este valabil. Cere altul.
+В отряде больше нет мест	The party is full	Echipa este completă
+У тебя нет на это прав	You are not allowed to do this	Nu ai drepturi pentru asta
+Состав отряда только что изменился, попробуй ещё раз	The party has just changed, try again	Echipa tocmai s-a schimbat, încearcă din nou
+Ссылка скопирована не целиком	The link was not copied in full	Linkul nu a fost copiat complet
+Почтовый ящик не ответил, попробуй позже	The mailbox did not answer, try later	Cutia poștală nu a răspuns, încearcă mai târziu
+🏕 Заходи в наш отряд в Rucksaga:	🏕 Join our party in Rucksaga:	🏕 Intră în echipa noastră din Rucksaga:
+🏕 Заходи в отряд «{}» в Rucksaga:	🏕 Join the party “{}” in Rucksaga:	🏕 Intră în echipa „{}” din Rucksaga:
+Пригласить в отряд	Invite to the party	Invită în echipă
+Приглашают владелец и админы отряда. Попроси кого-то из них дать ссылку.	The owner and the admins invite people. Ask one of them for the link.	Invită proprietarul și adminii echipei. Cere linkul unuia dintre ei.
+🔗 Отправить ссылку	🔗 Send the link	🔗 Trimite linkul
+Одна ссылка на всех: Телеграм, WhatsApp, SMS. Кто нажмёт, окажется в отряде, отвечать на неё не нужно.	One link for everyone: Telegram, WhatsApp, SMS. Whoever taps it joins the party, no reply is needed.	Un singur link pentru toți: Telegram, WhatsApp, SMS. Cine îl atinge intră în echipă, nu trebuie răspuns.
+Спрятать QR-код	Hide the QR code	Ascunde codul QR
+🔳 Показать QR-код	🔳 Show the QR code	🔳 Arată codul QR
+Наведи камеру другого телефона. Дальше всё то же, что и по ссылке.	Point the camera of the other phone at it. The rest is the same as with the link.	Îndreaptă camera celuilalt telefon. Mai departe e la fel ca prin link.
+Правила ссылки	Rules of the link	Regulile linkului
+Действует до {}	Works until {}	Valabil până la {}
+Сколько дней действует:	Works for, days:	Valabil, zile:
+✋ Впускать только с моего согласия	✋ Let people in only with my consent	✋ Intrare doar cu acordul meu
+Для открытого чата: по ссылке можно только попроситься. Переключишь, и ссылка станет новой.	For an open chat: the link only lets people ask. Switching makes a new link.	Pentru un chat deschis: prin link se poate doar cere intrarea. La comutare linkul devine altul.
+🚫 Ссылка отключена. Кто уже в отряде, остаётся	🚫 The link is off. Those already in the party stay	🚫 Linkul e oprit. Cei din echipă rămân
+🚫 Отключить ссылку	🚫 Switch the link off	🚫 Oprește linkul
+Новички видят только то, что написано после их прихода. Место каждого скрыто, пока он сам его не покажет.	Newcomers see only what is written after they join. Places stay hidden until each person chooses to show theirs.	Cei noi văd doar ce se scrie după venirea lor. Locul rămâne ascuns până când fiecare alege să-l arate.
+Ещё раз	Try again	Încă o dată
+Приглашение в отряд	Invitation to a party	Invitație în echipă
+ · зовёт {}	  · invited by {}	  · te cheamă {}
+Ты уже в этом отряде	You are already in this party	Ești deja în această echipă
+💬 Открыть чат	💬 Open the chat	💬 Deschide chatul
+📍 Показывать, где я	📍 Show where I am	📍 Arată unde sunt
+Можно включить потом, когда поедете	You can turn it on later, when you set off	Se poate porni mai târziu, la plecare
+Отряд увидит твоё имя, значок и то, что ты пишешь в чат. Рюкзак и дневник остаются только у тебя.	The party will see your name, your icon and what you write in the chat. Your bag and diary stay with you.	Echipa va vedea numele, semnul și ce scrii în chat. Rucsacul și jurnalul rămân doar la tine.
+Сейчас ты в отряде «{}». Rucksaga пока держит один отряд: из него ты выйдешь.	You are now in “{}”. Rucksaga keeps one party for now: you will leave it.	Acum ești în „{}”. Rucksaga ține deocamdată o singură echipă: vei ieși din ea.
+✋ Просьба отправлена. Когда админ впустит, отряд появится сам	✋ Request sent. The party appears once an admin lets you in	✋ Cererea e trimisă. Echipa apare când te primește un admin
+✋ Попроситься в отряд	✋ Ask to join	✋ Cere intrarea
+Выйти и вступить	Leave and join	Ieși și intră
+Вступить	Join	Intră
+✋ Ждёшь, когда впустят в отряд «{}»	✋ Waiting to be let into “{}”	✋ Aștepți să fii primit în „{}”
+Не ждать	Stop waiting	Nu mai aștepta
+🌐 Почтовый ящик сейчас недоступен. Сообщения уйдут, когда появится интернет.	🌐 The mailbox cannot be reached now. Messages will go when there is internet.	🌐 Cutia poștală nu e accesibilă acum. Mesajele pleacă atunci când apare internetul.
+Просятся в отряд	Asking to join	Cer să intre
+Впустить	Let in	Primește
+Люди · {}	People · {}	Oameni · {}
+＋ Пригласить	＋ Invite	＋ Invită
+это ты	this is you	ești tu
+👑 владелец	👑 owner	👑 proprietar
+⭐ админ	⭐ admin	⭐ admin
+Выйти из отряда? Владельцем станет {}. Чтобы выбрать другого, сначала передай отряд ему.	Leave the party? {} becomes the owner. To choose someone else, hand the party over first.	Ieși din echipă? Proprietar devine {}. Ca să alegi pe altcineva, predă-i mai întâi echipa.
+Выйти из отряда? Чат останется на этом телефоне.	Leave the party? The chat stays on this phone.	Ieși din echipă? Chatul rămâne pe acest telefon.
+🚪 Выйти из отряда	🚪 Leave the party	🚪 Ieși din echipă
+📍 Показывать здесь моё место	📍 Show my place to this person	📍 Arată-i locul meu
+🫣 Скрыть здесь моё место	🫣 Hide my place from this person	🫣 Ascunde-i locul meu
+Снять права админа	Remove admin rights	Retrage drepturile de admin
+⭐ Сделать админом	⭐ Make admin	⭐ Fă admin
+👑 Передать отряд	👑 Hand the party over	👑 Predă echipa
+Передать отряд? Владельцем станет {}, а ты останешься админом.	Hand the party over? {} becomes the owner, and you stay an admin.	Predai echipa? Proprietar devine {}, iar tu rămâi admin.
+🚪 Убрать из отряда	🚪 Remove from the party	🚪 Scoate din echipă
+Убрать из отряда: {}? Новых сообщений этот человек не увидит, а ссылка-приглашение перестанет работать.	Remove {} from the party? This person will not see new messages, and the invitation link will stop working.	Scoți pe {} din echipă? Nu va mai vedea mesajele noi, iar linkul de invitație nu va mai funcționa.
+Да	Yes	Da
+🌐 Далеко, через интернет: сообщения ждут в почтовом ящике отряда, зашифрованные. Настраивать ничего не нужно, достаточно ссылки-приглашения.	🌐 Far away, through the internet: messages wait in the party's mailbox, encrypted. Nothing to set up, the invitation link is enough.	🌐 Departe, prin internet: mesajele așteaptă criptate în cutia poștală a echipei. Nu trebuie configurat nimic, ajunge linkul de invitație.
+📮 в почтовом ящике	📮 in the mailbox	📮 în cutia poștală
+Название одно на всех, меняют его владелец и админы.	One name for everyone; the owner and the admins change it.	Un nume pentru toți; îl schimbă proprietarul și adminii.
+Рядом они идут напрямую. Издалека ждут в почтовом ящике зашифрованными, не дольше недели.	Nearby they go directly. From afar they wait in the mailbox, encrypted, for a week at most.	În apropiere merg direct. De departe așteaptă criptate în cutia poștală, cel mult o săptămână.
+Музыка	Music	Muzică
+Аудио	Audio	Audio
+Папка недоступна. Выбери её снова.	The folder is not available. Choose it again.	Folderul nu este disponibil. Alege-l din nou.
+Не получилось создать папку	Could not create the folder	Nu am putut crea folderul
+Скопировано файлов: {}, не получилось: {}. Это должны быть звуковые файлы, и на телефоне должно хватать места.	Files copied: {}, failed: {}. They must be sound files, and the phone needs enough free space.	Fișiere copiate: {}, nereușite: {}. Trebuie să fie fișiere audio, iar telefonul să aibă destul spațiu.
+Эти файлы уже лежат в папке	These files are already in the folder	Aceste fișiere sunt deja în folder
+🎧 Добавлено файлов: {}	🎧 Files added: {}	🎧 Fișiere adăugate: {}
+Не получилось воспроизвести: {}	Could not play: {}	Nu am putut reda: {}
+Назад на 15 секунд	Back 15 seconds	Înapoi 15 secunde
+Вперёд на 30 секунд	Forward 30 seconds	Înainte 30 de secunde
+{} ч {} мин	{} h {} min	{} h {} min
+Музыка и аудиокниги	Music and audiobooks	Muzică și cărți audio
+⚠️ Папка больше не открывается. Выбери её снова.	⚠️ The folder no longer opens. Choose it again.	⚠️ Folderul nu se mai deschide. Alege-l din nou.
+🎧 Слушай в дороге свои файлы	🎧 Listen to your own files on the road	🎧 Ascultă pe drum fișierele tale
+Клади mp3 в папку «Документы / Rucksaga / Music». Книгу или альбом клади отдельной папкой внутри: приложение запомнит, где ты остановился.	Put mp3 files into the folder “Documents / Rucksaga / Music”. Put a book or an album in as a folder of its own: the app remembers where you stopped.	Pune fișiere mp3 în folderul „Documente / Rucksaga / Music”. O carte sau un album pune-l într-un folder separat înăuntru: aplicația ține minte unde ai rămas.
+Играет без интернета, с выключенным экраном и во время записи трека.	Plays without internet, with the screen off and while a track is being recorded.	Merge fără internet, cu ecranul stins și în timpul înregistrării traseului.
+📁 Папка	📁 Folder	📁 Dosar
+Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Остальные файлы телефона приложению не видны.	Android will now open “Documents / Rucksaga”. Tap “Use this folder” at the bottom, then “Allow”. The app does not see the other files of the phone.	Android va deschide acum „Documente / Rucksaga”. Apasă jos „Folosește acest folder”, apoi „Permite”. Aplicația nu vede celelalte fișiere din telefon.
+Выбрать папку	Choose a folder	Alege dosarul
+Читаю папку…	Reading the folder…	Citesc folderul…
+Новая папка	New folder	Folder nou
+Название книги или альбома	Title of the book or album	Titlul cărții sau al albumului
+⏳ Копирую файлы: {}	⏳ Copying files: {}	⏳ Copiez fișiere: {}
+＋ Файлы	＋ Files	＋ Fișiere
+＋ Папка	＋ Folder	＋ Folder
+Здесь пока пусто	Nothing here yet	Încă nu e nimic aici
+Добавь файлы с телефона кнопкой ниже или скопируй по кабелю с компьютера.	Add files from the phone with the button below, or copy them from a computer by cable.	Adaugă fișiere din telefon cu butonul de mai jos sau copiază-le prin cablu de pe calculator.
+Книгу или альбом удобнее держать в своей папке: приложение запомнит, где ты остановился.	A book or an album is better kept in a folder of its own: the app remembers where you stopped.	O carte sau un album e mai comod să stea în folderul lui: aplicația ține minte unde ai rămas.
+пусто	empty	gol
+Файлов: {}	Files: {}	Fișiere: {}
+Остановился: файл {}, {}	Stopped at: file {}, {}	Ai rămas la: fișierul {}, {}
+Слушать	Listen	Ascultă
+Без папки	Without a folder	Fără folder
+В этой папке пока нет файлов.	No files in this folder yet.	În acest folder încă nu sunt fișiere.
+продолжить с {}	continue from {}	continuă de la {}
+Закрыть плеер	Close the player	Închide playerul
+Предыдущий файл	Previous file	Fișierul anterior
+Следующий файл	Next file	Fișierul următor
+Скорость {}×	Speed {}×	Viteză {}×
+Вперемешку	Shuffle	Amestecat
+По кругу	Repeat	Repetă
+играет	playing	redă
 Ккал в одной	Kcal per unit	Kcal per unitate
 Всего есть	In stock	Există în total
 Вес, кг	Weight, kg	Greutate, kg
@@ -2513,15 +2645,15 @@ SOS всегда отправляет точные координаты, даж�
 Рюкзак и файл Excel будут одинаковыми	The backpack and the Excel file will stay the same	Rucsacul și fișierul Excel vor fi la fel
 Поменял в приложении: файл обновится сам. Поменял в Excel: при открытии приложение спросит, импортировать или нет.	Changed in the app: the file updates by itself. Changed in Excel: when you open the app, it asks whether to import or not.	Ai schimbat în aplicație: fișierul se actualizează singur. Ai schimbat în Excel: la deschidere aplicația întreabă dacă să importe sau nu.
 В файле все раскладки сразу: вещь это строка, раскладка это колонка. Вес и калории считаются сами.	All layouts are in one file: a thing is a row, a layout is a column. Weight and calories are counted by themselves.	Toate seturile sunt într-un singur fișier: lucrul e un rând, setul e o coloană. Greutatea și caloriile se calculează singure.
-📁 Папка	📁 Folder	📁 Dosar
+Включить	Turn on	Pornește
 Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Можно выбрать и другую. Остальные файлы телефона приложению не видны.	Android will now open “Documents / Rucksaga”. Tap “Use this folder” at the bottom, then “Allow”. You can choose another one. The app does not see the other files on the phone.	Acum Android va deschide „Documente / Rucksaga”. Apasă jos „Folosește acest dosar”, apoi „Permite”. Poți alege și altul. Aplicația nu vede celelalte fișiere din telefon.
 Выбрать папку и включить	Choose a folder and turn on	Alege dosarul și pornește
-Выбрать папку	Choose a folder	Alege dosarul
 📊 В файле есть правки, которых нет в рюкзаке	📊 The file has edits that are not in the backpack	📊 În fișier sunt modificări care nu sunt în rucsac
 Пока ты не решишь, что с ними делать, приложение в файл ничего не пишет.	Until you decide what to do with them, the app writes nothing to the file.	Până nu decizi ce faci cu ele, aplicația nu scrie nimic în fișier.
 Посмотреть правки	See the edits	Vezi modificările
-✓ Рюкзак и файл совпадают	✓ The backpack and the file match	✓ Rucsacul și fișierul coincid
+Синхронизация выключена	Sync is off	Sincronizarea este oprită
 Проверено: {}	Checked: {}	Verificat: {}
+✓ Рюкзак и файл совпадают	✓ The backpack and the file match	✓ Rucsacul și fișierul coincid
 Открыть в Excel	Open in Excel	Deschide în Excel
 ⬇️ Импорт	⬇️ Import	⬇️ Import
 ⬆️ Экспорт	⬆️ Export	⬆️ Export
@@ -2533,12 +2665,12 @@ SOS всегда отправляет точные координаты, даж�
 Файл на компьютере	The file on a computer	Fișierul pe calculator
 Отправь файл себе, поправь и верни кнопкой ниже. Или скопируй его по кабелю в ту же папку. Старая копия не страшна: возьму только то, что ты в ней поправил.	Send the file to yourself, edit it and bring it back with the button below. Or copy it by cable into the same folder. An old copy is fine: I take only what you edited in it.	Trimite-ți fișierul, modifică-l și adu-l înapoi cu butonul de mai jos. Sau copiază-l prin cablu în același dosar. O copie veche nu e o problemă: iau doar ce ai modificat în ea.
 Другой файл	Another file	Alt fișier
+Музыка и аудиокниги берут файлы из этой же папки.	Music and audiobooks take their files from the same folder.	Muzica și cărțile audio iau fișierele din același dosar.
 Сменить папку	Change folder	Schimbă dosarul
 Отключить	Turn off	Deconectează
 Файла в папке нет. Нажми «Экспорт», и он появится.	There is no file in the folder. Tap “Export” and it will appear.	Fișierul nu este în dosar. Apasă „Export” și va apărea.
 На телефоне нет программы для таблиц. Подойдёт Microsoft Excel или Google Таблицы.	There is no app for tables on the phone. Microsoft Excel or Google Sheets will do.	Pe telefon nu există un program pentru tabele. Merge Microsoft Excel sau Google Sheets.
 не беру	not taking	nu iau
-пусто	empty	gol
 Файл Excel не читается	The Excel file cannot be read	Fișierul Excel nu poate fi citit
 Записать файл заново	Write the file again	Scrie fișierul din nou
 Потом	Later	Mai târziu
@@ -2581,4 +2713,3 @@ SOS всегда отправляет точные координаты, даж�
 ошибка	error	eroare
 есть правки	there are edits	sunt modificări
 включено	on	pornit
-Синхронизация выключена	Sync is off	Sincronizarea este oprită

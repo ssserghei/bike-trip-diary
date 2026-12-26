@@ -65,7 +65,9 @@ class MainActivity : ComponentActivity() {
         }
         state = AppState(this)
         Hero.load(this)
+        Sfx.init(this)
         Party.load(this)
+        Box.ready(this)
         Drops.load(this)
         Squad.load(this)
         Lang.load(this)
@@ -77,6 +79,7 @@ class MainActivity : ComponentActivity() {
         Knowledge.load(this)
         Catalog.load(this)
         Quests.load(this)
+        Folder.load(this)
         ExcelSync.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
@@ -84,7 +87,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStart() { super.onStart(); Near.acquire(this, "ui"); ExcelSync.visits++ }
-    override fun onStop() { super.onStop(); Near.release("ui"); ExcelSync.leave(applicationContext, state) }
+    override fun onStop() { super.onStop(); Near.release("ui"); ExcelSync.leave(applicationContext, state); Audio.release() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -93,6 +96,14 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         intent ?: return
+        // A tap on the player in the notification
+        if (intent.getBooleanExtra("player", false)) { Audio.page = true; intent.removeExtra("player"); return }
+        // A tap on a link to a party
+        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme?.startsWith("http") == true) {
+            Box.parse(this, intent.dataString ?: "")?.let { Box.opened = it }
+            intent.action = null
+            return
+        }
         val uris = ArrayList<Uri>()
         when (intent.action) {
             Intent.ACTION_VIEW -> intent.data?.let { uris += it }
@@ -183,7 +194,7 @@ fun App(state: AppState) {
             if (!talk) Squad.note(ctx, e.text)
             // With the chat open its messages are in sight: no strip over them
             if (!(talk && state.chatOpen)) state.message = e.text
-            Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else Sfx.Kind.GET)
+            Sfx.play(if (e.undo != null) Sfx.Kind.FAIL else if (talk) Sfx.Kind.MSG else Sfx.Kind.GET)
         }
     }
     // Items handed over directly by a companion nearby (offline channel)
@@ -240,8 +251,12 @@ fun App(state: AppState) {
             if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
             // «Купил в дороге»: from the bag, from «Событие» on the map, from the card of a thing
             state.buy?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ask -> BuyScreen(state, ask) { state.buy = null } }
+            if (Audio.page && Hero.isSet && !Hero.editing && state.editing == null) AudioScreen(state) { Audio.page = false }
             if (ExcelSync.page && Hero.isSet && !Hero.editing && state.editing == null) ExcelScreen(state) { ExcelSync.page = false }
             ExcelSync.ask?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ExcelAsk(state, it) }
+            // A link to a party lies over everything; a new player makes their hero first
+            if (Hero.isSet && !Hero.editing) JoinSheet(state)
+            if (state.inviteOpen && Hero.isSet) InviteSheet(state) { state.inviteOpen = false }
             // «Кто это?» and the card of a new animal lie over any screen
             BeastSheet(state)
             BeastWon(state)
@@ -287,6 +302,8 @@ private fun Screens(state: AppState, tab: Int, scheme: androidx.compose.material
             bottomBar = {
                 // A clean map: the tabs are put away together with the buttons
                 if (clean) return@Scaffold
+                Column {
+                PlayerStrip()
                 // Six named tabs: the standard bar is made for five and cuts the outer ones
                 Row(
                     Modifier.fillMaxWidth().background(scheme.surfaceContainer)
@@ -307,6 +324,7 @@ private fun Screens(state: AppState, tab: Int, scheme: androidx.compose.material
                                 fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) scheme.primary else scheme.onSurface)
                         }
                     }
+                }
                 }
             },
         ) { pad ->

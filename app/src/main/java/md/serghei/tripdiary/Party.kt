@@ -77,7 +77,13 @@ data class Mate(
     val nearLon: Double? = null,
 ) {
     /** Public id, derived from the secret: what the companion's phone advertises nearby. */
-    val pid: String get() = if (secret.isBlank()) "" else Party.idOf(secret)
+    val pid: String get() = when {
+        secret.isBlank() -> ""
+        linked -> secret.split(':').getOrElse(1) { "" }
+        else -> Party.idOf(secret)
+    }
+    /** Came by the party's link: instead of a secret we know their open key, «ec:id:key». */
+    val linked: Boolean get() = secret.startsWith("ec:")
     /** Stable key: the repository, or the id for companions without a page. */
     val key: String get() = repo.ifBlank { "p:$pid" }
     val label: String get() = name.ifBlank { repo.ifBlank { pid } }
@@ -200,6 +206,21 @@ object Party {
 
     /** AES-256 key shared by us and one companion: both secrets, in a fixed order. */
     fun pairKey(ctx: Context, mate: Mate): ByteArray {
+        // A companion who knows us only by the link speaks with the open keys: we answer the same way
+        if (mate.linked || mate.pid in open) return openKey(ctx, mate) ?: ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        return oldKey(ctx, mate)
+    }
+    private val open = java.util.Collections.synchronizedSet(HashSet<String>())
+    private fun openKey(ctx: Context, mate: Mate): ByteArray? =
+        (if (mate.linked) mate.secret.substringAfterLast(':') else Box.pubOf(mate.pid))?.let { Keys.shared(ctx, it) }
+
+    /** Opens what this companion sent directly, whichever of the two keys it was made with. */
+    fun openFrom(ctx: Context, mate: Mate, data: ByteArray): ByteArray? {
+        if (!mate.linked) decrypt(oldKey(ctx, mate), data)?.let { open -= mate.pid; return it }
+        return openKey(ctx, mate)?.let { decrypt(it, data) }?.also { if (!mate.linked) open += mate.pid }
+    }
+
+    private fun oldKey(ctx: Context, mate: Mate): ByteArray {
         val a = mySecret(ctx); val b = mate.secret
         return sha("pair:" + if (a < b) "$a|$b" else "$b|$a")
     }
@@ -219,7 +240,7 @@ object Party {
     }.getOrNull()
 
     /** A direct (offline) message from a companion: fresher position and identity. */
-    fun heard(ctx: Context, mate: Mate, name: String, avatar: String, lat: Double?, lon: Double?, time: Long) {
+    @Synchronized fun heard(ctx: Context, mate: Mate, name: String, avatar: String, lat: Double?, lon: Double?, time: Long) {
         // The meeting place: the companion's position, or ours if they have no GPS fix
         val here = Recorder.lastLocation ?: Locator.lastKnown(ctx)
         val meetLat = lat ?: here?.latitude
@@ -265,12 +286,12 @@ object Party {
     /** The party name read from the last parsed invitation. */
     var invitedTo = ""
 
-    fun add(ctx: Context, m: Mate): String {
+    @Synchronized fun add(ctx: Context, m: Mate): String {
         if (m.repo.isBlank() && m.secret.isBlank()) return "В приглашении нет ни страницы, ни ключа"
         if ((m.repo.isNotBlank() && m.repo.equals(myRepo(ctx), ignoreCase = true)) || (m.secret.isNotBlank() && m.secret == mySecret(ctx)))
             return "Это твоё собственное приглашение"
         val old = mates.firstOrNull {
-            (m.repo.isNotBlank() && it.repo.equals(m.repo, ignoreCase = true)) || (m.secret.isNotBlank() && it.secret == m.secret)
+            (m.repo.isNotBlank() && it.repo.equals(m.repo, ignoreCase = true)) || (m.secret.isNotBlank() && (it.secret == m.secret || it.pid == m.pid))
         }
         if (old != null) {
             // A newer invitation: take the key and the page from it
@@ -283,7 +304,22 @@ object Party {
         return "${m.avatar} ${m.label} вступает в отряд!"
     }
 
-    fun remove(ctx: Context, m: Mate) = store(ctx, mates.filter { it.key != m.key })
+    /** Somebody of the party we are in by the link. Returns true when they are new here. */
+    @Synchronized fun addLinked(ctx: Context, pid: String, name: String, avatar: String, pub: String): Boolean {
+        val old = mates.firstOrNull { it.pid == pid }
+        if (old == null) store(ctx, mates + Mate("", name, avatar, secret = "ec:$pid:$pub"))
+        else if (old.name != name || old.avatar != avatar) store(ctx, mates.map { if (it.pid == pid) it.copy(name = name.ifBlank { it.name }, avatar = avatar.ifBlank { it.avatar }) else it })
+        confirm(ctx, pid)
+        return old == null
+    }
+
+    /** News of a companion through the mailbox: a fresher place, if they show it. */
+    @Synchronized fun far(ctx: Context, pid: String, lat: Double, lon: Double, time: Long) {
+        if (mates.none { it.pid == pid && it.seen < time }) return
+        store(ctx, mates.map { if (it.pid == pid) it.copy(lat = lat, lon = lon, seen = time, error = null) else it })
+    }
+
+    @Synchronized fun remove(ctx: Context, m: Mate) = store(ctx, mates.filter { it.key != m.key })
 
     /** Is this gift for us? Addressed by our page or by our id. */
     fun isForMe(ctx: Context, g: Gift): Boolean {
@@ -363,7 +399,9 @@ object Party {
                 m.copy(error = if (e is java.io.FileNotFoundException) "страница ещё пустая" else "нет связи")
             }
         }
-        store(ctx, fresh)
+        // People may have come and gone while the pages were being read
+        val by = fresh.associateBy { it.key }
+        synchronized(this) { store(ctx, mates.map { m -> by[m.key]?.let { if (m.nearAt > it.nearAt || m.seen > it.seen) m else it } ?: m }) }
         return gifts
     }
 

@@ -1,0 +1,11 @@
+{
+  "name": "rucksaga-mailbox",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --local --port 8787",
+    "test": "node test/mailbox.mjs"
+  },
+  "devDependencies": { "wrangler": "4.177.0" }
+}

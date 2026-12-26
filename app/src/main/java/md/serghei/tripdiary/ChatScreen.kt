@@ -42,6 +42,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -126,6 +127,9 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
     fun quote(): org.json.JSONObject? = reply?.let { r ->
         org.json.JSONObject().put("id", r.id).put("n", if (r.from == me) Hero.name else mates.firstOrNull { it.pid == r.from }?.label ?: r.fromName).put("t", r.brief.take(80))
     }
+
+    // With the chat in sight the mailbox is looked into more often
+    androidx.compose.runtime.DisposableEffect(Unit) { Box.watching = true; Box.poke(ctx); onDispose { Box.watching = false } }
 
     fun push() {
         Near.flush()
@@ -410,9 +414,11 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Настройки отряда", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             SquadSettings()
-            Text("Кто в отряде", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
+            if (Box.there(ctx)) { PartyPeople(state); if (!Box.active) OutlinedButton(onClick = { state.inviteOpen = true }) { Text("🔗 Пригласить по ссылке") } }
+            val others = Party.mates.filter { !Box.has(it.pid) }
+            if (others.isNotEmpty()) Text(if (Box.active) "Ещё не в почтовом ящике" else "Кто в отряде", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             Near.status.let {}
-            Party.mates.forEach { m ->
+            others.forEach { m ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Face(m.avatar, Color(mateColor(m)), 36)
                     Column(Modifier.weight(1f)) {
@@ -426,8 +432,32 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
                     }
                 }
             }
+            LinkState()
             Text("Позвать ещё кого-то или убрать спутника можно в Ещё → Отряд.", fontSize = 12.sp, color = scheme.onSurfaceVariant)
         }
+    }
+}
+
+/** The direct link as it is now, a new search by hand, and its journal to send when phones do not meet. */
+@Composable
+private fun LinkState() {
+    val ctx = LocalContext.current
+    val scheme = MaterialTheme.colorScheme
+    var open by remember { mutableStateOf(false) }
+    Text("📡 Связь рядом", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
+    val trouble = Near.trouble(ctx)
+    Text(if (trouble != null) "⚠️ $trouble" else "Статус: ${Near.status}", fontSize = 13.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TextButton(onClick = { Near.restart(ctx) }) { Text("🔄 Искать заново") }
+        TextButton(onClick = { open = !open }) { Text("Журнал связи") }
+    }
+    if (open) {
+        val lines = Near.log
+        androidx.compose.material3.Text(lines.takeLast(12).joinToString("\n"), fontSize = 11.sp, lineHeight = 15.sp, color = scheme.onSurfaceVariant)
+        if (lines.isNotEmpty()) TextButton(onClick = {
+            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, lines.joinToString("\n"))
+            ctx.startActivity(android.content.Intent.createChooser(send, null))
+        }) { Text("Отправить журнал") }
     }
 }
 
@@ -452,7 +482,8 @@ private fun ChatHeader(state: AppState, mates: List<Mate>, onClose: () -> Unit, 
             if (Party.title.isBlank()) Text("Чат отряда", fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1)
             else androidx.compose.material3.Text(Party.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val all = people(Party.mates.size + 1)
-            Text(if (near > 0) "$all · 📡 $near рядом" else "$all · рядом никого", fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1,
+            val trouble = Near.trouble(ctx)
+            Text(if (near > 0) "$all · 📡 $near рядом" else if (trouble != null) "⚠️ $trouble" else "$all · рядом никого", fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, color = scheme.onSurfaceVariant)
         }
         // Does the party see where I am: one touch switches it, the colour tells the answer at a glance
@@ -610,8 +641,8 @@ private fun Bubble(state: AppState, m: Msg, head: Boolean, me: String, onPrivate
                     else -> Button(onClick = { Squad.claim(ctx, m.id); push() }) { Text("🤲 Забрать") }
                 }
             }
-            // The time, and for my own words whether they have arrived: ✓✓ everybody has them, ✓ some, ⏳ nobody yet
-            val mark = if (!own) "" else when (Squad.delivery(m)) { 2 -> "  ✓✓"; 1 -> "  ✓"; 0 -> "  ⏳"; else -> "" }
+            // The time, and for my own words whether they have arrived: ✓✓ everybody has them, ✓ some, or it waits in the mailbox, ⏳ not sent yet
+            val mark = if (!own) "" else when (Squad.delivery(m)) { 2 -> "  ✓✓"; 1 -> "  ✓"; 0 -> if (Box.isPosted(m.id) && (m.media == null || Box.isFiled(m.id))) "  ✓" else "  ⏳"; else -> "" }
             val signs = Squad.likes[m.id]
             if (!signs.isNullOrEmpty()) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 signs.values.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.forEach { (sign, n) ->
@@ -766,6 +797,8 @@ private fun fileNote(ctx: android.content.Context, m: Msg, card: org.json.JSONOb
     }
     if (Squad.delivery(m) != 0 || old) return ""
     return when {
+        Box.isFiled(m.id) -> "📮 лежит в почтовом ящике"
+        Box.active && Media.far(ctx) -> "📮 если рядом никого, уйдёт через почтовый ящик"
         m.id in Squad.onPage -> "🌐 лежит на странице, скачают, когда будет интернет"
         Media.canFar(ctx) -> "🌐 если рядом никого, уйдёт через интернет"
         else -> "передам, когда окажемся рядом"

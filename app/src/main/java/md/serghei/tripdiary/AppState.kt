@@ -131,6 +131,7 @@ class AppState(context: Context) {
         set(v) { if (!v.isNullOrBlank()) say(v) }
     /** The party chat is open over everything else. */
     var chatOpen by mutableStateOf(false)
+    var inviteOpen by mutableStateOf(false)
     /** The map asks for the bag (a touch on «на сколько хватит» at its top). */
     var openBag by mutableStateOf(false)
     /** The «Купил в дороге» screen is open over everything else. */
