@@ -81,7 +81,9 @@ object SearchIndex {
     }
 
     private fun Cursor.found() = Found(
-        FindKind.entries.firstOrNull { it.name == getString(0) } ?: FindKind.OTHER, getString(1), getString(2), getString(3),
+        FindKind.entries.firstOrNull { it.name == getString(0) } ?: FindKind.OTHER,
+        // Search files made before build 77 wrote hostels down as guest houses; most of them say it in the name
+        getString(1).let { if (it == "Гостевой дом" && "hostel" in getString(2).lowercase()) "Хостел" else it }, getString(2), getString(3),
         getDouble(4), getDouble(5), getString(6), getInt(7), getString(8),
     )
     private const val FIELDS = "kind, sub, name, ru, lat, lon, area, rank, k"

@@ -1,18 +1,18 @@
 package md.serghei.tripdiary
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,8 +42,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -58,7 +60,6 @@ import kotlinx.coroutines.withContext
 /** What was looked for last: kept while the app is open, so that the next shop of the list is one touch away. */
 object SearchMemory {
     var text by mutableStateOf("")
-    var kind by mutableStateOf<FindKind?>(null)
     /** The place the search opened over; the distances are counted from it or from me. */
     var lat by mutableStateOf(47.01)
     var lon by mutableStateOf(28.86)
@@ -79,7 +80,10 @@ fun Found.title(): String {
     return if (Lang.code == "ru" && ru.isNotBlank() && ru.length < 40 && !ru.equals(own, true)) "$own · $ru" else own
 }
 
-/** Settlements by name and useful places by kind. The field answers while typing, from the files on the phone. */
+/**
+ * Settlements and places by name, on top of the map: the field and a short list above, the found places on the map below
+ * while it is typed. Answers from the files on the phone. Kinds of places are chosen in [MarksPanel].
+ */
 @Composable
 fun SearchScreen(state: AppState, onClose: () -> Unit) {
     val ctx = LocalContext.current
@@ -100,30 +104,27 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
     var list by remember { mutableStateOf<List<Found>>(emptyList()) }
     var ready by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<Job?>(null) }
-    val question = "${mem.kind?.name}|${mem.text.trim()}|$lat|$lon"
+    val question = "${mem.text.trim()}|$lat|$lon"
     BackHandler { onClose() }
-    LaunchedEffect(Unit) { if (mem.text.isEmpty() && mem.kind == null) focus.requestFocus() }
+    LaunchedEffect(Unit) { if (mem.text.isEmpty()) focus.requestFocus() }
 
     LaunchedEffect(question, OfflineMaps.version) {
         ready = false
-        val k = mem.kind; val t = mem.text.trim()
-        if (k == null && t.length < 2) { list = emptyList(); return@LaunchedEffect }
-        if (k == null) delay(200)
+        val t = mem.text.trim()
+        if (t.length < 2) { list = emptyList(); return@LaunchedEffect }
+        delay(200)
         list = withContext(Dispatchers.IO) {
-            if (k != null) SearchIndex.byKind(app, k, lat, lon)
-            else {
-                // «веломагазин» typed by hand means the shops around, not only the ones called so
-                val near = SearchText.kindBy(t)?.let { SearchIndex.byKind(app, it, lat, lon).take(12) }.orEmpty()
-                val named = SearchIndex.byName(app, t, lat, lon)
-                near + named.filter { n -> near.none { it.lat == n.lat && it.lon == n.lon } }
-            }
+            // «веломагазин» typed by hand means the shops around, not only the ones called so
+            val near = SearchText.kindBy(t)?.let { SearchIndex.byKind(app, it, lat, lon).take(12) }.orEmpty()
+            val named = SearchIndex.byName(app, t, lat, lon)
+            near + named.filter { n -> near.none { it.lat == n.lat && it.lon == n.lon } }
         }
         ready = true
     }
 
     fun ask() {
         if (busy != null) return
-        val k = mem.kind ?: SearchText.kindBy(mem.text); val t = mem.text.trim(); val q = question
+        val k = SearchText.kindBy(mem.text); val t = mem.text.trim(); val q = question
         if (k == null && t.length < 2) return
         keys?.hide()
         busy = scope.launch {
@@ -141,57 +142,60 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
     }
     fun open(f: Found) { keys?.hide(); state.show(f); onClose() }
 
-    Column(Modifier.fillMaxSize().background(scheme.background).pointerInput(Unit) { detectTapGestures { } }.testTag("search")
-        .statusBarsPadding().navigationBarsPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 10.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { keys?.hide(); onClose() }) { androidx.compose.material3.Text("←", fontSize = 22.sp) }
-            OutlinedTextField(
-                value = mem.text, onValueChange = { if (it.trim() != mem.text.trim()) mem.move(); mem.text = it; mem.kind = null }, singleLine = true,
-                placeholder = { Text("Посёлок, веломагазин, вода…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                trailingIcon = if (mem.text.isEmpty()) null else ({ TextButton(onClick = { mem.text = ""; focus.requestFocus() }) { androidx.compose.material3.Text("✕") } }),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keys?.hide() }),
-                modifier = Modifier.weight(1f).focusRequester(focus).testTag("search-field"),
-            )
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FindKind.entries.filter { it.osm.isNotEmpty() }.forEach { k ->
-                FilterChip(selected = mem.kind == k, onClick = {
-                    keys?.hide(); mem.move(); mem.text = ""; mem.kind = if (mem.kind == k) null else k
-                }, label = { Text("${k.emoji} ${k.title}") })
-            }
-        }
-        val online = mem.online.takeIf { mem.asked == question }
-        val asking = mem.kind != null || mem.text.trim().length >= 2
-        if (apart || asking) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (apart) {
-                FilterChip(selected = byMap, onClick = { byMap = true }, label = { Text("Где карта") })
-                FilterChip(selected = !byMap, onClick = { byMap = false }, label = { Text("Рядом со мной") })
-            }
-            if (asking) FilterChip(selected = online != null, enabled = busy == null, label = { Text("🌐 В интернете") },
-                onClick = { if (online != null) mem.online = null else ask() })
-        }
-        if (busy != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
-
-        val shown = online ?: list
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(bottom = 16.dp)) {
-            if (!packs) item { FindOffer(state) }
-            items(shown) { f -> FoundRow(f, SearchText.near(lat, lon, f.lat, f.lon)) { open(f) } }
-            if (asking && shown.isEmpty() && busy == null && (ready || online != null)) item {
-                Text(
-                    if (online != null && mem.kind != null) "В интернете ничего не нашлось ближе 30 км" else if (online != null) "В интернете ничего не нашлось" else if (packs) "В скачанных картах ничего не нашлось" else "Без файла поиска ищу только в интернете",
-                    fontSize = 15.sp, modifier = Modifier.padding(16.dp),
+    val online = mem.online.takeIf { mem.asked == question }
+    val asking = mem.text.trim().length >= 2
+    val shown = online ?: list
+    LaunchedEffect(shown, asking) { state.typed = if (asking) shown.take(100) else emptyList() }
+    DisposableEffect(Unit) { onDispose { state.typed = emptyList() } }
+    // Above the keyboard there is room for a few lines only: the rest of it belongs to the map
+    val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    Box(Modifier.fillMaxSize().statusBarsPadding().testTag("search")) {
+        Card(Modifier.fillMaxWidth().padding(8.dp), elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)) {
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { keys?.hide(); onClose() }) { androidx.compose.material3.Text("←", fontSize = 22.sp) }
+                OutlinedTextField(
+                    value = mem.text, onValueChange = { if (it.trim() != mem.text.trim()) mem.move(); mem.text = it }, singleLine = true,
+                    placeholder = { Text("Посёлок, веломагазин, вода…", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    trailingIcon = if (mem.text.isEmpty()) null else ({ TextButton(onClick = { mem.text = ""; focus.requestFocus() }) { androidx.compose.material3.Text("✕") } }),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keys?.hide() }),
+                    modifier = Modifier.weight(1f).focusRequester(focus).testTag("search-field"),
                 )
             }
-            if (asking && shown.isEmpty() && online == null) item {
-                OutlinedButton(onClick = { ask() }, enabled = busy == null, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text(if (busy != null) "Ищу…" else "🌐 Искать в интернете")
+            if (asking) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // A kind was typed: all such places, on the map
+                SearchText.kindBy(mem.text)?.let { k -> Focus.entries.firstOrNull { f -> f.kinds.any { it.find == k } } }?.let { f ->
+                    Button(onClick = { keys?.hide(); state.pickArea(false, state.alongTrack); state.pickFocus(f); state.marksOpen = true; state.liveWanted = true; onClose() }) {
+                        androidx.compose.material3.Text("${f.emoji} ${Lang.tr("Все на карте")}")
+                    }
                 }
+                if (apart) {
+                    FilterChip(selected = byMap, onClick = { byMap = true }, label = { Text("Где карта") })
+                    FilterChip(selected = !byMap, onClick = { byMap = false }, label = { Text("Рядом со мной") })
+                }
+                FilterChip(selected = online != null, enabled = busy == null, label = { Text("🌐 В интернете") },
+                    onClick = { if (online != null) mem.online = null else ask() })
             }
-            if (shown.isNotEmpty()) item {
-                Text(
-                    (if (byMap) "Расстояние по прямой от середины карты." else "Расстояние по прямой от тебя.") + " Данные © участники OpenStreetMap",
-                    fontSize = 12.sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                )
+            if (busy != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = if (typing) 190.dp else 300.dp), contentPadding = PaddingValues(bottom = 6.dp)) {
+                if (!packs) item { FindOffer(state) }
+                items(shown) { f -> FoundRow(f, SearchText.near(lat, lon, f.lat, f.lon)) { open(f) } }
+                if (asking && shown.isEmpty() && busy == null && (ready || online != null)) item {
+                    Text(
+                        if (online != null) "В интернете ничего не нашлось" else if (packs) "В скачанных картах ничего не нашлось" else "Без файла поиска ищу только в интернете",
+                        fontSize = 15.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+                if (asking && shown.isEmpty() && online == null) item {
+                    OutlinedButton(onClick = { ask() }, enabled = busy == null, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text(if (busy != null) "Ищу…" else "🌐 Искать в интернете")
+                    }
+                }
+                if (shown.isNotEmpty()) item {
+                    Text(
+                        (if (byMap) "Расстояние по прямой от середины карты." else "Расстояние по прямой от тебя.") + " Данные © участники OpenStreetMap",
+                        fontSize = 12.sp, color = scheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
             }
         }
     }
