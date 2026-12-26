@@ -2187,8 +2187,9 @@ SOS всегда отправляет точные координаты, даж�
 Ничего такого рядом с маршрутом нет (источник: {})	Nothing like that near the route (source: {})	Nimic de acest fel lângă traseu (sursa: {})
 Новых меток: {}	New marks: {}	Marcaje noi: {}
 . Нет рядом: 	. None nearby:  	. Nu sunt aproape:  
-Без интернета нашёл не всё	Without internet not everything was found	Fără internet nu am găsit tot
+Нашёл не всё: сервер карт не ответил	Not everything was found: the map server did not answer	Nu am găsit tot: serverul de hărți nu a răspuns
 Не нашёл: нет файла поиска для этих мест и нет интернета	Not found: no search file for this area and no internet	Nu am găsit: nu există fișier de căutare pentru zona asta și nici internet
+Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту	The map server is busy and did not answer. Try again in a minute	Serverul de hărți e ocupat și nu a răspuns. Mai încearcă peste un minut
 Места вдоль маршрута	Places along the route	Locuri de-a lungul traseului
 Не дальше от маршрута	No further from the route than	Nu mai departe de traseu de
 🔧 Веломагазины редкие, для них отдельно	🔧 Bike shops are rare, so they have their own distance	🔧 Magazinele de biciclete sunt rare, au distanța lor

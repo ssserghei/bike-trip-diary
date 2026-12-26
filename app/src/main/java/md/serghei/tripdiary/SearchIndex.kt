@@ -227,11 +227,21 @@ object SearchOnline {
         }.distinctBy { Triple(it.name, it.sub, it.area) }.let { SearchText.sort(SearchText.key(text), it, lat, lon) }
     }
 
-    /** The main server is often too busy to answer; the second one has the same data. */
+    /** The main server is often too busy to answer; the second one has the same data. Then the main one is asked once more. */
     fun overpass(q: String): String {
         val body = "data=" + URLEncoder.encode(q, "UTF-8")
-        return try { ask("https://overpass-api.de/api/interpreter", body) } catch (e: java.net.UnknownHostException) { throw e }
-            catch (_: IOException) { ask("https://overpass.private.coffee/api/interpreter", body) }
+        val main = "https://overpass-api.de/api/interpreter"
+        var why: IOException? = null
+        for ((n, url) in listOf(main, "https://overpass.private.coffee/api/interpreter", main).withIndex()) {
+            if (n == 2) Thread.sleep(5000)
+            try { return ask(url, body) } catch (e: IOException) {
+                android.util.Log.w("Overpass", "$url: $e")
+                // Without a network there is nothing to wait for; the name of the second server alone may be unknown
+                if (n == 0 && e is java.net.UnknownHostException) throw e
+                if (why == null) why = e
+            }
+        }
+        throw why!!
     }
 
     /** One object of an Overpass answer. */

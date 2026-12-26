@@ -68,12 +68,13 @@ fun AlongSheet(state: AppState, start: Long, onFound: (Int) -> Unit = {}, onClos
                         else -> "Новых меток: ${new.values.sum()}" + new.entries.sortedBy { it.key }.joinToString("") { " · ${it.key.emoji} ${it.value}" } +
                             (if (none.isNotEmpty()) ". Нет рядом: " + none.joinToString(" ") { it.emoji } else "")
                     }
-                    val whole = Lang.tr(text) + if (r.part) ". " + Lang.tr("Без интернета нашёл не всё") else ""
+                    val whole = Lang.tr(text) + if (r.part) ". " + Lang.tr("Нашёл не всё: сервер карт не ответил") else ""
                     onFound(radius)
                     if (r.list.isNotEmpty() || !open) { state.say(whole); if (open) onClose() } else told = whole
                 }
                 .onFailure {
-                    val why = "Не нашёл: нет файла поиска для этих мест и нет интернета"
+                    val why = if (it is java.net.UnknownHostException || it is java.net.ConnectException) "Не нашёл: нет файла поиска для этих мест и нет интернета"
+                        else "Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту"
                     if (open) told = Lang.tr(why) else state.say(why)
                 }
             state.seeking = false
