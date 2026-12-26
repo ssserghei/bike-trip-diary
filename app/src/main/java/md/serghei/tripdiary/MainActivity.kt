@@ -66,6 +66,7 @@ class MainActivity : ComponentActivity() {
         state = AppState(this)
         Hero.load(this)
         Party.load(this)
+        Box.ready(this)
         Drops.load(this)
         Squad.load(this)
         Lang.load(this)
@@ -92,6 +93,12 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         intent ?: return
+        // A tap on a link to a party
+        if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme?.startsWith("http") == true) {
+            Box.parse(this, intent.dataString ?: "")?.let { Box.opened = it }
+            intent.action = null
+            return
+        }
         val uris = ArrayList<Uri>()
         when (intent.action) {
             Intent.ACTION_VIEW -> intent.data?.let { uris += it }
@@ -232,6 +239,9 @@ fun App(state: AppState) {
             if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
             // «Купил в дороге»: from the bag, from «Событие» on the map, from the card of a thing
             state.buy?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ask -> BuyScreen(state, ask) { state.buy = null } }
+            // A link to a party lies over everything; a new player makes their hero first
+            if (Hero.isSet && !Hero.editing) JoinSheet(state)
+            if (state.inviteOpen && Hero.isSet) InviteSheet(state) { state.inviteOpen = false }
             // «Кто это?» and the card of a new animal lie over any screen
             BeastSheet(state)
             BeastWon(state)

@@ -141,7 +141,8 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
             "📡 Рядом, без интернета: телефоны сами находят друг друга по Bluetooth и Wi-Fi (десятки метров) " +
             "и обмениваются позицией и передачами. Всё шифруется ключом вашей пары (AES-256), посторонний телефон ничего не прочтёт. " +
             "Работает, пока приложение открыто или идёт запись трека.\n" +
-            "🌐 Далеко, через интернет: если у спутника включена «Страница для друзей», его позиция читается с неё раз в 2 минуты. Это необязательно.",
+            (if (Box.there(ctx)) "🌐 Далеко, через интернет: сообщения ждут в почтовом ящике отряда, зашифрованные. Настраивать ничего не нужно, достаточно ссылки-приглашения."
+            else "🌐 Далеко, через интернет: если у спутника включена «Страница для друзей», его позиция читается с неё раз в 2 минуты. Это необязательно."),
         fontSize = 13.sp,
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -156,9 +157,12 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
     if (near && !Near.hasPermissions(ctx)) {
         TextButton(onClick = { nearPerm.launch(Near.permissions()) }) { Text("Дать разрешения для офлайн-связи") }
     }
-    if (!publishing) Text("Страница для друзей выключена: вдали друг от друга спутники тебя не видят, рядом — видят.", fontSize = 12.sp)
+    if (!publishing && !Box.there(ctx)) Text("Страница для друзей выключена: вдали друг от друга спутники тебя не видят, рядом — видят.", fontSize = 12.sp)
+    val far = Box.there(ctx)
+    if (far) PartyPeople(state)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = {
+            if (far) { state.inviteOpen = true; return@Button }
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Lang.tr(Party.invite(ctx)))
             ctx.startActivity(Intent.createChooser(send, "Позвать в отряд"))
         }) { Text("📨 Позвать в отряд") }
@@ -208,10 +212,10 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
                     else -> "ещё не видно"
                 }
                 val badge = locBadge(m.pid)
-                val key = if (m.secret.isBlank()) "🔓 нет ключа: попроси новое приглашение" else "🔐 ключ есть"
+                val key = if (Box.has(m.pid)) "📮 в почтовом ящике" else if (m.secret.isBlank()) "🔓 нет ключа: попроси новое приглашение" else "🔐 ключ есть"
                 Text(listOf(badge, m.repo, where, key).filter { it.isNotBlank() }.joinToString(" · "), fontSize = 12.sp)
             }
-            TextButton(onClick = { Party.remove(ctx, m) }) { Text("Убрать") }
+            if (!Box.has(m.pid)) TextButton(onClick = { Party.remove(ctx, m) }) { Text("Убрать") }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -237,6 +241,7 @@ fun PartySection(state: AppState, onEditHero: () -> Unit) {
     if (adding) {
         var text by remember { mutableStateOf("") }
         val parsed = Party.parse(text)
+        Box.parse(ctx, text)?.let { Box.opened = it; adding = false }
         AlertDialog(
             onDismissRequest = { adding = false },
             title = { Text("Новый спутник") },

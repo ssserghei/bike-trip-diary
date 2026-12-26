@@ -2507,3 +2507,77 @@ SOS всегда отправляет точные координаты, даж�
 связь не удалась: {} {}	the link failed: {} {}	legătura a eșuat: {} {}
 связь пропала: {}	the link is lost: {}	legătura s-a pierdut: {}
 не отправилось: {}	not sent: {}	nu s-a trimis: {}
+👋 Ты в отряде	👋 You are in the party	👋 Ești în echipă
+🚪 В отряд «{}» тебя не впустили	🚪 You were not let into “{}”	🚪 Nu ai fost primit în „{}”
+🚪 Ссылка в отряд «{}» устарела, попроси новую	🚪 The link to “{}” has expired, ask for a new one	🚪 Linkul către „{}” a expirat, cere altul
+🚪 Ты больше не в отряде	🚪 You are no longer in the party	🚪 Nu mai ești în echipă
+🚪 Ты больше не в отряде «{}»	🚪 You are no longer in “{}”	🚪 Nu mai ești în „{}”
+🚪 {} {} больше не в отряде	🚪 {} {} is no longer in the party	🚪 {} {} nu mai este în echipă
+✋ {} {} просится в отряд	✋ {} {} asks to join the party	✋ {} {} cere să intre în echipă
+🔗 Пригласить по ссылке	🔗 Invite by link	🔗 Invită prin link
+Ещё не в почтовом ящике	Not in the mailbox yet	Încă nu sunt în cutia poștală
+📮 лежит в почтовом ящике	📮 waiting in the mailbox	📮 așteaptă în cutia poștală
+📮 если рядом никого, уйдёт через почтовый ящик	📮 if nobody is near, it goes through the mailbox	📮 dacă nu e nimeni aproape, merge prin cutia poștală
+Нет связи с почтовым ящиком. Проверь интернет и попробуй ещё раз.	The mailbox cannot be reached. Check the internet and try again.	Cutia poștală nu răspunde. Verifică internetul și încearcă din nou.
+Ссылка больше не действует. Попроси новую.	The link no longer works. Ask for a new one.	Linkul nu mai este valabil. Cere altul.
+В отряде больше нет мест	The party is full	Echipa este completă
+У тебя нет на это прав	You are not allowed to do this	Nu ai drepturi pentru asta
+Состав отряда только что изменился, попробуй ещё раз	The party has just changed, try again	Echipa tocmai s-a schimbat, încearcă din nou
+Ссылка скопирована не целиком	The link was not copied in full	Linkul nu a fost copiat complet
+Почтовый ящик не ответил, попробуй позже	The mailbox did not answer, try later	Cutia poștală nu a răspuns, încearcă mai târziu
+🏕 Заходи в наш отряд в Rucksaga:	🏕 Join our party in Rucksaga:	🏕 Intră în echipa noastră din Rucksaga:
+🏕 Заходи в отряд «{}» в Rucksaga:	🏕 Join the party “{}” in Rucksaga:	🏕 Intră în echipa „{}” din Rucksaga:
+Пригласить в отряд	Invite to the party	Invită în echipă
+Приглашают владелец и админы отряда. Попроси кого-то из них дать ссылку.	The owner and the admins invite people. Ask one of them for the link.	Invită proprietarul și adminii echipei. Cere linkul unuia dintre ei.
+🔗 Отправить ссылку	🔗 Send the link	🔗 Trimite linkul
+Одна ссылка на всех: Телеграм, WhatsApp, SMS. Кто нажмёт, окажется в отряде, отвечать на неё не нужно.	One link for everyone: Telegram, WhatsApp, SMS. Whoever taps it joins the party, no reply is needed.	Un singur link pentru toți: Telegram, WhatsApp, SMS. Cine îl atinge intră în echipă, nu trebuie răspuns.
+Спрятать QR-код	Hide the QR code	Ascunde codul QR
+🔳 Показать QR-код	🔳 Show the QR code	🔳 Arată codul QR
+Наведи камеру другого телефона. Дальше всё то же, что и по ссылке.	Point the camera of the other phone at it. The rest is the same as with the link.	Îndreaptă camera celuilalt telefon. Mai departe e la fel ca prin link.
+Правила ссылки	Rules of the link	Regulile linkului
+Действует до {}	Works until {}	Valabil până la {}
+Сколько дней действует:	Works for, days:	Valabil, zile:
+✋ Впускать только с моего согласия	✋ Let people in only with my consent	✋ Intrare doar cu acordul meu
+Для открытого чата: по ссылке можно только попроситься. Переключишь, и ссылка станет новой.	For an open chat: the link only lets people ask. Switching makes a new link.	Pentru un chat deschis: prin link se poate doar cere intrarea. La comutare linkul devine altul.
+🚫 Ссылка отключена. Кто уже в отряде, остаётся	🚫 The link is off. Those already in the party stay	🚫 Linkul e oprit. Cei din echipă rămân
+🚫 Отключить ссылку	🚫 Switch the link off	🚫 Oprește linkul
+Новички видят только то, что написано после их прихода. Своё место каждый показывает сам, пока оно скрыто.	Newcomers see only what is written after they join. Places stay hidden until each person chooses to show theirs.	Cei noi văd doar ce se scrie după venirea lor. Locul rămâne ascuns până când fiecare alege să-l arate.
+Ещё раз	Try again	Încă o dată
+Приглашение в отряд	Invitation to a party	Invitație în echipă
+ · зовёт {}	  · invited by {}	  · te cheamă {}
+Ты уже в этом отряде	You are already in this party	Ești deja în această echipă
+💬 Открыть чат	💬 Open the chat	💬 Deschide chatul
+📍 Показывать, где я	📍 Show where I am	📍 Arată unde sunt
+Можно включить потом, когда поедете	You can turn it on later, when you set off	Se poate porni mai târziu, la plecare
+Отряд увидит твоё имя, значок и то, что ты пишешь в чат. Рюкзак и дневник остаются только у тебя.	The party will see your name, your icon and what you write in the chat. Your bag and diary stay with you.	Echipa va vedea numele, semnul și ce scrii în chat. Rucsacul și jurnalul rămân doar la tine.
+Сейчас ты в отряде «{}». Rucksaga пока держит один отряд: из него ты выйдешь.	You are now in “{}”. Rucksaga keeps one party for now: you will leave it.	Acum ești în „{}”. Rucksaga ține deocamdată o singură echipă: vei ieși din ea.
+✋ Просьба отправлена. Когда админ впустит, отряд появится сам	✋ Request sent. The party appears once an admin lets you in	✋ Cererea e trimisă. Echipa apare când te primește un admin
+✋ Попроситься в отряд	✋ Ask to join	✋ Cere intrarea
+Выйти и вступить	Leave and join	Ieși și intră
+Вступить	Join	Intră
+✋ Ждёшь, когда впустят в отряд «{}»	✋ Waiting to be let into “{}”	✋ Aștepți să fii primit în „{}”
+Не ждать	Stop waiting	Nu mai aștepta
+🌐 Почтовый ящик сейчас недоступен. Сообщения уйдут, когда появится интернет.	🌐 The mailbox cannot be reached now. Messages will go when there is internet.	🌐 Cutia poștală nu e accesibilă acum. Mesajele pleacă atunci când apare internetul.
+Просятся в отряд	Asking to join	Cer să intre
+Впустить	Let in	Primește
+Люди · {}	People · {}	Oameni · {}
+＋ Пригласить	＋ Invite	＋ Invită
+это ты	this is you	ești tu
+👑 владелец	👑 owner	👑 proprietar
+⭐ админ	⭐ admin	⭐ admin
+Выйти из отряда? Владельцем станет {}. Чтобы выбрать другого, сначала передай отряд ему.	Leave the party? {} becomes the owner. To choose someone else, hand the party over first.	Ieși din echipă? Proprietar devine {}. Ca să alegi pe altcineva, predă-i mai întâi echipa.
+Выйти из отряда? Чат останется на этом телефоне.	Leave the party? The chat stays on this phone.	Ieși din echipă? Chatul rămâne pe acest telefon.
+🚪 Выйти из отряда	🚪 Leave the party	🚪 Ieși din echipă
+📍 Показывать здесь моё место	📍 Show my place to this person	📍 Arată-i locul meu
+🫣 Скрыть здесь моё место	🫣 Hide my place from this person	🫣 Ascunde-i locul meu
+Снять права админа	Remove admin rights	Retrage drepturile de admin
+⭐ Сделать админом	⭐ Make admin	⭐ Fă admin
+👑 Передать отряд	👑 Hand the party over	👑 Predă echipa
+Передать отряд? Владельцем станет {}, а ты останешься админом.	Hand the party over? {} becomes the owner, and you stay an admin.	Predai echipa? Proprietar devine {}, iar tu rămâi admin.
+🚪 Убрать из отряда	🚪 Remove from the party	🚪 Scoate din echipă
+Убрать {} из отряда? Новых сообщений этот человек не увидит, а ссылка-приглашение перестанет работать.	Remove {} from the party? This person will not see new messages, and the invitation link will stop working.	Scoți pe {} din echipă? Nu va mai vedea mesajele noi, iar linkul de invitație nu va mai funcționa.
+Да	Yes	Da
+🌐 Далеко, через интернет: сообщения ждут в почтовом ящике отряда, зашифрованные. Настраивать ничего не нужно, достаточно ссылки-приглашения.	🌐 Far away, through the internet: messages wait in the party's mailbox, encrypted. Nothing to set up, the invitation link is enough.	🌐 Departe, prin internet: mesajele așteaptă criptate în cutia poștală a echipei. Nu trebuie configurat nimic, ajunge linkul de invitație.
+📮 в почтовом ящике	📮 in the mailbox	📮 în cutia poștală
+Название одно на всех, меняют его владелец и админы.	One name for everyone; the owner and the admins change it.	Un nume pentru toți; îl schimbă proprietarul și adminii.
+Рядом они идут напрямую. Издалека ждут в почтовом ящике зашифрованными, не дольше недели.	Nearby they go directly. From afar they wait in the mailbox, encrypted, for a week at most.	În apropiere merg direct. De departe așteaptă criptate în cutia poștală, cel mult o săptămână.

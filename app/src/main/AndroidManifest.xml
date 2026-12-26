@@ -50,6 +50,13 @@
                 <data android:mimeType="text/xml" />
                 <data android:mimeType="application/xml" />
             </intent-filter>
+            <!-- A link to a party: the page of the mailbox names this app, so the system opens it without asking -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${mailbox}" android:pathPrefix="/o/" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
