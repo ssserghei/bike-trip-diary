@@ -2390,6 +2390,8 @@ SOS всегда отправляет точные координаты, даж�
 🐾 Звери на карте	🐾 Animals on the map	🐾 Animale pe hartă
 Зверь	Animal	Animal
 звери, узлы, ремонт, помощь	animals, knots, repair, first aid	animale, noduri, reparații, prim ajutor
+Поставить на велосипед	Mount on the bike	Montează pe bicicletă
+Надеть на героя	Put on the hero	Pune pe erou
 Точки берутся из твоих меток, из файла маршрута и из поиска 🔎.	Points come from your marks, from the route file and from the 🔎 search.	Punctele vin din marcajele tale, din fișierul traseului și din căutarea 🔎.
 📌 Закрепил: {}. Они видны всегда	📌 Pinned: {}. They are always seen	📌 Am fixat: {}. Se văd mereu
 📌 Открепил: {}	📌 Unpinned: {}	📌 Am eliberat: {}
@@ -2403,8 +2405,9 @@ SOS всегда отправляет точные координаты, даж�
 Выбери сверху, что искать: еду, воду, ремонт…	Choose above what to look for: food, water, repair…	Alege sus ce să caut: mâncare, apă, reparații…
 📍 Еда, вода, ремонт и другие места	📍 Food, water, repair and other places	📍 Mâncare, apă, reparații și alte locuri
 из OpenStreetMap	from OpenStreetMap	din OpenStreetMap
-Мои и закреплённые	Mine and pinned	Ale mele și fixate
 Аптека, врач	Pharmacy, doctor	Farmacie, medic
+Мои и закреплённые	Mine and pinned	Ale mele și fixate
+Мои	Mine	Ale mele
 Интересное	Sights	Interesant
 📌 Касайся меток: закреплю или откреплю	📌 Touch marks to pin or unpin them	📌 Atinge marcajele: le fixez sau le eliberez
 🗑 Касайся лишних меток: уберу	🗑 Touch marks you do not need: I'll remove them	🗑 Atinge marcajele de prisos: le scot
@@ -2459,4 +2462,3 @@ SOS всегда отправляет точные координаты, даж�
 Не нашёл: нет файла поиска для этих мест и нет интернета	Not found: no search file for this area and no internet	Nu am găsit: nu există fișier de căutare pentru zona asta și nici internet
 Сервер карт сейчас занят и не ответил. Попробуй ещё раз через минуту	The map server is busy and did not answer. Try again in a minute	Serverul de hărți e ocupat și nu a răspuns. Mai încearcă peste un minut
 поиск на телефоне	search file on the phone	fișierul de căutare de pe telefon
-Мои	Mine	Ale mele
