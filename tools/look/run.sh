@@ -143,7 +143,7 @@ gps() { # the emulator's GPS has to tell its place before the map can go there
     sleep 2
   done; echo "gps: no fix"; }
 buttons() { has "◎" || { adb shell input tap 300 600; sleep 2; }; }   # the map with its buttons, not the clean one
-bag() { tapt "Рюкзак"; sleep 2; }
+bag() { tapx "Рюкзак"; sleep 2; }
 
 
 XF=/sdcard/Documents/Rucksaga; F=$XF/Rucksaga.xlsx
@@ -152,7 +152,7 @@ get() { adb pull "$F" /tmp/$1.xlsx >/dev/null 2>&1; echo "@@F $1 $(md5sum < /tmp
 xl() { python3 tools/look/xl.py "$@"; }
 send() { adb push /tmp/$1.xlsx "$F" >/dev/null; }
 home() { adb shell input keyevent 3; sleep 4; }
-tablepage() { tapt "Действия"; sleep 1; tapt "Таблица Excel"; sleep 2; }
+tablepage() { tapt "Действия"; sleep 1; tapt "📊 Таблица Excel"; sleep 2; }
 run; sleep 3; bag; tapt "Понятно"
 tapt "Ещё"; sleep 2; show "Музыка и аудиокниги" 400 2000; tapt "Музыка и аудиокниги"; sleep 2; shot 00-player-off
 tapt "Выбрать папку"; sleep 5; tapt "USE THIS FOLDER"; sleep 3; tapx "ALLOW"; sleep 5; shot 00b-player-on
@@ -164,7 +164,7 @@ tapt "Экспорт"; sleep 2; shot 05-export-same; sleep 4
 tapt "Импорт"; sleep 2; snap 06-import-none; sleep 4
 tapt "Открыть в Excel"; sleep 3; shot 07-open; [ "$(adb shell dumpsys window | grep -c "mCurrentFocus.*$P")" = "0" ] && back; sleep 5
 back; sleep 1
-echo "@@S 1. a change in the app goes to the file without a question"
+bag; echo "@@S 1. a change in the app goes to the file without a question"
 tile "Печенье"; tapx "Съел 1"; tapt "Записать"; sleep 6; shot 10-ate
 get v2; xl show /tmp/v2.xlsx Печенье
 echo "@@S 2. edits in the file: asked on opening, postponed, not overwritten"
@@ -200,12 +200,12 @@ home; get v15; cp /tmp/v15.xlsx /tmp/e15.xlsx; xl set /tmp/e15.xlsx Печень
 shut; tile "Печенье"; tapx "Съел 1"; tapt "Записать"; sleep 6; get v16; echo "must be as sent:"; md5sum < /tmp/e15.xlsx
 tablepage; tapt "⬇"; sleep 2; shot 72b-by-hand; tapx "Потом"
 adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; tapt "Rucsac"; sleep 2; tapt "Acțiuni"; sleep 1; tapt "Tabel Excel"; sleep 2; shot 73-page-ro; tapt "⬇"; sleep 2; shot 74-ask-ro
+run; tapx "Rucsac"; sleep 2; tapt "Acțiuni"; sleep 1; tapt "Tabel Excel"; sleep 2; shot 73-page-ro; tapt "⬇"; sleep 2; shot 74-ask-ro
 tapx "Mai târziu"; adb shell am force-stop $P; put night '<string name="mode">DAY</string>'; put lang '<string name="lang">en</string>'
-run; tapt "Backpack"; sleep 2; tapt "Actions"; sleep 1; tapt "Excel table"; sleep 2; shot 75-page-en; tapt "⬇"; sleep 2; shot 76-ask-en
-back; sleep 1; run; tapt "Backpack"; sleep 1; tapt "Actions"; sleep 1; tapt "Excel table"; sleep 2; up; tapt "Turn off"; sleep 2; shot 80-turned-off
+run; tapx "Backpack"; sleep 2; tapt "Actions"; sleep 1; tapt "Excel table"; sleep 2; shot 75-page-en; tapt "⬇"; sleep 2; shot 76-ask-en
+back; sleep 1; run; tapx "Backpack"; sleep 1; tapt "Actions"; sleep 1; tapt "Excel table"; sleep 2; up; tapt "Turn off"; sleep 2; shot 80-turned-off
 back; tapt "More"; sleep 2; show "Music and audiobooks" 400 2000; tapt "Music and audiobooks"; sleep 3; shot 81-player-still-on; back
-tapt "Backpack"; sleep 1; tapt "Actions"; sleep 1; tapt "Excel table"; sleep 2; tapx "Turn on"; sleep 4; shot 82-on-again
+tapx "Backpack"; sleep 1; tapt "Actions"; sleep 1; tapt "Excel table"; sleep 2; tapx "Turn on"; sleep 4; shot 82-on-again
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
