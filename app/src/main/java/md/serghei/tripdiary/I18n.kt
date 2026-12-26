@@ -104,6 +104,9 @@ object Lang {
         return r
     }
 
+    /** The text in every language of the app: a file may have been written in another one than is chosen now. */
+    fun forms(s: String): List<String> = listOf(s) + exact[s]?.toList().orEmpty()
+
     private fun fill(to: String, m: MatchResult, idx: Int, depth: Int): String {
         var n = 0
         return holder.replace(to) { translate(m.groupValues.getOrElse(++n) { "" }, idx, depth + 1) }

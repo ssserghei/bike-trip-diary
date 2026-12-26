@@ -2581,6 +2581,322 @@ SOS всегда отправляет точные координаты, даж�
 📮 в почтовом ящике	📮 in the mailbox	📮 în cutia poștală
 Название одно на всех, меняют его владелец и админы.	One name for everyone; the owner and the admins change it.	Un nume pentru toți; îl schimbă proprietarul și adminii.
 Рядом они идут напрямую. Издалека ждут в почтовом ящике зашифрованными, не дольше недели.	Nearby they go directly. From afar they wait in the mailbox, encrypted, for a week at most.	În apropiere merg direct. De departe așteaptă criptate în cutia poștală, cel mult o săptămână.
+Музыка	Music	Muzică
+Аудио	Audio	Audio
+Папка недоступна. Выбери её снова.	The folder is not available. Choose it again.	Folderul nu este disponibil. Alege-l din nou.
+Не получилось создать папку	Could not create the folder	Nu am putut crea folderul
+Скопировано файлов: {}, не получилось: {}. Это должны быть звуковые файлы, и на телефоне должно хватать места.	Files copied: {}, failed: {}. They must be sound files, and the phone needs enough free space.	Fișiere copiate: {}, nereușite: {}. Trebuie să fie fișiere audio, iar telefonul să aibă destul spațiu.
+Эти файлы уже лежат в папке	These files are already in the folder	Aceste fișiere sunt deja în folder
+🎧 Добавлено файлов: {}	🎧 Files added: {}	🎧 Fișiere adăugate: {}
+Не получилось воспроизвести: {}	Could not play: {}	Nu am putut reda: {}
+Назад на 15 секунд	Back 15 seconds	Înapoi 15 secunde
+Вперёд на 30 секунд	Forward 30 seconds	Înainte 30 de secunde
+{} ч {} мин	{} h {} min	{} h {} min
+Музыка и аудиокниги	Music and audiobooks	Muzică și cărți audio
+⚠️ Папка больше не открывается. Выбери её снова.	⚠️ The folder no longer opens. Choose it again.	⚠️ Folderul nu se mai deschide. Alege-l din nou.
+🎧 Слушай в дороге свои файлы	🎧 Listen to your own files on the road	🎧 Ascultă pe drum fișierele tale
+Клади mp3 в папку «Документы / Rucksaga / Music». Книгу или альбом клади отдельной папкой внутри: приложение запомнит, где ты остановился.	Put mp3 files into the folder “Documents / Rucksaga / Music”. Put a book or an album in as a folder of its own: the app remembers where you stopped.	Pune fișiere mp3 în folderul „Documente / Rucksaga / Music”. O carte sau un album pune-l într-un folder separat înăuntru: aplicația ține minte unde ai rămas.
+Играет без интернета, с выключенным экраном и во время записи трека.	Plays without internet, with the screen off and while a track is being recorded.	Merge fără internet, cu ecranul stins și în timpul înregistrării traseului.
+📁 Папка	📁 Folder	📁 Dosar
+Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Остальные файлы телефона приложению не видны.	Android will now open “Documents / Rucksaga”. Tap “Use this folder” at the bottom, then “Allow”. The app does not see the other files of the phone.	Android va deschide acum „Documente / Rucksaga”. Apasă jos „Folosește acest folder”, apoi „Permite”. Aplicația nu vede celelalte fișiere din telefon.
+Выбрать папку	Choose a folder	Alege dosarul
+Читаю папку…	Reading the folder…	Citesc folderul…
+Новая папка	New folder	Folder nou
+Название книги или альбома	Title of the book or album	Titlul cărții sau al albumului
+⏳ Копирую файлы: {}	⏳ Copying files: {}	⏳ Copiez fișiere: {}
+＋ Файлы	＋ Files	＋ Fișiere
+＋ Папка	＋ Folder	＋ Folder
+Здесь пока пусто	Nothing here yet	Încă nu e nimic aici
+Добавь файлы с телефона кнопкой ниже или скопируй по кабелю с компьютера.	Add files from the phone with the button below, or copy them from a computer by cable.	Adaugă fișiere din telefon cu butonul de mai jos sau copiază-le prin cablu de pe calculator.
+Книгу или альбом удобнее держать в своей папке: приложение запомнит, где ты остановился.	A book or an album is better kept in a folder of its own: the app remembers where you stopped.	O carte sau un album e mai comod să stea în folderul lui: aplicația ține minte unde ai rămas.
+пусто	empty	gol
+Файлов: {}	Files: {}	Fișiere: {}
+Остановился: файл {}, {}	Stopped at: file {}, {}	Ai rămas la: fișierul {}, {}
+Слушать	Listen	Ascultă
+Без папки	Without a folder	Fără folder
+В этой папке пока нет файлов.	No files in this folder yet.	În acest folder încă nu sunt fișiere.
+продолжить с {}	continue from {}	continuă de la {}
+Закрыть плеер	Close the player	Închide playerul
+Предыдущий файл	Previous file	Fișierul anterior
+Следующий файл	Next file	Fișierul următor
+Скорость {}×	Speed {}×	Viteză {}×
+Вперемешку	Shuffle	Amestecat
+По кругу	Repeat	Repetă
+играет	playing	redă
+🪢 Узлы	🪢 Knots	🪢 Noduri
+Что вы хотите сделать?	What do you want to do?	Ce vrei să faci?
+Каким должен быть узел?	What should the knot be like?	Cum trebuie să fie nodul?
+Шаг {} из {}	Step {} of {}	Pasul {} din {}
+Дальше →	Next →	Înainte →
+↺ Сначала	↺ From the start	↺ De la început
+Пригодится, чтобы	Useful to	Bun pentru
+Самозатягивающийся	Self-tightening	Se strânge singur
+Чем сильнее тянешь, тем крепче обжимает дерево, ветку или бревно.	The harder you pull, the tighter it grips the tree, branch or log.	Cu cât tragi mai tare, cu atât strânge mai bine copacul, creanga sau bușteanul.
+Блокируется	Locks	Se blochează
+Держит натяжение сам, пока его не сдвинешь или не развяжешь.	Holds the tension by itself until you slide or untie it.	Ține singur tensiunea până îl muți sau îl dezlegi.
+Не затягивается	Does not tighten	Nu se strânge
+Петля остаётся того же размера и не сжимает то, на что надета.	The loop keeps its size and does not squeeze what it is on.	Bucla își păstrează mărimea și nu strânge obiectul pe care stă.
+Регулируется	Adjustable	Reglabil
+Верёвку можно подтянуть или отпустить, не перевязывая.	The rope can be tightened or slackened without retying.	Frânghia se poate întinde sau slăbi fără să refaci nodul.
+Легко развязать	Easy to untie	Ușor de dezlegat
+Развязывается руками и после нагрузки.	Comes undone by hand even after a load.	Se dezleagă cu mâna chiar și după sarcină.
+Намертво	Permanent	Definitiv
+После нагрузки развязать трудно, иногда проще отрезать.	Hard to untie after a load, sometimes it is easier to cut.	Greu de dezlegat după sarcină, uneori e mai simplu să-l tai.
+Тент и палатка	Tarp and tent	Prelată și cort
+Дрова и груз	Firewood and cargo	Lemne și bagaj
+По лагерю	Around the camp	Prin tabără
+Сделать петлю	Make a loop	Fă o buclă
+Связать две верёвки	Join two ropes	Leagă două frânghii
+По делу	By task	După scop
+По свойству	By property	După proprietăți
+Все узлы	All knots	Toate nodurile
+Привязать гамак к дереву, чтобы узел затягивался сам	Tie a hammock to a tree with a knot that tightens itself	Leagă hamacul de copac cu un nod care se strânge singur
+если есть стропа с петлёй на конце	if you have a strap with a loop at the end	dacă ai o chingă cu buclă la capăt
+если есть только верёвка	if you only have a rope	dacă ai doar o frânghie
+Привязать гамак к дереву без самозатягивания	Tie a hammock to a tree without tightening	Leagă hamacul de copac fără strângere
+петля вокруг дерева не сжимается, легко снять	the loop does not squeeze the tree and comes off easily	bucla nu strânge copacul și se scoate ușor
+Подтянуть или опустить гамак	Raise or lower the hammock	Ridică sau coboară hamacul
+быстрее всего, но стропу делают заранее	the fastest, but the sling is made in advance	cel mai rapid, dar chinga se face dinainte
+нужны верёвка и петля из тонкого шнура	needs a rope and a loop of thin cord	îți trebuie o frânghie și o buclă din cordelină
+Туго натянуть верёвку между деревьями	Stretch a rope tight between trees	Întinde bine o frânghie între copaci
+натягивает сильнее, чем просто руками	pulls tighter than bare hands	întinde mai tare decât cu mâna goală
+Сделать оттяжку, которую можно подтянуть	Make a guy line you can tighten	Fă o ancoră de cort care se poate întinde
+узел ездит по верёвке рукой	the knot slides along the rope by hand	nodul alunecă pe frânghie cu mâna
+Закрепить тент на верёвке, чтобы не съезжал	Fix a tarp on a rope so that it does not slide	Fixează prelata pe frânghie ca să nu alunece
+сдвинул рукой, и он держит на новом месте	move it by hand and it holds in the new place	îl muți cu mâna și ține în locul nou
+Привязать верёвку к углу тента без кольца	Tie a rope to a tarp corner without an eyelet	Leagă frânghia de un colț al prelatei fără ochi
+угол складывают вдвое, как толстую верёвку	the corner is folded in two like a thick rope	colțul se îndoaie în două, ca o frânghie groasă
+Связать охапку дров	Tie up a bundle of firewood	Leagă un braț de lemne
+сжал и держит, концы можно отпустить	squeezes and holds, you can let go of the ends	strânge și ține, poți lăsa capetele
+Притянуть дрова или груз к багажнику	Strap firewood or cargo to the rack	Strânge lemnele sau bagajul pe portbagaj
+затягивает груз и не отпускает	pulls the load tight and does not let go	strânge bagajul și nu-i dă drumul
+Тащить бревно по земле	Drag a log along the ground	Trage un buștean pe pământ
+тянешь — держит, бросил — распускается	pull and it holds, drop it and it comes undone	tragi și ține, îl lași și se desface
+Завязать горловину мешка	Tie the neck of a sack	Leagă gura unui sac
+не ослабнет в дороге	will not loosen on the way	nu slăbește pe drum
+Натянуть бельевую верёвку	Stretch a clothesline	Întinde o frânghie de rufe
+верёвка не провиснет под мокрым	the rope will not sag under wet clothes	frânghia nu se lasă sub rufele ude
+Развесить бельё, чтобы не съезжалось	Hang the laundry so that it does not slide together	Întinde rufele ca să nu alunece una spre alta
+петли держат вещи там, куда их сдвинули	the loops keep things where you moved them	buclele țin lucrurile acolo unde le-ai mutat
+Быстро привязать к ветке или столбу	Quickly tie to a branch or a post	Leagă repede de o creangă sau de un stâlp
+два оборота, и готово	two turns and done	două ture și gata
+Привязать к кольцу, раме или дереву	Tie to a ring, a frame or a tree	Leagă de un inel, un cadru sau un copac
+самый простой, держит надёжнее выбленки	the simplest, holds better than a clove hitch	cel mai simplu, ține mai bine decât nodul de par
+Чтобы шнур не выскочил из отверстия	Keep a cord from slipping out of a hole	Ca șnurul să nu iasă din gaură
+толстый узел на конце	a thick knot at the end	un nod gros la capăt
+Петля на конце, которую легко развязать	A loop at the end that is easy to untie	O buclă la capăt, ușor de dezlegat
+не затягивается и после нагрузки	does not jam even after a load	nu se blochează nici după sarcină
+Самая надёжная петля	The most reliable loop	Cea mai sigură buclă
+ошибку в рисунке сразу видно	a mistake in the pattern is seen at once	o greșeală în desen se vede imediat
+Две петли сразу	Two loops at once	Două bucle deodată
+подвесить груз за две точки или на два карабина	hang a load from two points or on two carabiners	atârnă o greutate în două puncte sau pe două carabiniere
+Одинаковой толщины, насовсем	Same thickness, for good	Aceeași grosime, definitiv
+им же делают петлю для прусика	also makes the loop for a prusik	tot cu el se face bucla pentru prusik
+Разной толщины	Different thickness	Grosimi diferite
+толстую складывают, тонкой обвязывают	the thick one is folded, the thin one goes round it	cea groasă se îndoaie, cea subțire o înfășoară
+Бинт, шнурки, свёрток	A bandage, laces, a parcel	Bandaj, șireturi, pachet
+плоский и легко развязывается	flat and easy to untie	plat și ușor de dezlegat
+Глухая петля	Strap through its own loop	Chingă prin propria buclă
+Стропа с петлёй на конце проходит вокруг дерева и сквозь свою петлю. Самый простой способ повесить гамак: вязать ничего не надо.	A strap with a loop at the end goes round the tree and through its own loop. The simplest way to hang a hammock: there is nothing to tie.	O chingă cu buclă la capăt trece în jurul copacului și prin propria buclă. Cel mai simplu mod de a atârna hamacul: nu ai nimic de legat.
+Приложи стропу к дереву петлёй вперёд, примерно на высоте головы.	Put the strap against the tree, loop first, at about head height.	Pune chinga pe copac cu bucla înainte, cam la înălțimea capului.
+Обведи свободный конец вокруг дерева сзади.	Take the free end round the back of the tree.	Trece capătul liber prin spatele copacului.
+Пропусти весь свободный конец в петлю и вытяни его.	Pass the whole free end through the loop and pull it out.	Trece tot capătul liber prin buclă și scoate-l.
+Потяни: петля сядет к дереву и сожмётся. К свободному концу крепится гамак.	Pull: the loop moves to the tree and grips it. The hammock is attached to the free end.	Trage: bucla se lipește de copac și îl strânge. Hamacul se prinde de capătul liber.
+Бери широкую стропу, от 2–3 см: тонкая верёвка режет кору. Дерево должно быть живым и толстым, без сухих веток над головой. Сначала сядь осторожно и проверь.	Take a wide strap, 2–3 cm or more: a thin rope cuts the bark. The tree must be alive and thick, with no dead branches overhead. Sit down carefully first and check.	Ia o chingă lată, de la 2–3 cm: frânghia subțire taie scoarța. Copacul trebuie să fie viu și gros, fără crengi uscate deasupra. Așază-te întâi cu grijă și verifică.
+Бегущий булинь	Running bowline	Bulină alunecătoare
+Затяжная петля из обычной верёвки: булинь, который скользит по своей же верёвке. Дерево обхватывает само, а снимается легко.	A noose made of ordinary rope: a bowline that slides along its own rope. It grips the tree by itself and comes off easily.	Un laț din frânghie obișnuită: o bulină care alunecă pe propria frânghie. Strânge singur copacul și se scoate ușor.
+Обведи конец вокруг дерева и верни его к себе.	Take the end round the tree and bring it back to you.	Trece capătul în jurul copacului și adu-l înapoi la tine.
+Сделай на конце маленькую петлю, а сам конец перекинь через основную верёвку.	Make a small loop near the end, and lay the end itself over the main rope.	Fă o buclă mică spre capăt, iar capătul trece-l peste frânghia principală.
+Заведи конец под основную верёвку и завяжи булинь: в маленькую петлю, вокруг и обратно в неё.	Bring the end under the main rope and tie a bowline: into the small loop, around and back into it.	Adu capătul pe sub frânghia principală și fă o bulină: în bucla mică, în jur și înapoi în ea.
+Основная верёвка проходит сквозь петлю булиня. Потяни за неё, и узел сам подъедет к дереву.	The main rope runs through the loop of the bowline. Pull it and the knot moves up to the tree.	Frânghia principală trece prin bucla bulinei. Trage de ea și nodul vine singur la copac.
+Если булинь ещё не получается, сначала научись вязать его отдельно. Чтобы снять, ослабь верёвку и отодвинь узел от дерева.	If you cannot tie a bowline yet, learn it separately first. To take it off, slacken the rope and move the knot away from the tree.	Dacă nu-ți iese încă bulina, învaț-o întâi separat. Ca s-o scoți, slăbește frânghia și depărtează nodul de copac.
+Незатягивающаяся петля на конце: привязать верёвку к дереву, кольцу, раме. Легко развязывается после нагрузки.	A loop at the end that does not tighten: tie a rope to a tree, a ring, a frame. Easy to untie after a load.	O buclă la capăt care nu se strânge: legi frânghia de un copac, inel sau cadru. Ușor de dezlegat după sarcină.
+Сделай на верёвке маленькую петлю-«нору»: часть, идущая к концу, лежит сверху.	Make a small loop in the rope, the “burrow”: the part that goes to the end lies on top.	Fă o buclă mică pe frânghie, „vizuina”: partea care merge spre capăt stă deasupra.
+Обхвати концом опору, это будет большая петля. «Заяц вылезает из норы»: проведи конец в маленькую петлю снизу вверх.	Take the end round the support, this will be the big loop. “The rabbit comes out of the burrow”: pass the end up through the small loop.	Trece capătul în jurul suportului, asta va fi bucla mare. „Iepurele iese din vizuină”: trece capătul prin bucla mică de jos în sus.
+«Обегает дерево»: обведи конец сзади вокруг основной верёвки.	“Runs round the tree”: take the end behind the main rope.	„Ocolește copacul”: trece capătul prin spatele frânghiei principale.
+Затяни: тяни основную верёвку против большой петли. Хвост оставь не короче ладони.	Tighten: pull the main rope against the big loop. Leave a tail no shorter than a palm.	Strânge: trage frânghia principală împotriva buclei mari. Lasă un capăt nu mai scurt de o palmă.
+Для гамака обведи дерево дважды, чтобы верёвка не сползала. Без нагрузки, от рывков и тряски, булинь может распуститься: закрепи хвост ещё одним узлом.	For a hammock go round the tree twice so that the rope does not slide down. Without a load, from jerks and shaking, a bowline can come undone: secure the tail with one more knot.	Pentru hamac ocolește copacul de două ori, ca frânghia să nu alunece. Fără sarcină, de la smucituri și scuturat, bulina se poate desface: asigură capătul cu încă un nod.
+Вупи-слинг	Whoopie sling	Whoopie sling
+Стропа с регулируемой петлёй: верёвка проходит внутри самой себя и держится трением. Гамак подтягивается за секунды. Способ пришёл от арбористов.	A sling with an adjustable loop: the rope runs inside itself and is held by friction. The hammock is adjusted in seconds. The method comes from arborists.	O chingă cu buclă reglabilă: frânghia trece prin interiorul ei și e ținută de frecare. Hamacul se reglează în câteva secunde. Metoda vine de la arboriști.
+Большую петлю надень на стропу у дерева или на карабин, маленькую на гамак. Красный хвост проходит внутри верёвки.	Put the big loop on the tree strap or a carabiner, the small one on the hammock. The red tail runs inside the rope.	Pune bucla mare pe chinga de la copac sau pe carabinieră, cea mică pe hamac. Capătul roșu trece prin interiorul frânghiei.
+Короче: тяни за хвост, петля уменьшается и гамак поднимается.	Shorter: pull the tail, the loop gets smaller and the hammock goes up.	Mai scurt: trage de capăt, bucla se micșorează și hamacul urcă.
+Длиннее: сдвинь оплётку руками с двух сторон, она расширится и отпустит хвост. Под весом оплётка сжимается и держит сама.	Longer: push the braid together from both sides with your hands, it widens and lets the tail go. Under weight the braid squeezes and holds by itself.	Mai lung: împinge împletitura cu mâinile din ambele părți, se lărgește și eliberează capătul. Sub greutate împletitura se strânge și ține singură.
+Это не узел, а сплетка. Нужна полая плетёная верёвка из Dyneema (например, Amsteel), обычная не подойдёт. Новичку проще купить готовую. Регулируй, только когда в гамаке никого нет.	This is a splice, not a knot. It needs hollow braided Dyneema rope (Amsteel, for example), ordinary rope will not do. A beginner had better buy a ready one. Adjust it only when nobody is in the hammock.	Nu e nod, ci o îmbinare împletită. Îți trebuie frânghie împletită goală pe dinăuntru, din Dyneema (de exemplu Amsteel), una obișnuită nu merge. Pentru un începător e mai simplu s-o cumpere gata făcută. Regleaz-o doar când nu e nimeni în hamac.
+Петля из тонкого шнура на толстой верёвке. Без нагрузки её двигают рукой, под нагрузкой она стоит на месте: подрегулировать гамак, закрепить тент, развесить бельё.	A loop of thin cord on a thick rope. Without a load it moves by hand, under a load it stays put: adjust a hammock, fix a tarp, hang laundry.	O buclă din cordelină pe o frânghie groasă. Fără sarcină se mută cu mâna, sub sarcină stă pe loc: reglezi hamacul, fixezi prelata, întinzi rufele.
+Возьми связанную петлю из шнура тоньше верёвки, примерно в полтора раза. Заведи её за верёвку.	Take a tied loop of cord about one and a half times thinner than the rope. Put it behind the rope.	Ia o buclă legată din cordelină cam de o dată și jumătate mai subțire decât frânghia. Treci-o prin spatele frânghiei.
+Пропусти нижнюю часть петли через верхнюю. Это первый оборот.	Pass the lower part of the loop through the upper one. This is the first turn.	Trece partea de jos a buclei prin cea de sus. Aceasta e prima tură.
+Снова обведи верёвку и пропусти через ту же петлю, внутри первого оборота. Второй оборот.	Go round the rope again and through the same loop, inside the first turn. The second turn.	Ocolește din nou frânghia și treci prin aceeași buclă, în interiorul primei ture. A doua tură.
+Сделай третий оборот. С каждой стороны должно быть по три витка.	Make the third turn. There must be three coils on each side.	Fă a treia tură. Pe fiecare parte trebuie să fie trei spire.
+Уложи витки ровно, без перехлёстов, и потяни вниз. Чтобы сдвинуть, сними нагрузку и двигай за витки.	Lay the coils evenly, without crossings, and pull down. To move it, take the load off and push the coils.	Așază spirele drept, fără suprapuneri, și trage în jos. Ca să-l muți, ia sarcina și împinge de spire.
+На мокрой, скользкой или почти такой же тонкой верёвке держит хуже: добавь оборот. Для гамака сначала проверь узел своим весом у самой земли, а двигай его, только когда в гамаке никого нет.	On a wet, slippery or almost equally thin rope it holds worse: add a turn. For a hammock, first test the knot with your weight close to the ground, and move it only when nobody is in the hammock.	Pe o frânghie udă, alunecoasă sau aproape la fel de subțire ține mai slab: adaugă o tură. Pentru hamac verifică întâi nodul cu greutatea ta, aproape de pământ, și mută-l doar când nu e nimeni în hamac.
+Тракер хич (узел дальнобойщика)	Trucker's hitch	Nodul camionagiului
+Натягивает верёвку намного сильнее, чем просто руками: петля посередине работает как блок. Груз на багажнике, дрова, верёвка для тента и белья.	Tightens a rope much harder than bare hands: the loop in the middle works like a pulley. Cargo on the rack, firewood, a rope for a tarp or laundry.	Întinde frânghia mult mai tare decât cu mâna goală: bucla din mijloc lucrează ca un scripete. Bagaj pe portbagaj, lemne, frânghie pentru prelată și rufe.
+Другой конец верёвки уже привязан слева. Посередине сделай петлю, как для простого узла.	The other end of the rope is already tied on the left. Make a loop in the middle, as for a simple knot.	Celălalt capăt e deja legat în stânga. La mijloc fă o buclă, ca pentru un nod simplu.
+Протяни в неё сложенную верёвку со стороны свободного конца. Получится ушко, которое не затянется под нагрузкой.	Pull a fold of the rope through it from the free end's side. You get an eye that does not close under a load.	Trage prin ea frânghia îndoită, dinspre capătul liber. Iese un ochi care nu se închide sub sarcină.
+Обведи свободный конец вокруг второй опоры или крюка багажника.	Take the free end round the second support or the hook of the rack.	Trece capătul liber în jurul celui de-al doilea suport sau al cârligului de la portbagaj.
+Пропусти конец в ушко и тяни обратно, к опоре. Здесь и создаётся натяжение.	Pass the end through the eye and pull back, towards the support. This is where the tension is made.	Trece capătul prin ochi și trage înapoi, spre suport. Aici se face tensiunea.
+Не отпуская, прижми верёвку у ушка пальцами и закрепи двумя полуштыками.	Without letting go, pinch the rope at the eye with your fingers and secure it with two half hitches.	Fără să dai drumul, prinde frânghia la ochi cu degetele și asigur-o cu două semi-noduri.
+Ушко делай из той части, что идёт к свободному концу: если вытянуть его с другой стороны, под нагрузкой оно закроется. Для веса человека не годится.	Make the eye from the part that goes to the free end: pulled from the other side, it closes under a load. Not for a person's weight.	Fă ochiul din partea care merge spre capătul liber: tras din cealaltă parte, se închide sub sarcină. Nu e pentru greutatea unui om.
+Оттяжки палатки и тента: узел ездит по верёвке рукой, а под нагрузкой держит. Тент подтягивается без перевязывания.	Guy lines of a tent and a tarp: the knot slides along the rope by hand and holds under a load. The tarp is tightened without retying.	Ancorele cortului și ale prelatei: nodul alunecă pe frânghie cu mâna, iar sub sarcină ține. Prelata se întinde fără să refaci nodul.
+Обведи конец вокруг колышка или дерева и верни его к основной верёвке.	Take the end round the peg or the tree and bring it back to the main rope.	Trece capătul în jurul cuiului sau al copacului și adu-l înapoi la frânghia principală.
+Сделай два оборота вокруг основной верёвки в сторону опоры, внутри петли.	Make two turns round the main rope towards the support, inside the loop.	Fă două ture în jurul frânghiei principale spre suport, în interiorul buclei.
+Третий оборот сделай снаружи петли, с другой стороны от первых двух, и пропусти конец под него.	Make the third turn outside the loop, on the other side of the first two, and pass the end under it.	Fă a treia tură în afara buclei, de cealaltă parte a primelor două, și trece capătul pe sub ea.
+Уложи витки вплотную. Двигай узел рукой: от опоры туже, к опоре свободнее.	Lay the coils close together. Move the knot by hand: away from the support is tighter, towards it is looser.	Așază spirele strâns una lângă alta. Mută nodul cu mâna: dinspre suport e mai întins, spre suport mai slab.
+На скользком шнуре сделай внутри петли три оборота. Гамак на этот узел не вешай.	On a slippery cord make three turns inside the loop. Do not hang a hammock on this knot.	Pe un șnur alunecos fă trei ture în interiorul buclei. Nu atârna hamacul de acest nod.
+Констриктор	Constrictor knot	Nodul constrictor
+Стягивает охапку дров, мешок или свёрток и не ослабевает, даже если отпустить концы.	Binds a bundle of firewood, a sack or a parcel and does not loosen even if you let go of the ends.	Strânge un braț de lemne, un sac sau un pachet și nu slăbește nici dacă lași capetele.
+Обведи верёвку вокруг охапки.	Take the rope round the bundle.	Trece frânghia în jurul legăturii.
+Перекинь конец наискосок поверх первого витка и обведи ещё раз.	Lay the end across over the first turn and go round once more.	Trece capătul oblic peste prima tură și mai ocolește o dată.
+Проведи конец над началом верёвки, а потом под обоими витками. Под косым витком получится простой узел.	Take the end over the beginning of the rope and then under both turns. Under the slanting turn you get a simple knot.	Trece capătul peste începutul frânghiei, apoi pe sub ambele ture. Sub tura oblică iese un nod simplu.
+Тяни за оба конца в разные стороны.	Pull both ends in opposite directions.	Trage de ambele capete în direcții opuse.
+После сильной затяжки развязать почти невозможно, обычно режут верхний косой виток. Поэтому бери шнур, которого не жалко.	Once pulled hard, it is almost impossible to untie; usually the slanting top turn is cut. So take a cord you do not mind losing.	Strâns tare, e aproape imposibil de dezlegat; de obicei se taie tura oblică de deasupra. Ia deci un șnur de care nu-ți pare rău.
+Удавка для бревна	Timber hitch	Nod pentru buștean
+Быстро зацепить бревно и тащить его. Чем сильнее тянешь, тем крепче держит, без нагрузки распускается сам.	Quickly catch a log and drag it. The harder you pull, the better it holds; without a load it comes undone by itself.	Prinzi repede un buștean și îl tragi. Cu cât tragi mai tare, cu atât ține mai bine; fără sarcină se desface singur.
+Обведи конец вокруг бревна и верни его к основной верёвке.	Take the end round the log and bring it back to the main rope.	Trece capătul în jurul bușteanului și adu-l înapoi la frânghia principală.
+Обмотай конец три-четыре раза вокруг своей же петли, вдоль бревна.	Wrap the end three or four times round its own loop, along the log.	Înfășoară capătul de trei-patru ori în jurul propriei bucle, de-a lungul bușteanului.
+Потяни за основную верёвку: петля прижмёт витки к бревну.	Pull the main rope: the loop presses the coils against the log.	Trage de frânghia principală: bucla apasă spirele pe buștean.
+Держи верёвку натянутой: стоит ослабить, и узел распустится.	Keep the rope tight: slacken it and the knot comes undone.	Ține frânghia întinsă: dacă o slăbești, nodul se desface.
+Быстро привязать верёвку к столбу, колышку, ветке, раме: сушилка, начало оттяжки, мешок с едой.	Quickly tie a rope to a post, a peg, a branch, a frame: a clothesline, the start of a guy line, a food bag.	Legi repede frânghia de un stâlp, cui, creangă sau cadru: uscător, începutul unei ancore, sacul cu mâncare.
+Обведи верёвку вокруг опоры один раз.	Take the rope round the support once.	Trece frânghia o dată în jurul suportului.
+Перекинь конец наискосок поверх первого витка и обведи ещё раз в ту же сторону.	Lay the end across over the first turn and go round once more in the same direction.	Trece capătul oblic peste prima tură și mai ocolește o dată în aceeași direcție.
+Пропусти конец под косой виток.	Pass the end under the slanting turn.	Trece capătul pe sub tura oblică.
+Затяни. Спереди видна диагональ, из-под неё концы выходят в разные стороны.	Tighten. In front there is a diagonal, and the ends come out from under it in opposite directions.	Strânge. În față se vede o diagonală, iar capetele ies de sub ea în direcții opuse.
+Держит, пока верёвка натянута. На гладкой трубе или при рывках добавь полуштык на основной верёвке.	Holds while the rope is tight. On a smooth pipe or with jerks add a half hitch on the main rope.	Ține cât timp frânghia e întinsă. Pe o țeavă netedă sau la smucituri adaugă un semi-nod pe frânghia principală.
+Обведи конец вокруг опоры. Если обвести дважды, верёвка меньше трётся.	Take the end round the support. Going round twice makes the rope rub less.	Trece capătul în jurul suportului. Dacă ocolești de două ori, frânghia se freacă mai puțin.
+Обведи конец вокруг основной верёвки, это первый полуштык.	Take the end round the main rope, this is the first half hitch.	Trece capătul în jurul frânghiei principale, acesta e primul semi-nod.
+Повтори в ту же сторону, дальше от опоры, и пропусти конец под себя. Второй полуштык.	Repeat in the same direction, further from the support, and pass the end under itself. The second half hitch.	Repetă în aceeași direcție, mai departe de suport, și trece capătul pe sub el însuși. Al doilea semi-nod.
+Оба полуштыка вяжут в одну сторону: на основной верёвке должна получиться выбленка.	Both half hitches go in the same direction: you should get a clove hitch on the main rope.	Ambele semi-noduri se fac în aceeași direcție: pe frânghia principală trebuie să iasă nodul de par.
+Толстый узел на конце верёвки: шнур не выскочит из кольца, блока или стяжки.	A thick knot at the end of a rope: the cord will not slip out of a ring, a pulley or a strap.	Un nod gros la capătul frânghiei: șnurul nu iese din inel, scripete sau chingă.
+Сделай петлю: положи конец поверх верёвки.	Make a loop: lay the end over the rope.	Fă o buclă: pune capătul peste frânghie.
+Обведи конец вокруг верёвки сзади.	Take the end round the back of the rope.	Trece capătul prin spatele frânghiei.
+Пропусти конец в первую петлю.	Pass the end through the first loop.	Trece capătul prin prima buclă.
+Затяни. Узел должен быть похож на цифру 8.	Tighten. The knot should look like the figure 8.	Strânge. Nodul trebuie să semene cu cifra 8.
+Если вязать восьмёрку сложенной вдвое верёвкой, получится надёжная петля, «проводник-восьмёрка».	A figure eight tied with a doubled rope gives a reliable loop, the “figure-eight loop”.	Un opt legat cu frânghia dublată dă o buclă sigură, „bucla în opt”.
+Надёжная петля на конце или в середине верёвки: карабин, подвес груза, точка крепления. Один из основных узлов альпинистов.	A reliable loop at the end or in the middle of a rope: a carabiner, a load, an anchor point. One of the main climbing knots.	O buclă sigură la capătul sau la mijlocul frânghiei: carabinieră, greutate, punct de ancorare. Unul dintre nodurile de bază ale alpiniștilor.
+Сложи верёвку вдвое.	Fold the rope in two.	Îndoaie frânghia în două.
+Сдвоенным концом сделай петлю поверх верёвки.	With the doubled end make a loop over the rope.	Cu capătul dublat fă o buclă peste frânghie.
+Обведи его вокруг верёвки сзади.	Take it round the back of the rope.	Trece-l prin spatele frânghiei.
+Пропусти сдвоенный конец в первую петлю и вытяни. Это и есть готовая петля.	Pass the doubled end through the first loop and pull it out. This is the finished loop.	Trece capătul dublat prin prima buclă și scoate-l. Aceasta e bucla gata făcută.
+Расправь, чтобы пряди шли парами и не перекрещивались, и затяни.	Arrange the strands so that they run in pairs without crossing, and tighten.	Aranjează firele să meargă perechi, fără să se încrucișeze, și strânge.
+Двойной проводник (заячьи уши)	Bunny ears (double loop)	Urechi de iepure (buclă dublă)
+Две петли из одного узла: подвесить груз за две точки, зацепить за два карабина, сделать две ручки у свёртка.	Two loops from one knot: hang a load from two points, clip two carabiners, make two handles for a parcel.	Două bucle dintr-un singur nod: atârni o greutate în două puncte, prinzi două carabiniere, faci două mânere la un pachet.
+Сложи верёвку вдвое, с запасом на обе петли.	Fold the rope in two, with enough length for both loops.	Îndoaie frânghia în două, cu rezervă pentru ambele bucle.
+Сдвоенным концом сделай петлю поверх верёвки, как для простого узла.	With the doubled end make a loop over the rope, as for a simple knot.	Cu capătul dublat fă o buclă peste frânghie, ca pentru un nod simplu.
+Протяни в неё не самый кончик, а сложенные пряди. Получатся два «уха», а кончик-петля останется снизу.	Pull through it not the very tip but the folded strands. You get two “ears”, and the tip loop stays below.	Trage prin ea nu vârful, ci firele îndoite. Ies două „urechi”, iar bucla din vârf rămâne jos.
+Раскрой кончик-петлю и накинь её на оба уха, до самого узла.	Open the tip loop and put it over both ears, down to the knot.	Desfă bucla din vârf și treci-o peste ambele urechi, până la nod.
+Расправь уши до нужной длины и затяни, потянув за уши и за верёвку.	Set the ears to the length you need and tighten by pulling the ears and the rope.	Potrivește lungimea urechilor și strânge, trăgând de urechi și de frânghie.
+Проверь рисунок: при вязке пряди легко перекрутить. Под нагрузкой сильно затягивается. Если грузишь только одно ухо, сначала проверь, что второе не ползёт.	Check the pattern: the strands are easy to twist while tying. Jams hard under a load. If you load only one ear, first check that the other does not creep.	Verifică desenul: la legat firele se răsucesc ușor. Sub sarcină se strânge tare. Dacă încarci o singură ureche, verifică întâi că cealaltă nu alunecă.
+Связать две верёвки насовсем или сделать петлю из шнура для прусика. Очень надёжен, но после нагрузки туго развязывается.	Join two ropes for good or make a loop of cord for a prusik. Very reliable, but hard to untie after a load.	Leagă definitiv două frânghii sau faci o buclă din cordelină pentru prusik. Foarte sigur, dar greu de dezlegat după sarcină.
+Положи концы навстречу друг другу, с запасом в две ладони.	Lay the ends towards each other with two palms to spare.	Pune capetele unul spre altul, cu o rezervă de două palme.
+Первым концом сделай два оборота вокруг обеих верёвок, двигаясь назад, к своей верёвке.	With the first end make two turns round both ropes, moving back towards its own rope.	Cu primul capăt fă două ture în jurul ambelor frânghii, mergând înapoi, spre frânghia lui.
+Пропусти этот конец внутрь оборотов и затяни.	Pass this end inside the turns and tighten.	Trece acest capăt prin interiorul turelor și strânge.
+То же самое сделай вторым концом с другой стороны.	Do the same with the second end on the other side.	Fă la fel cu al doilea capăt, din cealaltă parte.
+Потяни за верёвки: узлы съедутся и упрутся друг в друга.	Pull the ropes: the knots slide together and stop against each other.	Trage de frânghii: nodurile se apropie și se opresc unul în altul.
+Концы оставляй не короче десяти диаметров верёвки.	Leave tails no shorter than ten rope diameters.	Lasă capete nu mai scurte de zece diametre de frânghie.
+Шкотовый узел	Sheet bend	Nodul de școtă
+Связать верёвки разной толщины или привязать шнур к углу тента, если в нём нет кольца.	Join ropes of different thickness or tie a cord to a tarp corner that has no eyelet.	Leagă frânghii de grosimi diferite sau un șnur de colțul prelatei, dacă nu are ochi.
+Сложи толстую верёвку (или угол тента) вдвое. Тонкую введи в эту петлю снизу.	Fold the thick rope (or the tarp corner) in two. Bring the thin one up into this loop from below.	Îndoaie în două frânghia groasă (sau colțul prelatei). Introdu-o pe cea subțire în această buclă, de dedesubt.
+Обведи тонкую верёвку сзади вокруг обеих прядей.	Take the thin rope behind both strands.	Trece frânghia subțire prin spatele ambelor fire.
+Пропусти её конец под саму себя, поверх толстой петли.	Pass its end under itself, over the thick loop.	Trece capătul ei pe sub ea însăși, peste bucla groasă.
+Затяни, потянув за обе верёвки. Короткие концы должны быть с одной стороны.	Tighten by pulling both ropes. The short ends should be on the same side.	Strânge, trăgând de ambele frânghii. Capetele scurte trebuie să fie pe aceeași parte.
+Без нагрузки может ослабнуть. На скользком шнуре обведи петлю дважды.	Can loosen without a load. On a slippery cord go round the loop twice.	Fără sarcină poate slăbi. Pe un șnur alunecos ocolește bucla de două ori.
+Связать два конца одной толщины: бинт, шнурки, свёрток. Плоский и легко развязывается.	Join two ends of the same thickness: a bandage, laces, a parcel. Flat and easy to untie.	Leagă două capete de aceeași grosime: bandaj, șireturi, pachet. Plat și ușor de dezlegat.
+Перекрести концы и обведи один вокруг другого, как на шнурках.	Cross the ends and wrap one round the other, as with shoelaces.	Încrucișează capetele și trece unul în jurul celuilalt, ca la șireturi.
+Перекрести ещё раз, но в обратную сторону: сначала правый на левый, теперь левый на правый.	Cross them again, but the other way: first right over left, now left over right.	Încrucișează-le din nou, dar invers: întâi dreptul peste stâng, acum stângul peste drept.
+Проверь: оба конца одной верёвки выходят из петли другой вместе. Если врозь, это «бабий» узел, он ползёт.	Check: both ends of one rope come out of the other's loop together. If they are apart, it is a granny knot and it slips.	Verifică: ambele capete ale unei frânghii ies împreună din bucla celeilalte. Dacă ies separat, e un nod greșit și alunecă.
+Затяни, потянув за оба конца с каждой стороны.	Tighten by pulling both ends on each side.	Strânge, trăgând de ambele capete pe fiecare parte.
+Не для веса человека и не для верёвок разной толщины: проскальзывает.	Not for a person's weight and not for ropes of different thickness: it slips.	Nu e pentru greutatea unui om și nici pentru frânghii de grosimi diferite: alunecă.
+гамак, тент, дрова, петли…	hammock, tarp, firewood, loops…	hamac, prelată, lemne, bucle…
+Ккал в одной	Kcal per unit	Kcal per unitate
+Всего есть	In stock	Există în total
+Вес, кг	Weight, kg	Greutate, kg
+Без веса, вещей	Things without weight	Lucruri fără greutate
+Здесь нужно число: 0 или больше	A number is needed here: 0 or more	Aici trebuie un număr: 0 sau mai mare
+Новая вещь: впиши строку внизу листа с вещами. Хватит названия и числа в раскладке.	New thing: add a line at the bottom of the sheet with things. A name and a number in a layout are enough.	Lucru nou: scrie un rând la sfârșitul foii cu lucruri. Ajung numele și un număr într-un set.
+Положить в раскладку: число в её колонке. Убрать из раскладки: сотри число.	Put into a layout: a number in its column. Take out of a layout: erase the number.	Pui într-un set: un număr în coloana lui. Scoți din set: șterge numărul.
+Кончилось, но вещь остаётся в списке: поставь 0.	Run out, but stays on the list: put 0.	S-a terminat, dar rămâne în listă: pune 0.
+Убрать вещь совсем: удали строку. Приложение переспросит.	Remove a thing for good: delete the line. The app will ask again.	Elimini lucrul de tot: șterge rândul. Aplicația va întreba încă o dată.
+Состояние считает приложение, правки в этой колонке не учитываются.	The app works out the condition; edits in this column are not used.	Starea o calculează aplicația, modificările din această coloană nu contează.
+Вес и калории вверху и лист «Итоги» считаются сами.	Weight and calories at the top and the sheet with totals are counted by themselves.	Greutatea și caloriile de sus și foaia cu totaluri se calculează singure.
+Для г и мл вес одной не нужен: 300 г весят 300 г. Калории при этом на один грамм.	For g and ml no weight per unit is needed: 300 g weigh 300 g. Calories are then per gram.	Pentru g și ml nu trebuie greutatea unei unități: 300 g cântăresc 300 g. Caloriile sunt atunci pe gram.
+Свои листы можно добавлять: приложение их не трогает.	You can add your own sheets: the app does not touch them.	Poți adăuga foile tale: aplicația nu le atinge.
+Новую раскладку создавай в приложении: колонка появится здесь сама.	Create a new layout in the app: its column appears here by itself.	Creează un set nou în aplicație: coloana apare aici singură.
+Вещи	Things	Lucruri
+Как пользоваться	How to use	Cum se folosește
+Всего	Total	Total
+Папка с файлом недоступна. Выбери её снова.	The folder with the file is not available. Choose it again.	Dosarul cu fișierul nu este disponibil. Alege-l din nou.
+Таблица Excel	Excel table	Tabel Excel
+Рюкзак и файл Excel будут одинаковыми	The backpack and the Excel file will stay the same	Rucsacul și fișierul Excel vor fi la fel
+Поменял в приложении: файл обновится сам. Поменял в Excel: при открытии приложение спросит, импортировать или нет.	Changed in the app: the file updates by itself. Changed in Excel: when you open the app, it asks whether to import or not.	Ai schimbat în aplicație: fișierul se actualizează singur. Ai schimbat în Excel: la deschidere aplicația întreabă dacă să importe sau nu.
+В файле все раскладки сразу: вещь это строка, раскладка это колонка. Вес и калории считаются сами.	All layouts are in one file: a thing is a row, a layout is a column. Weight and calories are counted by themselves.	Toate seturile sunt într-un singur fișier: lucrul e un rând, setul e o coloană. Greutatea și caloriile se calculează singure.
+Включить	Turn on	Pornește
+Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Можно выбрать и другую. Остальные файлы телефона приложению не видны.	Android will now open “Documents / Rucksaga”. Tap “Use this folder” at the bottom, then “Allow”. You can choose another one. The app does not see the other files on the phone.	Acum Android va deschide „Documente / Rucksaga”. Apasă jos „Folosește acest dosar”, apoi „Permite”. Poți alege și altul. Aplicația nu vede celelalte fișiere din telefon.
+Выбрать папку и включить	Choose a folder and turn on	Alege dosarul și pornește
+📊 В файле есть правки, которых нет в рюкзаке	📊 The file has edits that are not in the backpack	📊 În fișier sunt modificări care nu sunt în rucsac
+Пока ты не решишь, что с ними делать, приложение в файл ничего не пишет.	Until you decide what to do with them, the app writes nothing to the file.	Până nu decizi ce faci cu ele, aplicația nu scrie nimic în fișier.
+Посмотреть правки	See the edits	Vezi modificările
+Синхронизация выключена	Sync is off	Sincronizarea este oprită
+Проверено: {}	Checked: {}	Verificat: {}
+✓ Рюкзак и файл совпадают	✓ The backpack and the file match	✓ Rucsacul și fișierul coincid
+Открыть в Excel	Open in Excel	Deschide în Excel
+⬇️ Импорт	⬇️ Import	⬇️ Import
+⬆️ Экспорт	⬆️ Export	⬆️ Export
+Импорт: из файла в рюкзак. Экспорт: из рюкзака в файл.	Import: from the file to the backpack. Export: from the backpack to the file.	Import: din fișier în rucsac. Export: din rucsac în fișier.
+Двусторонняя синхронизация	Two-way sync	Sincronizare în ambele sensuri
+Файл обновляется сам, про правки в Excel спрошу при открытии. Выключено: только кнопками.	The file updates by itself; I ask about edits in Excel when you open the app. Off: only by the buttons.	Fișierul se actualizează singur, despre modificările din Excel întreb la deschidere. Oprit: doar cu butoanele.
+Писать в файл раздел «Документы»	Write the “Documents” section to the file	Scrie în fișier secțiunea „Documente”
+Паспорт, карты, деньги. Файл в папке могут прочитать и другие программы.	Passport, cards, money. Other apps may also read a file in the folder.	Pașaport, carduri, bani. Fișierul din dosar poate fi citit și de alte programe.
+Файл на компьютере	The file on a computer	Fișierul pe calculator
+Отправь файл себе, поправь и верни кнопкой ниже. Или скопируй его по кабелю в ту же папку. Старая копия не страшна: возьму только то, что ты в ней поправил.	Send the file to yourself, edit it and bring it back with the button below. Or copy it by cable into the same folder. An old copy is fine: I take only what you edited in it.	Trimite-ți fișierul, modifică-l și adu-l înapoi cu butonul de mai jos. Sau copiază-l prin cablu în același dosar. O copie veche nu e o problemă: iau doar ce ai modificat în ea.
+Другой файл	Another file	Alt fișier
+Музыка и аудиокниги берут файлы из этой же папки.	Music and audiobooks take their files from the same folder.	Muzica și cărțile audio iau fișierele din același dosar.
+Сменить папку	Change folder	Schimbă dosarul
+Отключить	Turn off	Deconectează
+Файла в папке нет. Нажми «Экспорт», и он появится.	There is no file in the folder. Tap “Export” and it will appear.	Fișierul nu este în dosar. Apasă „Export” și va apărea.
+На телефоне нет программы для таблиц. Подойдёт Microsoft Excel или Google Таблицы.	There is no app for tables on the phone. Microsoft Excel or Google Sheets will do.	Pe telefon nu există un program pentru tabele. Merge Microsoft Excel sau Google Sheets.
+не беру	not taking	nu iau
+Файл Excel не читается	The Excel file cannot be read	Fișierul Excel nu poate fi citit
+Записать файл заново	Write the file again	Scrie fișierul din nou
+Потом	Later	Mai târziu
+Рюкзак не тронут.	The backpack is untouched.	Rucsacul nu a fost atins.
+Файл {} повреждён, или на его месте лежит другая таблица. Если записать заново, нынешний файл останется рядом под другим именем.	The file {} is damaged, or another table is in its place. If you write it again, the present file stays next to it under another name.	Fișierul {} este deteriorat sau în locul lui e alt tabel. Dacă îl scrii din nou, fișierul actual rămâne alături cu alt nume.
+Импортировать из Excel?	Import from Excel?	Imporți din Excel?
+Импортировать в рюкзак	Import into the backpack	Importă în rucsac
+Не импортировать	Do not import	Nu importa
+«Не импортировать»: в файл запишется то, что в рюкзаке, а твой вариант останется рядом копией.	“Do not import”: the file gets what is in the backpack, and your version stays next to it as a copy.	„Nu importa”: în fișier se scrie ce e în rucsac, iar varianta ta rămâne alături ca o copie.
+⚠️ В файле пропало больше половины вещей	⚠️ More than half of the things are missing from the file	⚠️ Din fișier lipsesc mai mult de jumătate din lucruri
+Похоже на ошибку, поэтому из рюкзака ничего не уберу.	It looks like a mistake, so I will not remove anything from the backpack.	Pare o greșeală, de aceea nu scot nimic din rucsac.
+Изменилось и в рюкзаке, и в Excel	Changed both in the backpack and in Excel	Schimbat și în rucsac, și în Excel
+Выбери, что оставить.	Choose what to keep.	Alege ce rămâne.
+📱 в рюкзаке	📱 in the backpack	📱 în rucsac
+📊 в Excel	📊 in Excel	📊 în Excel
+Новые вещи: {}	New things: {}	Lucruri noi: {}
+дома, ни в одной раскладке	at home, in no layout	acasă, în niciun set
+Изменено вещей: {}	Things changed: {}	Lucruri modificate: {}
+Строк удалено: {}	Rows deleted: {}	Rânduri șterse: {}
+Отмеченные вещи уйдут из всех раскладок. История в дневнике останется.	The ticked things leave all layouts. Their history stays in the diary.	Lucrurile bifate ies din toate seturile. Istoricul rămâne în jurnal.
+Не понял ячеек: {}	Cells I did not understand: {}	Celule neînțelese: {}
+В рюкзаке по ним ничего не поменяется. Можно нажать «Потом» и исправить в Excel.	Nothing changes in the backpack because of them. You can tap “Later” and fix them in Excel.	Din cauza lor nu se schimbă nimic în rucsac. Poți apăsa „Mai târziu” și corecta în Excel.
+Строка {}, {}, {}: нужно число, а написано «{}»	Row {}, {}, {}: a number is needed, but it says “{}”	Rândul {}, {}, {}: trebuie un număr, dar scrie „{}”
+Строка {}, {}: нет категории «{}»	Row {}, {}: there is no category “{}”	Rândul {}, {}: nu există categoria „{}”
+Строка {}: нет названия вещи	Row {}: the thing has no name	Rândul {}: lipsește numele lucrului
+Строка {}: «{}» в таблице уже есть, вторую строку не возьму	Row {}: “{}” is already in the table, the second row is not taken	Rândul {}: „{}” există deja în tabel, al doilea rând nu îl iau
+Строка {}: «{}» уже убрана в приложении	Row {}: “{}” has already been removed in the app	Rândul {}: „{}” a fost deja scos în aplicație
+Не получилось записать файл. Возможно, он занят другой программой.	Could not write the file. Another app may be using it.	Fișierul nu a putut fi scris. Poate e folosit de alt program.
+📊 Новых правок в файле нет. Рюкзак записан в файл	📊 No new edits in the file. The backpack is written to the file	📊 În fișier nu sunt modificări noi. Rucsacul e scris în fișier
+📊 Рюкзак записан в файл Excel	📊 The backpack is written to the Excel file	📊 Rucsacul e scris în fișierul Excel
+📊 Новых правок в файле нет	📊 No new edits in the file	📊 În fișier nu sunt modificări noi
+📊 В файле уже всё как в рюкзаке	📊 The file already matches the backpack	📊 Fișierul coincide deja cu rucsacul
+Это не таблица Rucksaga или файл повреждён	This is not a Rucksaga table, or the file is damaged	Acesta nu e un tabel Rucksaga sau fișierul e deteriorat
+📊 Рюкзак обновлён из Excel	📊 The backpack is updated from Excel	📊 Rucsacul a fost actualizat din Excel
+📊 Рюкзак не изменился. Файл с твоими правками сохранён рядом: {}	📊 The backpack has not changed. The file with your edits is saved next to it: {}	📊 Rucsacul nu s-a schimbat. Fișierul cu modificările tale e salvat alături: {}
+📊 Таблица Excel	📊 Excel table	📊 Tabel Excel
+📊 поправил в Excel −	📊 corrected in Excel −	📊 corectat în Excel −
+🏠 Дома, ни в одной раскладке	🏠 At home, in no layout	🏠 Acasă, în niciun set
+Рюкзак в Excel	Backpack in Excel	Rucsacul în Excel
+ошибка	error	eroare
+есть правки	there are edits	sunt modificări
+включено	on	pornit
 Здесь такого нет. Подвинь или отдали карту	There is nothing like that here. Move the map or zoom out	Aici nu e nimic de acest fel. Mută harta sau micșoreaz-o
 🔍 Еда, вода, ремонт и другие места	🔍 Food, water, repair and other places	🔍 Mâncare, apă, reparații și alte locuri
 Найти посёлок или место по названию	Find a town or a place by name	Caută o localitate sau un loc după nume

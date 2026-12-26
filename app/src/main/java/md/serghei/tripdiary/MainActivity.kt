@@ -79,13 +79,15 @@ class MainActivity : ComponentActivity() {
         Knowledge.load(this)
         Catalog.load(this)
         Quests.load(this)
+        Folder.load(this)
+        ExcelSync.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }
     }
 
-    override fun onStart() { super.onStart(); Near.acquire(this, "ui") }
-    override fun onStop() { super.onStop(); Near.release("ui") }
+    override fun onStart() { super.onStart(); Near.acquire(this, "ui"); ExcelSync.visits++ }
+    override fun onStop() { super.onStop(); Near.release("ui"); ExcelSync.leave(applicationContext, state); Audio.release() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -94,6 +96,8 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         intent ?: return
+        // A tap on the player in the notification
+        if (intent.getBooleanExtra("player", false)) { Audio.page = true; intent.removeExtra("player"); return }
         // A tap on a link to a party
         if (intent.action == Intent.ACTION_VIEW && intent.data?.scheme?.startsWith("http") == true) {
             Box.parse(this, intent.dataString ?: "")?.let { Box.opened = it }
@@ -218,6 +222,13 @@ fun App(state: AppState) {
             Sfx.play(Sfx.Kind.JOIN)
         }
     }
+    // The Excel file: looked at when the app is opened, written after each change in the bag
+    LaunchedEffect(ExcelSync.visits) { ExcelSync.visit(ctx.applicationContext, state) }
+    LaunchedEffect(state.version, Lang.code) {
+        if (state.version == 0) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)
+        ExcelSync.follow(ctx.applicationContext, state)
+    }
     // Status and navigation bar icons follow the app's own day/night, not only the phone's
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.SideEffect {
@@ -240,6 +251,9 @@ fun App(state: AppState) {
             if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
             // «Купил в дороге»: from the bag, from «Событие» on the map, from the card of a thing
             state.buy?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ask -> BuyScreen(state, ask) { state.buy = null } }
+            if (Audio.page && Hero.isSet && !Hero.editing && state.editing == null) AudioScreen(state) { Audio.page = false }
+            if (ExcelSync.page && Hero.isSet && !Hero.editing && state.editing == null) ExcelScreen(state) { ExcelSync.page = false }
+            ExcelSync.ask?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ExcelAsk(state, it) }
             // A link to a party lies over everything; a new player makes their hero first
             if (Hero.isSet && !Hero.editing) JoinSheet(state)
             if (state.inviteOpen && Hero.isSet) InviteSheet(state) { state.inviteOpen = false }
@@ -288,6 +302,8 @@ private fun Screens(state: AppState, tab: Int, scheme: androidx.compose.material
             bottomBar = {
                 // A clean map: the tabs are put away together with the buttons
                 if (clean) return@Scaffold
+                Column {
+                PlayerStrip()
                 // Six named tabs: the standard bar is made for five and cuts the outer ones
                 Row(
                     Modifier.fillMaxWidth().background(scheme.surfaceContainer)
@@ -308,6 +324,7 @@ private fun Screens(state: AppState, tab: Int, scheme: androidx.compose.material
                                 fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) scheme.primary else scheme.onSurface)
                         }
                     }
+                }
                 }
             },
         ) { pad ->

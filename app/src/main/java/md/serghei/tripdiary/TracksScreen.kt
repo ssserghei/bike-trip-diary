@@ -54,11 +54,13 @@ private enum class More(val group: String, val emoji: String, val title: String)
     KNOWLEDGE("В походе", "📚", "База знаний"),
     TRACKS("В походе", "🗺", "Маршруты и треки"),
     MAPS("В походе", "📴", "Карты без интернета"),
+    AUDIO("В походе", "🎧", "Музыка и аудиокниги"),
     SENSOR("В походе", "❤️", "Датчик пульса"),
     PARTY("В походе", "👥", "Отряд"),
     FRIENDS("Дневник", "🌐", "Страница для друзей"),
     PHOTO("Дневник", "📷", "Фото из галереи на карту"),
     EXPORT("Дневник", "📊", "Выгрузить в Excel или GPX"),
+    TABLE("Дневник", "📋", "Рюкзак в Excel"),
     BACKUP("Дневник", "💾", "Резервная копия"),
     RATES("Дневник", "💶", "Курсы валют"),
     NIGHT("Приложение", "🌙", "День и ночь"),
@@ -80,6 +82,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
         More.KNOWLEDGE -> "звери, узлы, ремонт, помощь"
         More.TRACKS -> if (state.tracks.isEmpty()) "пока нет" else "${state.tracks.size} шт."
         More.MAPS -> OfflineMaps.progress?.let { "скачиваю ${(it * 100).toInt()} %" } ?: if (maps == 0) "не скачаны" else "$maps шт."
+        More.AUDIO -> if (Audio.playing) "играет" else ""
         More.SENSOR -> HeartRate.bpm?.let { "$it уд/мин" } ?: if (HeartRate.savedName(ctx) == null) "не выбран" else HeartRate.status
         More.PARTY -> when {
             waits -> "ждут ответа"
@@ -93,6 +96,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
         More.NIGHT -> Night.mode.title.substringAfter(' ')
         More.LANGUAGE -> when (Lang.code) { "ro" -> "Română"; "en" -> "English"; else -> "Русский" }
         More.UPDATE -> Updater.found?.let { "есть сборка ${it.build}" } ?: "сборка ${Updater.current(ctx)}"
+        More.TABLE -> if (!ExcelSync.on) "выключено" else if (ExcelSync.trouble != null) "ошибка" else if (ExcelSync.waiting != null) "есть правки" else "включено"
         More.PHOTO, More.EXPORT, More.TOUR -> ""
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -104,7 +108,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
                 list.forEachIndexed { i, m ->
                     if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
-                        Modifier.fillMaxWidth().clickable { onOpen(m) }.heightIn(min = 45.dp).padding(horizontal = 12.dp),
+                        Modifier.fillMaxWidth().clickable { onOpen(m) }.heightIn(min = 42.dp).padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val hot = m == More.PARTY && waits || m == More.UPDATE && Updater.found != null
@@ -215,6 +219,8 @@ fun TracksScreen(state: AppState) {
             when (m) {
                 More.KNOWLEDGE -> Knowledge.open = true
                 More.TOUR -> Tour.open = true
+                More.TABLE -> ExcelSync.page = true
+                More.AUDIO -> Audio.page = true
                 else -> page = m
             }
         }
@@ -322,7 +328,7 @@ fun TracksScreen(state: AppState) {
                     More.NIGHT -> NightPicker()
                     More.LANGUAGE -> LanguagePicker()
                     More.UPDATE -> UpdateSection(state)
-                    More.KNOWLEDGE, More.TOUR -> {}
+                    More.KNOWLEDGE, More.TOUR, More.TABLE, More.AUDIO -> {}
                 }
             }
         }
