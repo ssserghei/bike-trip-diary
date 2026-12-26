@@ -106,8 +106,8 @@ back; sleep 3; shot 04-map-no-hotels
 tapt "🗺"; sleep 2; tapt "Найти места вдоль"; sleep 3; shot 05-along-sheet
 tapt "Убрать 6"; sleep 2; shot 06-removed-hotels
 scroll; shot 07-along-scrolled
-tapt "Найти и поставить"; sleep 8; shot 08-found
-sleep 9; shot 09-map-after
+tapt "Найти и поставить"; shot 08-found; sleep 3; shot 08b-found
+sleep 9; adb shell input swipe 700 1100 300 1300 500; sleep 2; shot 09-map-after
 tapt "Впереди"; sleep 4; shot 10-ahead
 tapt "👁"; sleep 2; shot 11-marks-sheet
 tapt "Вода"; sleep 1; back; sleep 2; shot 12-ahead-water-hidden
@@ -118,7 +118,7 @@ tapt "Убрать эту"; sleep 1; shot 15-one-removed
 tapt "Отменить"; sleep 2; shot 16-undone
 # ---------- without the search file: the internet
 adb shell am force-stop $P; adb shell rm $FD/Romania.find
-run; sleep 3; tapt "Впереди"; sleep 3; tapt "🔎"; sleep 2; shot 17-along-online
+run; sleep 3; tapt "Впереди"; sleep 3; tapt "🔎"; sleep 2; tapt "Убрать 1"; shot 17-along-online
 tapt "Найти и поставить"; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 5; has "Ищу…" || break; done; shot 18-online-found
 adb shell svc wifi disable; adb shell svc data disable; sleep 3
 tapt "🔎"; sleep 2; tapt "Найти и поставить"; sleep 8; shot 19-no-net
