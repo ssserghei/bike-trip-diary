@@ -223,7 +223,10 @@ fun MapScreen(state: AppState) {
             else icons.getOrPut(e.markEmoji + e.markColor + e.pinned) { markerIcon(ctx, e.markEmoji, e.markColor, e.pinned) }
         }) { touched(it) }
     }
-    androidx.activity.compose.BackHandler(enabled = marksOpen && !mapClean) { if (touch != TouchMode.OPEN) touch = TouchMode.OPEN else marksOpen = false }
+    androidx.activity.compose.BackHandler(enabled = (marksOpen || selected != null) && !mapClean) {
+        // One step at a time: the card, then the touches, then the panel
+        if (selected != null) selected = null else if (touch != TouchMode.OPEN) touch = TouchMode.OPEN else marksOpen = false
+    }
     fun area() = mapView.boundingBox.let { Area(it.latSouth, it.lonWest, it.latNorth, it.lonEast) }
 
     fun pickSegment(p: GeoPoint) {

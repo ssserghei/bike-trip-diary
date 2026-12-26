@@ -6,22 +6,27 @@ import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.drawable.Drawable
 import android.view.MotionEvent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -42,14 +49,14 @@ import org.osmdroid.views.Projection
 import org.osmdroid.views.overlay.Overlay
 
 /** What is needed right now: one touch leaves on the map only these places. Pinned marks are seen with any choice. */
-enum class Focus(val emoji: String, val title: String, val kinds: List<PlaceKind>) {
+enum class Focus(val emoji: String, val title: String, val kinds: List<PlaceKind>, val short: String = title) {
     ALL("🗂", "Все", emptyList()),
-    PINNED("📌", "Мои и закреплённые", emptyList()),
     FOOD("🛒", "Еда", listOf(PlaceKind.FOOD, PlaceKind.CAFE)),
     WATER("🚰", "Вода", listOf(PlaceKind.WATER)),
     FIX("🔧", "Ремонт", listOf(PlaceKind.BIKE, PlaceKind.GEAR)),
     SLEEP("⛺", "Ночлег", listOf(PlaceKind.CAMP, PlaceKind.HUT, PlaceKind.HOTEL)),
-    HEALTH("💊", "Аптека, врач", listOf(PlaceKind.PHARMACY, PlaceKind.DOCTOR)),
+    HEALTH("💊", "Аптека, врач", listOf(PlaceKind.PHARMACY, PlaceKind.DOCTOR), "Аптека"),
+    PINNED("📌", "Мои и закреплённые", emptyList(), "Мои"),
     SIGHT("🏰", "Интересное", listOf(PlaceKind.SIGHT)),
     ATM("🏧", "Банкомат", listOf(PlaceKind.ATM)),
     FUEL("⛽", "Заправка", listOf(PlaceKind.FUEL)),
@@ -138,7 +145,7 @@ class MarksOverlay(ctx: Context, private val icon: (Entry) -> Drawable, private 
 /** What a touch on a mark does while the panel asks for it. */
 enum class TouchMode { OPEN, PIN, ERASE }
 
-/** The row of choices, on the map and in «Впереди». [count] = how many places of each are known. */
+/** The row of choices in «Впереди». [count] = how many places of each are known. */
 @Composable
 fun FocusRow(state: AppState, count: Map<Focus, Int>, modifier: Modifier = Modifier, onPick: (Focus) -> Unit = {}) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -146,6 +153,31 @@ fun FocusRow(state: AppState, count: Map<Focus, Int>, modifier: Modifier = Modif
             FilterChip(selected = state.focus == f, onClick = { state.pickFocus(f); onPick(f) }, label = {
                 androidx.compose.material3.Text("${f.emoji} ${Lang.tr(f.title)}" + (count[f]?.takeIf { it > 0 && f.kinds.isNotEmpty() }?.let { " · $it" } ?: ""), maxLines = 1)
             })
+        }
+    }
+}
+
+/** The same choices on the map, all of them in sight: six in a row, a sign and a word. [last] takes the place that is left. */
+@Composable
+private fun FocusGrid(state: AppState, count: Map<Focus, Int>, onPick: (Focus) -> Unit, last: @Composable () -> Unit) {
+    Focus.entries.chunked(6).forEach { row ->
+        Row(Modifier.fillMaxWidth()) {
+            row.forEach { f ->
+                val on = state.focus == f
+                Column(
+                    Modifier.weight(1f).padding(1.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                        .selectable(on) { state.pickFocus(f); onPick(f) }.padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    androidx.compose.material3.Text(f.emoji, fontSize = 21.sp)
+                    // What is not found yet is paler
+                    val pale = f.kinds.isNotEmpty() && f !in count && !on
+                    Text(f.short, fontSize = 11.sp, letterSpacing = 0.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = (if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface).copy(alpha = if (pale) 0.55f else 1f))
+                }
+            }
+            repeat(6 - row.size) { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { last() } }
         }
     }
 }
@@ -179,13 +211,12 @@ fun MarksPanel(
             }
             return@Card
         }
-        Column(Modifier.padding(start = 10.dp, end = 4.dp, bottom = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                FocusRow(state, counts, Modifier.weight(1f)) { f ->
-                    // The search file answers at once and asks nobody, so one touch is enough
-                    if (f.kinds.isNotEmpty() && !state.alongRoute) state.lookHere(f.kinds.toSet(), area(), quiet = true)
-                }
-                TextButton(onClick = onClose, modifier = Modifier.size(48.dp)) { androidx.compose.material3.Text("✕", fontSize = 18.sp) }
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp)) {
+            FocusGrid(state, counts, onPick = { f ->
+                // The search file answers at once and asks nobody, so one touch is enough
+                if (f.kinds.isNotEmpty() && !state.alongRoute) state.lookHere(f.kinds.toSet(), area(), quiet = true)
+            }) {
+                TextButton(onClick = onClose, modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { androidx.compose.material3.Text("✕", fontSize = 18.sp) }
             }
             // Kinds inside the choice, switched on and off one by one: hotels away, campsites left
             val kinds = remember(state.version, focus) {
