@@ -96,8 +96,19 @@ fun BuyScreen(state: AppState, ask: BuyAsk, onClose: () -> Unit) {
     var cat by remember { mutableStateOf<ItemCat?>(null) }
     var unit by remember { mutableStateOf<String?>(null) }
     var qty by remember { mutableStateOf(ask.qty ?: 0.0) }
-    var qtyTyped by remember { mutableStateOf("") }
-    var typing by remember { mutableStateOf(false) }
+    // An amount brought from the bag that is none of the usual ones is shown as a typed one: it can be seen and changed
+    val own = remember {
+        val q = ask.qty
+        val i = asked
+        if (q == null || q <= 0.0001 || i == null) false
+        else {
+            val usual = if (i.unit in measured) portions(i.unit) else listOf(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
+            val toFull = (state.fullOf(i) ?: 0.0) - state.carried(state.pieces(i))
+            usual.none { kotlin.math.abs(it - q) < 0.0001 } && kotlin.math.abs(toFull - q) > 0.0001
+        }
+    }
+    var qtyTyped by remember { mutableStateOf(if (own) Money.fmt(ask.qty ?: 0.0) else "") }
+    var typing by remember { mutableStateOf(own) }
     var eaten by remember { mutableStateOf(0.0) }
     var tune by remember { mutableStateOf(false) }
     // Things of this purchase that are already put down
