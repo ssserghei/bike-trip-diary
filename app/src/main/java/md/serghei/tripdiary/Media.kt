@@ -66,6 +66,16 @@ object Media {
         val md = java.security.MessageDigest.getInstance("SHA-256"); md.update("file:".toByteArray()); md.digest(it)
     }?.take(12)?.joinToString("") { "%02x".format(it) }?.let { "chat/$it.bin" }
 
+    /** For the mailbox: the name and the encrypted bytes of my file, the files we lack, and a file that has come. */
+    fun nameOf(m: Msg): String? = m.media?.let { pageName(it) }?.removePrefix("chat/")?.removeSuffix(".bin")
+    fun sealedOf(ctx: Context, m: Msg): Pair<String, ByteArray>? {
+        val f = sealedFile(ctx, m.id)
+        if (!f.exists() || f.length() > MAX) return null
+        return nameOf(m)?.let { it to f.readBytes() }
+    }
+    fun lacking(pid: String) = missing(pid)
+    fun arrived(ctx: Context, m: Msg, sealed: ByteArray) = take(ctx, m, sealed)
+
     /** Keeps only the files of the messages that are still in the chat. */
     fun load(ctx: Context, chat: List<Msg>) {
         val ids = chat.filter { it.media != null }.associateBy { it.id }
@@ -220,7 +230,7 @@ object Media {
     fun far(ctx: Context) = prefs(ctx).getBoolean("media_far", true)
     fun setFar(ctx: Context, on: Boolean) { prefs(ctx).edit().putBoolean("media_far", on).apply() }
     /** Is there a way through the internet at all: my own page and my consent. */
-    fun canFar(ctx: Context) = far(ctx) && Publisher.settings(ctx).let { it.enabled && it.token.isNotBlank() }
+    fun canFar(ctx: Context) = far(ctx) && (Box.active || Publisher.settings(ctx).let { it.enabled && it.token.isNotBlank() })
 
     /**
      * Puts on the page what somebody still waits for. What is being handed over directly right now gets
@@ -240,7 +250,7 @@ object Media {
         }
     }
 
-    private const val GRACE = 40_000L
+    const val GRACE = 40_000L
     private val later = Handler(Looper.getMainLooper())
     /** After [GRACE] whatever has not gone directly goes through the page. */
     fun publishLater(ctx: Context) {

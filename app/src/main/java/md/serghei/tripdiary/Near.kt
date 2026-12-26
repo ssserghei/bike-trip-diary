@@ -52,7 +52,7 @@ object Near {
     private val asking = HashMap<String, String>() // endpoint id → advertised pid
     private val handler = Handler(Looper.getMainLooper())
     /** Who needs the channel now: the visible app and/or the recording service. */
-    private val users = HashSet<String>()
+    private val users: MutableSet<String> = java.util.Collections.synchronizedSet(HashSet())
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("party", Context.MODE_PRIVATE)
     fun enabled(ctx: Context) = prefs(ctx).getBoolean("near", true)
@@ -78,7 +78,9 @@ object Near {
     fun acquire(ctx: Context, who: String) {
         if (who == "ui") handler.removeCallbacks(uiGone)
         users += who
+        app = ctx.applicationContext
         start(ctx)
+        Box.poke(ctx)
     }
     fun release(who: String) {
         // Picking a photo or a glance at another app hides the screen for a moment: the link outlives that
@@ -97,6 +99,7 @@ object Near {
         Party.load(c)
         Drops.load(c)
         Squad.load(c)
+        Box.ready(c)
         when {
             !enabled(c) -> { status = "выключено"; return }
             !hasPermissions(c) -> { status = "нужны разрешения «Устройства поблизости» и «Местоположение»"; return }
@@ -325,7 +328,10 @@ object Near {
     }
 
     /** Send our state to everyone in reach right now: a thing handed over arrives without waiting for the next tick. */
-    fun flush() { handler.post { for ((id, mate) in linked.toList()) send(id, mate) } }
+    fun flush() { app?.let { Box.poke(it) }; handler.post { for ((id, mate) in linked.toList()) send(id, mate) } }
+    /** Is anybody looking at the app, or only the recording going on, or neither. */
+    val watched get() = "ui" in users
+    val needed get() = users.isNotEmpty()
     fun inReach(mate: Mate) = mate.pid.isNotBlank() && linked.values.any { it.pid == mate.pid }
 
     /** Our state for one companion: who we are, where we are, and what we hand over to them. */
@@ -354,6 +360,14 @@ object Near {
         }
     }
 
+    /** Things handed over to us, from either channel; each is taken once. */
+    @Synchronized fun gifts(c: Context, a: JSONArray) {
+        val known = inbox.map { it.id }.toSet()
+        val fresh = (0 until a.length()).map { Gift.from(a.getJSONObject(it)) }
+            .filter { it.id !in known && !Party.isReceived(c, it.id) }
+        if (fresh.isNotEmpty()) inbox = inbox + fresh
+    }
+
     private val payloads = object : PayloadCallback() {
         override fun onPayloadReceived(id: String, payload: Payload) {
             val c = app ?: return
@@ -372,7 +386,7 @@ object Near {
             }
             val mate = linked[id]?.let { mateByPid(it.pid) } ?: return
             // Wrong key or tampered data: drop silently
-            val plain = Party.decrypt(Party.pairKey(c, mate), data) ?: return
+            val plain = Party.openFrom(c, mate, data) ?: return
             if (Media.isFrame(plain)) {
                 val next = runCatching { Media.answer(c, mate, plain) }.getOrNull()
                 // No answer: this side has nothing more to ask for or to give, the next request may go at once
@@ -389,12 +403,7 @@ object Near {
             Squad.heardLoc(mate.pid, o.optString("loc"))
             o.optJSONObject("dr")?.let { Squad.absorb(c, mate, it) }
             pull(id, mate)
-            o.optJSONArray("g")?.let { a ->
-                val known = inbox.map { it.id }.toSet()
-                val fresh = (0 until a.length()).map { Gift.from(a.getJSONObject(it)) }
-                    .filter { it.id !in known && !Party.isReceived(c, it.id) }
-                if (fresh.isNotEmpty()) inbox = inbox + fresh
-            }
+            o.optJSONArray("g")?.let { gifts(c, it) }
         }
         override fun onPayloadTransferUpdate(id: String, update: PayloadTransferUpdate) {}
     }
