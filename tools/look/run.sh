@@ -116,6 +116,10 @@ back; sleep 1; shot 17-chat
 link "$($F other)"; shot 18-other; tapt "Выйти и вступить"; sleep 5; shot 19-moved
 back; sleep 1; tapt "Ещё"; sleep 1; tapt "Отряд"; sleep 2; shot 20-more; adb shell input swipe 540 1700 540 700 500; sleep 1; shot 21-more-down
 link "http://10.0.2.2:8787/o/AAAAAAAAAAAA/none1#AAAAAAAAAAAAAAAAAAAAAA"; shot 22-dead; back
+# A newcomer: the app was just installed, no hero yet, and the first thing is the link
+adb shell pm clear $P; sleep 1; for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x; done
+adb shell mkdir -p $D/shared_prefs; put box '<string name="host">http://10.0.2.2:8787</string>'; adb shell "chown -R $U:$U $D/shared_prefs; restorecon -R $D"
+link "$($F other)" 10; shot 23-newcomer; dump; grep -o 'text="[^"]\+"' /tmp/u.xml | head -30 | sed 's/^/@@F new /'
 tail -5 /tmp/box.log
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x

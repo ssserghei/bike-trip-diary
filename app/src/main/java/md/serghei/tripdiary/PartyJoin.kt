@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box as Pile
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -47,6 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,7 +96,7 @@ fun InviteSheet(state: AppState, onClose: () -> Unit) {
     val may = !Box.active || Box.admin(ctx)
     fun make(d: Int, ask: Boolean, then: () -> Unit = {}) { scope.box(state, { busy = it }, then) { Box.newInvite(app, d, ask) } }
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.88f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Пригласить в отряд", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             if (!may) {
                 Text("Приглашают владелец и админы отряда. Попроси кого-то из них дать ссылку.", fontSize = 15.sp)
@@ -148,7 +151,6 @@ private fun Code(url: String) {
 }
 
 /** Somebody tapped a link to a party: what it is, who calls, and one button. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JoinSheet(state: AppState) {
     val link = Box.opened ?: return
@@ -166,8 +168,9 @@ fun JoinSheet(state: AppState) {
         wrong = null
         withContext(Dispatchers.IO) { runCatching { Box.look(app, link) } }.onSuccess { offer = it }.onFailure { wrong = reason(it) }
     }
-    ModalBottomSheet(onDismissRequest = { Box.opened = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+    // Not a bottom sheet: one that grows while it is opening keeps its first height, and the button stays below the screen
+    Dialog(onDismissRequest = { Box.opened = null }) { Surface(shape = RoundedCornerShape(26.dp), color = scheme.surface, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Pile(Modifier.size(84.dp).clip(CircleShape).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) { androidx.compose.material3.Text("🏕", fontSize = 44.sp) }
             val f = offer
@@ -213,7 +216,7 @@ fun JoinSheet(state: AppState) {
                 }
             }
         }
-    }
+    } }
 }
 
 /** The party of the mailbox: who asks to come in, who is here and what each may do. */
