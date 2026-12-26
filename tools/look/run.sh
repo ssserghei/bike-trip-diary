@@ -73,6 +73,24 @@ slide() { # moves the nth slider from $2 to $3 (parts of its length, 0..1)
   [ "$Y" != "0" ] && adb shell input swipe $(python3 -c "print(int($A+($B-$A)*$2), $Y, int($A+($B-$A)*$3), $Y)") 600; sleep 2; }
 drag() { # holds the cell named $1, carries it to the node named $2 (nth $3, shifted by $4 px) and lets go; $5 = a shot while held
   find "$1"; read X Y < /tmp/xy
+  [ "$X $Y" = "0 0" ] && { echo "drag: no $1"; return; }
+  adb shell input motionevent DOWN $X $Y; sleep 1.3
+  adb shell input motionevent MOVE $X $((Y-30)); sleep 0.3; adb shell input motionevent MOVE $X $((Y-60)); sleep 0.5
+  find "$2" "${3:-0}"; read TX TY < /tmp/xy; TX=$((TX+${4:-0})); echo "drag $1 ($X $Y) to $2 ($TX $TY)"
+  [ "$TX $TY" = "${4:-0} 0" ] && { echo "drag: no $2"; adb shell input motionevent UP $X $((Y-60)); return; }
+  adb shell input motionevent MOVE $(((X+TX)/2)) $(((Y+TY)/2)); sleep 0.3
+  adb shell input motionevent MOVE $TX $((TY+6)); sleep 0.3; adb shell input motionevent MOVE $TX $TY; sleep 0.8
+  [ -n "$5" ] && shot "$5"
+  adb shell input motionevent UP $TX $TY; sleep 2; }
+run() { adb shell am start -n $P/.MainActivity; sleep 8; }
+
+gps() { # the emulator's GPS has to tell its place before «◎» can take the map there
+  for k in $(seq 1 12); do
+    adb emu geo fix 25.36 47.345 >/dev/null
+    adb shell dumpsys location 2>/dev/null | grep -q "Location\[gps" && { echo "gps: a fix after $k"; return 0; }
+    sleep 2
+  done; echo "gps: no fix"; adb shell dumpsys location | grep -iE "Location\[|enabled" | head -6; }
+buttons() { has "◎" || { adb shell input tap 300 600; sleep 2; }; }   # the map with its buttons, not the clean one
 
 adb shell cmd location set-location-enabled true
 
