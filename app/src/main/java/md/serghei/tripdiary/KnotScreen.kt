@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -23,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -48,7 +52,7 @@ private val sheet = Color(0xFFFBF3E2)
 @Composable
 private fun KnotPicture(id: String, step: Int, modifier: Modifier, small: Boolean = false) {
     val ctx = LocalContext.current
-    val bmp = remember(id, step, small) { Knots.picture(ctx, id, step, small) }
+    val bmp = remember(id, step, small, Lang.code) { Knots.picture(ctx, id, step, small) }
     Box(modifier.aspectRatio(4f / 3).clip(RoundedCornerShape(if (small) 8.dp else 14.dp)).background(sheet)) {
         if (bmp != null) Image(bmp, null, Modifier.fillMaxSize())
     }
@@ -58,7 +62,7 @@ private fun KnotPicture(id: String, step: Int, modifier: Modifier, small: Boolea
 @Composable
 private fun KnotRow(a: Article, note: String, onOpen: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { onOpen() }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-        KnotPicture(a.id, a.steps.size, Modifier.width(92.dp), small = true)
+        KnotPicture(a.id, a.look, Modifier.width(92.dp), small = true)
         Column(Modifier.padding(start = 12.dp).weight(1f)) {
             Text(a.title, fontWeight = FontWeight.Medium, fontSize = 16.sp)
             Text(note, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -67,19 +71,43 @@ private fun KnotRow(a: Article, note: String, onOpen: () -> Unit) {
     }
 }
 
+/** The knots to learn first, larger than the rest. */
+@Composable
+private fun MainKnots(onOpen: (Article) -> Unit) {
+    Text("⭐ Два главных узла", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+    Text("Выучи сначала их: длинный конец обоим не мешает.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Knots.main.forEach { (id, why) ->
+            val a = Knots.of(id)
+            Card(Modifier.weight(1f).fillMaxHeight().clickable { onOpen(a) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    KnotPicture(id, a.look, Modifier.fillMaxWidth())
+                    Row {
+                        Text(a.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
+                        if (id in Knowledge.learned) PlainText("✅", fontSize = 16.sp)
+                    }
+                    Text(why, fontSize = 13.sp, lineHeight = 17.sp)
+                }
+            }
+        }
+    }
+    Text("Остальные факультативно", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+}
+
 /** The knots: by what has to be done, by how a knot behaves, or all of them. */
 @Composable
 fun KnotsPage(onBack: () -> Unit, onOpen: (Article) -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Column(Modifier.fillMaxSize()) {
         PageHead("🪢 Узлы", "${Knowledge.count(Section.KNOTS)} из ${Knowledge.total(Section.KNOTS)}", onBack)
-        Row(Modifier.padding(horizontal = 12.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KnotView.entries.forEach { v -> FilterChip(selected = Knots.view == v, onClick = { Knots.view = v }, label = { Text(v.title) }) }
-        }
         Column(
             Modifier.weight(1f).verticalScroll(Knots.scroll).padding(horizontal = 12.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            MainKnots(onOpen)
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                KnotView.entries.forEach { v -> FilterChip(selected = Knots.view == v, onClick = { Knots.view = v }, label = { Text(v.title) }) }
+            }
             when (Knots.view) {
                 KnotView.DEEDS -> {
                     Text("Что вы хотите сделать?", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
@@ -94,16 +122,26 @@ fun KnotsPage(onBack: () -> Unit, onOpen: (Article) -> Unit) {
                         }
                     }
                 }
-                KnotView.TRAITS -> {
+                KnotView.KINDS -> {
                     Text("Каким должен быть узел?", fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
-                    Choice(Trait.entries, Knots.trait, { "${it.emoji} ${it.title}" }) { Knots.trait = it }
-                    Trait.entries.filter { Knots.trait == null || Knots.trait == it }.forEach { t ->
-                        if (Knots.trait == null) Text("${t.emoji} ${t.title}", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.padding(top = 8.dp))
-                        Text(t.about, fontSize = 13.sp, color = muted)
-                        Card(Modifier.fillMaxWidth()) { Knots.all.filter { t in it.traits }.forEach { a -> KnotRow(a, a.use) { onOpen(a) } } }
+                    Choice(Kind.entries, Knots.kind, { "${it.emoji} ${it.title}" }) { Knots.kind = it }
+                    Choice(Tail.entries, Knots.tail, { "${it.emoji} ${it.title}" }) { Knots.tail = it }
+                    Text("Ходовой: свободный конец, которым вяжут. Коренной: часть верёвки, которая идёт к гамаку или грузу.", fontSize = 13.sp, color = muted)
+                    Kind.entries.filter { Knots.kind == null || Knots.kind == it }.forEach { k ->
+                        val parts = Tail.entries.filter { Knots.tail == null || Knots.tail == it }.map { it to Knots.sorted(k, it) }.filter { it.second.isNotEmpty() }
+                        if (parts.isEmpty() && Knots.kind == null) return@forEach
+                        Text("${k.emoji} ${k.title}", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(top = 10.dp))
+                        Text(k.about, fontSize = 13.sp, color = muted)
+                        if (parts.isEmpty()) Text("Таких узлов здесь нет.", fontSize = 15.sp)
+                        parts.forEach { (t, knots) ->
+                            Card(Modifier.fillMaxWidth()) {
+                                Text("${t.emoji} ${t.title}", fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp))
+                                knots.forEach { a -> KnotRow(a, a.use) { onOpen(a) } }
+                            }
+                        }
                     }
                 }
-                KnotView.ALL -> Card(Modifier.fillMaxWidth().padding(top = 4.dp)) { Knots.all.forEach { a -> KnotRow(a, a.use) { onOpen(a) } } }
+                KnotView.ALL -> Card(Modifier.fillMaxWidth().padding(top = 4.dp)) { (Knots.all.filter { a -> Knots.main.none { it.first == a.id } }).forEach { a -> KnotRow(a, a.use) { onOpen(a) } } }
             }
         }
     }
@@ -144,19 +182,26 @@ fun KnotCard(state: AppState, a: Article, onBack: () -> Unit) = key(a.id) {
                 else OutlinedButton(onClick = { scope.launch { pager.animateScrollToPage(0) } }) { Text("↺ Сначала") }
             }
             // The place for three lines is kept, so that what is below does not jump from step to step
-            Text(a.steps[n], fontSize = 17.sp, lineHeight = 23.sp, modifier = Modifier.heightIn(min = 72.dp))
+            Column(Modifier.heightIn(min = if (a.names.isEmpty()) 72.dp else 98.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                a.names.getOrNull(n)?.let { Text(it, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary) }
+                Text(a.steps[n], fontSize = 17.sp, lineHeight = 23.sp)
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(a.use, fontSize = 15.sp, lineHeight = 20.sp)
                     if (a.tip.isNotBlank()) Text("💡 ${a.tip}", fontSize = 14.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.primary)
                 }
             }
-            if (a.traits.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                a.traits.forEach { t ->
-                    Text("${t.emoji} ${t.title}", fontSize = 13.sp, modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { Knots.view = KnotView.TRAITS; Knots.trait = t; scope.launch { Knots.scroll.scrollTo(0) }; onBack() }.padding(horizontal = 10.dp, vertical = 6.dp))
-                }
+            val kind = Knots.kindOf(a.id); val tail = Knots.tailOf(a.id)
+            val badge = Modifier.clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            // A tap on the group opens the list of such knots
+            fun show(k: Kind?, t: Tail?) { Knots.view = KnotView.KINDS; Knots.kind = k; Knots.tail = t; scope.launch { Knots.scroll.scrollTo(0) }; onBack() }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("${kind.emoji} ${kind.title}", fontSize = 13.sp, modifier = badge.clickable { show(kind, null) }.padding(horizontal = 10.dp, vertical = 6.dp))
+                Text("${tail.emoji} ${tail.title}", fontSize = 13.sp, modifier = badge.clickable { show(null, tail) }.padding(horizontal = 10.dp, vertical = 6.dp))
+                a.traits.forEach { t -> Text("${t.emoji} ${t.title}", fontSize = 13.sp, modifier = badge.padding(horizontal = 10.dp, vertical = 6.dp)) }
             }
+            Text(Knots.tailNote(a.id), fontSize = 13.sp, color = muted)
             val deeds = Knots.deedsOf(a.id)
             if (deeds.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Пригодится, чтобы", fontWeight = FontWeight.Bold, fontSize = 15.sp)

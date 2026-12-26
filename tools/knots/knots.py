@@ -1,4 +1,4 @@
-"""The knots of the knowledge base. K[id]() returns the frames, one per step; a frame is the arguments of rope.picture()."""
+"""The knots of the knowledge base, except those in tied/ (app_export.py). K[id]() returns the frames, one per step; a frame is the arguments of rope.picture()."""
 from rope import *
 K = {}
 def knot(f): K[f.__name__] = f; return f
@@ -55,15 +55,6 @@ def eight():
 BOW = [(100, 4), (100, 26), (100, 46), (120, 56), (126, 74), (116, 92), (100, 98), (84, 92), (74, 74), (80, 56), (103, 45), (120, 34), (138, 40), (150, 62), (154, 95), (145, 125), (110, 144), (75, 140), (60, 122), (70, 108), (88, 102), (96, 88), (98, 74), (93, 60), (88, 48), (84, 34), (88, 20), (97, 12), (118, 18), (128, 30), (129, 44), (122, 58), (112, 68), (106, 84), (104, 98), (104, 120)]
 BOX = (-35, 0, 290, 217)
 
-@knot
-def bowline():
-    P = [((x - 100) * 1.45 + 110, y * 1.4 + 4) for x, y in BOW]
-    ro = flat([P], 'OUUOOUOUUOUOOU', pins=[ends(P)]); q = relax(ro, it=40)[0]
-    pin_range(ro[0], 13, 18)
-    t = relax(ro, it=1200)
-    return [frame([part(q, 2, 11)], box=BOX, arrow=(q, q.marks[11])), frame([part(q, 11, 24)], box=BOX, arrow=(q, q.marks[24])),
-            frame([part(q, 24, 30)], box=BOX, arrow=(q, q.marks[30])), frame([part(q, 30, 35)], box=BOX, arrow=(q, q.marks[35])),
-            frame(whole(t), box=BOX)]
 
 
 def hitch(P, rad, r, n=1, k=1.0):
@@ -279,24 +270,6 @@ def runbowline():
 RUN = 'OU OUUOOUOU OU UOUOOU'
 
 
-@knot
-def trucker():
-    r = 4.7; box = (0, 4, 298, 223); T = Pole((272, 0), (272, 260), 13); rr = 13 + 1.1 * r
-    P = [(-10, 120), (50, 120), (96, 120), (134, 119), (152, 104), (150, 78), (132, 60), (104, 56), (78, 74), (69, 100), (68, 125), (72, 150), (90, 156), (102, 140), (107, 118), (118, 101), (138, 90), (165, 78), (190, 74), (203, 88), (192, 104), (166, 103), (142, 105), (130, 113), (124, 125), (123, 144), (138, 166), (180, 172), (230, 172), (255, 170), (272, 168), (288, 160), (288, 104), (272, 96), (255, 92), (235, 91), (212, 90), (192, 89), (178, 84), (172, 68), (184, 50), (208, 48), (222, 62)]
-    q = flat([P], TRUCK, r=r, pins=[ends(P)])[0]; w = q.marks
-    # round the post: behind it on the way there, in front on the way back
-    x = q.p[:, 0]; i = np.arange(len(x)); m = (x > 252) & (i < w[35]); turn = (w[31] + w[32]) // 2
-    z = np.sqrt(np.maximum(0, rr ** 2 - (x - 272) ** 2)); q.p[m, 2] = np.where(i[m] < turn, -z[m], z[m])
-    def c(s, th, ro): return (232 + s, 91 + ro * math.sin(math.radians(th)), ro * math.cos(math.radians(th)))
-    H = hitch(c, r, r, 1, 1.2)
-    tail = spline([tuple(q.p[-1]), (228, 74, 8)] + H + [(238, 112, 4), (240, 134, 2)], 8)[1:]
-    J = joined(q.p, tail, r=r); at = lambda k: J.at(0, w[k])
-    J.pin = {0, len(J.p) - 1} | set(range(at(34), at(36)))
-    a = relax([J], [T], it=30)[0]
-    def upto(k0, k1): return (a, 0, k1, k0)
-    return [frame([upto(at(3), at(11))], [], box, (a, at(11))), frame([upto(at(11), at(27))], [], box, (a, at(27))),
-            frame([upto(at(27), at(35))], [T], box, (a, at(35))), frame([upto(at(35), at(41))], [T], box, (a, at(41))),
-            frame([upto(at(41), len(a.p) - 1)], [T], box)]
 TRUCK = 'OUUOO UOU UO UO UO'
 
 

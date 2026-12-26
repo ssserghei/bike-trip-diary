@@ -39,8 +39,12 @@ class Article(
     val use: String,
     val steps: List<String>,
     val tip: String = "",
-    /** Knots only: how the knot behaves. A knot has a picture for every step: assets/knots/<id>_<step>.webp. */
+    /** Knots only. A knot has a picture for every step: assets/knots/<id>_<step>.webp. */
     val traits: Set<Trait> = emptySet(),
+    /** A short name for every step, easy to remember. */
+    val names: List<String> = emptyList(),
+    /** The step whose picture shows the finished knot. */
+    val look: Int = steps.size,
 )
 
 enum class Section(val emoji: String, val title: String, val doneWord: String, val about: String) {
