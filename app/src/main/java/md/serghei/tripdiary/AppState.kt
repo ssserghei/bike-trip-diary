@@ -60,7 +60,11 @@ class BuyAsk(val itemId: Long? = null, val qty: Double? = null, val mode: Int = 
 }
 
 /** A short message of the app, shown as a strip at the top of the screen. */
-class Note(val id: Long, val text: String, val undo: Undo? = null)
+class Note(
+    val id: Long, val text: String, val undo: Undo? = null,
+    /** A photo just taken: the strip shows it and offers to put it into the bestiary. */
+    val photo: Entry? = null,
+)
 
 /** Everything the screens show, loaded from the database. */
 class AppState(context: Context) {
@@ -109,7 +113,7 @@ class AppState(context: Context) {
     private var noteId = 0L
 
     /** Tells the user something; with [undo] the strip offers «Отменить». */
-    @Synchronized fun say(text: String, undo: Undo? = null) { notes = (notes + Note(++noteId, text, undo)).takeLast(12) }
+    @Synchronized fun say(text: String, undo: Undo? = null, photo: Entry? = null) { notes = (notes + Note(++noteId, text, undo, photo)).takeLast(12) }
     @Synchronized fun seen(upTo: Long = Long.MAX_VALUE) { notes = notes.filter { it.id > upTo } }
     /** One message is dealt with; the rest stay. */
     @Synchronized fun seen(note: Note) { notes = notes.filter { it.id != note.id } }
@@ -1063,9 +1067,10 @@ class AppState(context: Context) {
     suspend fun donePoints(): List<TrackPoints> =
         tracks.filter { it.kind == TrackKind.DONE }.map { points(it.id) }
 
-    suspend fun save(e: Entry) {
-        withContext(Dispatchers.IO) { db.save(Kcal.fill(e)) }
+    suspend fun save(e: Entry): Long {
+        val id = withContext(Dispatchers.IO) { db.save(Kcal.fill(e)) }
         reload()
+        return id
     }
 
     suspend fun delete(e: Entry) {
@@ -1101,6 +1106,10 @@ class AppState(context: Context) {
     /** Map colours the recorded tracks by surface instead of speed. */
     var mapBase by mutableStateOf(MapBase.entries.firstOrNull { it.name == prefs.getString("map_base", "") } ?: MapBase.OSM)
         private set
+    /** Animals met on the way are shown on the map. */
+    var showBeasts by mutableStateOf(prefs.getBoolean("map_beasts", true))
+        private set
+    fun pickBeasts(on: Boolean) { showBeasts = on; prefs.edit().putBoolean("map_beasts", on).apply() }
     var relief by mutableStateOf(Relief.entries.firstOrNull { it.name == prefs.getString("relief", "") } ?: Relief.OFF)
         private set
     fun pickMapBase(b: MapBase) { mapBase = b; prefs.edit().putString("map_base", b.name).apply() }

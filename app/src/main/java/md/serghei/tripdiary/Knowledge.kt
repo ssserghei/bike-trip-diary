@@ -54,11 +54,11 @@ class Article(
     val art: String? = null,
 )
 
-enum class Section(val emoji: String, val title: String, val doneWord: String) {
-    KNOTS("🪢", "Узлы", "Умею вязать"),
-    REPAIR("🔧", "Ремонт в пути", "Умею"),
-    AID("⛑", "Первая помощь", "Знаю"),
-    CAMP("⛺", "Лагерь", "Знаю"),
+enum class Section(val emoji: String, val title: String, val doneWord: String, val about: String) {
+    KNOTS("🪢", "Узлы", "Умею вязать", "прямой, восьмёрка, булинь…"),
+    REPAIR("🔧", "Ремонт в пути", "Умею", "камера, цепь, тросик…"),
+    AID("⛑", "Первая помощь", "Знаю", "раны, перегрев, укусы…"),
+    CAMP("⛺", "Лагерь", "Знаю", "палатка, тент, вода…"),
 }
 
 object Knowledge {
@@ -69,6 +69,7 @@ object Knowledge {
         private set
     /** The knowledge screen is open. */
     var open by mutableStateOf(false)
+    var page by mutableStateOf<KnowPage>(KnowPage.Home)
 
     fun load(ctx: Context) { learned = prefs(ctx).getStringSet("learned", emptySet())!!.toSet() }
 
@@ -411,35 +412,65 @@ fun KnotPicture(key: String) {
     }
 }
 
-/** Full-screen knowledge base: sections → article. */
+/** Where the knowledge base is open: its first page, a section, the bestiary or one animal. Kept while an entry is being edited. */
+sealed class KnowPage {
+    object Home : KnowPage()
+    class Of(val section: Section) : KnowPage()
+    object Book : KnowPage()
+    class Animal(val beast: Beast) : KnowPage()
+}
+
+/** Full-screen knowledge base: the bestiary and the sections → a page → an article. */
 @Composable
 fun KnowledgeScreen(state: AppState) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var article by remember { mutableStateOf<Article?>(null) }
-    BackHandler { if (article != null) article = null else Knowledge.open = false }
+    fun up() {
+        when {
+            article != null -> article = null
+            Knowledge.page is KnowPage.Animal -> Knowledge.page = KnowPage.Book
+            Knowledge.page != KnowPage.Home -> Knowledge.page = KnowPage.Home
+            else -> Knowledge.open = false
+        }
+    }
+    BackHandler { up() }
 
     val a = article
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (a == null) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📚 Знания", fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                TextButton(onClick = { Knowledge.open = false }) { Text("Закрыть") }
-            }
-            Text("Работает без интернета. Отмечай, что освоил — за это дают достижения.", fontSize = 13.sp)
-            Section.entries.forEach { s ->
-                Text("${s.emoji} ${s.title} · ${Knowledge.count(s)} из ${Knowledge.total(s)}", fontWeight = FontWeight.Bold,
-                    fontSize = 17.sp, modifier = Modifier.padding(top = 8.dp))
-                Knowledge.all.filter { it.section == s }.forEach { art ->
-                    Card(Modifier.fillMaxWidth().clickable { article = art }) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(art.emoji, fontSize = 24.sp)
-                            Column(Modifier.padding(start = 10.dp).weight(1f)) {
-                                Text(art.title, fontWeight = FontWeight.Medium)
-                                Text(art.use, fontSize = 12.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (art.id in Knowledge.learned) Text("✅", fontSize = 20.sp)
+    val page = Knowledge.page
+    if (a == null && page == KnowPage.Book) { BestiaryBook(state, ::up) { Knowledge.page = KnowPage.Animal(it) }; return }
+    if (a == null && page is KnowPage.Animal) { BeastCard(state, page.beast, ::up) { article = it }; return }
+    // Every page starts from its top
+    val scroll = androidx.compose.runtime.key(page, a) { rememberScrollState() }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (a == null && page is KnowPage.Of) {
+            val s = page.section
+            PageHead("${s.emoji} ${s.title}", "${Knowledge.count(s)} из ${Knowledge.total(s)}", ::up)
+            Knowledge.all.filter { it.section == s }.forEach { art ->
+                Card(Modifier.fillMaxWidth().clickable { article = art }) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(art.emoji, fontSize = 24.sp)
+                        Column(Modifier.padding(start = 10.dp).weight(1f)) {
+                            Text(art.title, fontWeight = FontWeight.Medium)
+                            Text(art.use, fontSize = 12.sp, maxLines = 2, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        if (art.id in Knowledge.learned) Text("✅", fontSize = 20.sp)
+                    }
+                }
+            }
+        } else if (a == null) {
+            PageHead("📚 База знаний", onBack = ::up)
+            Text("Работает без интернета. Отмечай, что освоил — за это дают достижения.", fontSize = 13.sp)
+            BestiaryCard(state) { Knowledge.page = KnowPage.Book }
+            Section.entries.forEach { s ->
+                Card(Modifier.fillMaxWidth().clickable { Knowledge.page = KnowPage.Of(s) }) {
+                    Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.emoji, fontSize = 28.sp)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(s.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(s.about, fontSize = 13.sp, maxLines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text("${Knowledge.count(s)} из ${Knowledge.total(s)}  ›", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

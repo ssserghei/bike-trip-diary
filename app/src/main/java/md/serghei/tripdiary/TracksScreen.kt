@@ -77,7 +77,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
     // Somebody waits for an answer: the line turns red
     val waits = Party.joiners.isNotEmpty() || Squad.requests.isNotEmpty()
     fun status(m: More): String = when (m) {
-        More.KNOWLEDGE -> "узлы, ремонт, помощь"
+        More.KNOWLEDGE -> "звери, узлы, ремонт, помощь"
         More.TRACKS -> if (state.tracks.isEmpty()) "пока нет" else "${state.tracks.size} шт."
         More.MAPS -> OfflineMaps.progress?.let { "скачиваю ${(it * 100).toInt()} %" } ?: if (maps == 0) "не скачаны" else "$maps шт."
         More.SENSOR -> HeartRate.bpm?.let { "$it уд/мин" } ?: if (HeartRate.savedName(ctx) == null) "не выбран" else HeartRate.status

@@ -52,7 +52,7 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     val unfolded = open && notes.size > 1
     // Long enough to read, and longer when there is something to take back
-    val ms = if (last.undo != null) 10_000 else (3200 + last.text.length * 45).coerceAtMost(8000)
+    val ms = if (last.undo != null || last.photo != null) 10_000 else (3200 + last.text.length * 45).coerceAtMost(8000)
     var left by remember(last.id) { mutableFloatStateOf(1f) }
     LaunchedEffect(last.id, unfolded) {
         // While the list is read nothing disappears
@@ -100,11 +100,13 @@ fun TopNotes(state: AppState, modifier: Modifier = Modifier) {
             }.padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            last.photo?.photos?.firstOrNull()?.let { p -> Box(Modifier.padding(end = 8.dp).clip(RoundedCornerShape(9.dp))) { Thumb(p, 40) } }
             androidx.compose.material3.Text(Lang.tr(last.text), color = ink, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (unfolded) 5 else 3,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (notes.size > 1 && !unfolded) androidx.compose.material3.Text(Lang.tr("ещё ${notes.size - 1}"), color = ink.copy(alpha = 0.7f), fontSize = 12.sp,
                 maxLines = 1, modifier = Modifier.padding(start = 6.dp))
             if (last.undo != null) Action("Отменить") { back(last) }
+            last.photo?.let { ph -> Action("🐾 Это зверь") { state.seen(last); Beasts.ask(ph) } }
             Box(
                 Modifier.padding(start = 4.dp).size(30.dp).clip(CircleShape).background(Color(0x26FFFFFF)).clickable { open = false; state.seen() },
                 contentAlignment = Alignment.Center,

@@ -1,5 +1,7 @@
 package md.serghei.tripdiary
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +107,11 @@ fun JournalScreen(state: AppState) {
                             e.price != null -> Money.fmt(e.price) to e.currency
                             else -> null
                         }
-                        RoundIcon(e.type.emoji, Color(e.type.color))
+                        if (e.type == EntryType.BEAST) Box(
+                            Modifier.size(38.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(e.type.color).copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center,
+                        ) { BeastPicture(Beasts.pictureOf(e), 28.dp) }
+                        else RoundIcon(e.type.emoji, Color(e.type.color))
                         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                             Text(e.displayTitle(), fontWeight = FontWeight.Medium)
                             val details = buildList {
