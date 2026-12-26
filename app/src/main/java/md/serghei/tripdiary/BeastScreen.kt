@@ -39,7 +39,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -203,7 +202,7 @@ fun BestiaryBook(state: AppState, onBack: () -> Unit, onOpen: (Beast) -> Unit) {
                 Rarity.entries.forEach { r ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(Color(r.color)))
-                        Text("${r.title}, +${r.xp} XP", fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${r.title} +${r.xp}", fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -427,7 +426,8 @@ private fun PickCell(id: String, name: String, on: Boolean, modifier: Modifier, 
             .border(if (on) 3.dp else 1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape),
         contentAlignment = Alignment.Center,
     ) { if (id.isEmpty()) PlainText("▦", fontSize = 26.sp) else BeastPicture(id, 40.dp) }
-    Text(name, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.Bold else null)
+    // A long single word must not break in the middle
+    Text(name, fontSize = if (name.length > 9 && ' ' !in name) 10.sp else 12.sp, lineHeight = 14.sp, maxLines = 2, textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.Bold else null)
 }
 
 /**
@@ -486,12 +486,16 @@ fun BeastSheet(state: AppState) {
                         // What was picked from the whole list stays in sight when the list is folded
                         else -> (listOfNotNull(pick?.takeIf { it !in Beasts.usual }) + Beasts.usual).take(8)
                     }
-                    val cells: List<Beast?> = list + null
                     val more = q.isEmpty() && !all
-                    Rows(if (more) cells.dropLast(1) + listOf(null, null) else cells, 5, 4.dp) { b, m ->
-                        PickCell(b?.id ?: "other", b?.name ?: "Другой", if (b != null) pick == b else other, m) { pick = b; other = b == null }
+                    val ids = list.map { it.id } + "other" + if (more) listOf("") else emptyList()
+                    Rows(ids, 5, 4.dp) { id, m ->
+                        val b = list.firstOrNull { it.id == id }
+                        when (id) {
+                            "" -> PickCell("", "Все ${Beasts.all.size}", false, m) { all = true }
+                            "other" -> PickCell(id, "Другой", other, m) { pick = null; other = true }
+                            else -> PickCell(id, b?.name.orEmpty(), pick == b, m) { pick = b; other = false }
+                        }
                     }
-                    if (more) TextButton(onClick = { all = true }) { Text("▦ Показать всех: ${Beasts.all.size}") }
                 } else pick?.let { b ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         BeastPicture(b.id, 64.dp)
@@ -512,6 +516,7 @@ fun BeastSheet(state: AppState) {
                     val done = e.copy(type = EntryType.BEAST, sub = b?.name ?: Beasts.OTHER, title = name.trim())
                     val id = state.save(done)
                     close()
+                    android.util.Log.i("BEASTCHK", "saved id=$id fresh=$fresh asking=${Beasts.asking}")
                     if (fresh) { Beasts.won = done.copy(id = id); Sfx.play(Sfx.Kind.JOIN) }
                     else {
                         val n = if (b == null) 0 else Beasts.met(state.entries)[b]?.size ?: 1
@@ -529,10 +534,11 @@ fun BeastSheet(state: AppState) {
 /** A new animal in the book: the card in full screen. Only for the first meeting, so that it does not become a bore. */
 @Composable
 fun BeastWon(state: AppState) {
+    android.util.Log.i("BEASTCHK", "won=${Beasts.won}")
     val e = Beasts.won ?: return
     val b = Beasts.of(e) ?: return
     val ctx = LocalContext.current
-    val close = { Beasts.won = null }
+    val close = { android.util.Log.i("BEASTCHK", "closed", Exception()); Beasts.won = null }
     BackHandler { close() }
     val met = remember(state.version) { Beasts.met(state.entries) }
     // The goal this animal brings closer

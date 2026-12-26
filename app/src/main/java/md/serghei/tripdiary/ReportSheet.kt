@@ -42,7 +42,7 @@ private sealed class Tile(val emoji: String, val label: String, val color: Int) 
     class Form(val type: EntryType) : Tile(type.emoji, type.label, type.color)
     object Photo : Tile("📷", "Фото", 0xFF6A1B9A.toInt())
     object Note : Tile("📝", "Заметка", 0xFF6A1B9A.toInt())
-    object Beast : Tile("🐾", "Встретил зверя", 0xFF558B2F.toInt())
+    object Beast : Tile("🐾", "Зверь", 0xFF558B2F.toInt())
     object Bag : Tile("⛺", "Привал: съел, выпил", 0xFF2E7D32.toInt())
 }
 

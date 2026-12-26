@@ -104,46 +104,24 @@ adb shell cmd location set-location-enabled true
 run; gps; sleep 4; tapt "◎"; sleep 5; buttons; shot 01-map
 # ---------- a meeting without a photo, a dangerous one: advice before the button
 tapt "Событие"; sleep 2; shot 02-event
-tapt "Встретил зверя"; sleep 3; shot 03-who
-tapt "Показать всех"; sleep 2; shot 04-who-all
+tapt "Зверь"; sleep 3; shot 03-who
+tapt "Все 36"; sleep 2; shot 04-who-all
 up; up; tapt "Гадюка"; sleep 1; up; shot 05-viper-advice
-tapt "отметить"; sleep 3; shot 06-won-viper
+tapt "отметить"; shot 06a; sleep 3; shot 06-won-viper
 tapt "Дальше"; sleep 2; buttons; shot 07-map-viper
 # ---------- the book
-tapt "Ещё"; sleep 2; shot 08-more; tapt "База знаний"; sleep 3; shot 09-knowledge
-tapt "Бестиарий"; sleep 3; shot 10-book
-up; shot 11-book-lower; up; up; shot 12-book-goals
-adb shell input swipe 540 700 540 2100 200; adb shell input swipe 540 700 540 2100 200; adb shell input swipe 540 700 540 2100 200; sleep 1
-tapt "Опасные"; shot 13-danger
-tapt "Медведь"; sleep 2; shot 14-bear; up; shot 15-bear-lower; back
-tapt "Все"; tapt "Кошка"; sleep 2; shot 16-cat; up; shot 17-cat-lower
-tapt "Рыжик"; sleep 2; shot 18-meeting; back; back
-tapt "Ищу"; sleep 1; tapt "???" 2; sleep 2; shot 19-unknown; back; back; sleep 1
-tapt "Узлы"; sleep 2; shot 20-knots; back; back; sleep 1
+tapt "Ещё"; sleep 2; tapt "База знаний"; sleep 2; tapt "Бестиарий"; sleep 3; shot 10-book
+back; back; sleep 1
 # ---------- a photo of the diary becomes a meeting
-tapt "Дневник"; sleep 3; shot 21-diary
+tapt "Дневник" 1; sleep 3; shot 21-diary
 tapt "Аист у дороги"; sleep 2; shot 22-entry; tapt "в бестиарий"; sleep 2; shot 23-who-photo
 tapt "Аист"; sleep 1; find "Аист" 1; shot 24-stork-picked
 tapt "🐾 В бестиарий"; sleep 3; shot 25-won-stork; tapt "Дальше"; sleep 2; shot 26-diary-after
 tapt "Карта"; sleep 3; buttons; shot 27-map-stork
 # ---------- a second meeting: only a line at the top. By a name typed in
-tapt "Событие"; sleep 1; tapt "Встретил зверя"; sleep 2; tapt "Другой"; sleep 1; tapt "Кто это был"; sleep 1; adb shell input text "Mole"; sleep 1; shot 28-other-keyboard; hidekb
+tapt "Событие"; sleep 1; tapt "Зверь"; sleep 2; tapt "Другой"; sleep 1; tapt "Кто это был"; sleep 1; adb shell input text "Mole"; sleep 1; shot 28-other-keyboard; hidekb
 tapt "🐾 В бестиарий"; sleep 1; shot 29-other-saved; sleep 4
-# ---------- the quick photo by the emulator's camera
-buttons; tapt "Фото"; sleep 8; shot 30-camera
-adb shell input keyevent 27; sleep 6; shot 31-camera-shot
-dump; grep -o 'content-desc="[^"]*"[^>]*bounds="[^"]*"' /tmp/u.xml | grep -iE "done|ok|accept|confirm|review"
-B=$(python3 -c "
-import re
-s=open('/tmp/u.xml',encoding='utf-8').read()
-m=re.search(r'(?:resource-id=\"[^\"]*done[^\"]*\"|content-desc=\"Done\")[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]\"',s)
-print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print('')")
-[ -n "$B" ] && adb shell input tap $B; sleep 4; shot 32-photo-strip
-tapt "Это зверь"; sleep 2; shot 33-who-camera; back
-# ---------- other languages and the night
-adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; sleep 4; buttons; tapt "Mai mult"; sleep 2; shot 34-more-ro; tapt "cunoștințe"; sleep 2; shot 35-knowledge-ro
-tapt "Bestiar"; sleep 2; shot 36-book-ro; tapt "Periculoase"; tapt "Viper"; sleep 2; shot 37-viper-ro
+adb logcat -d -s BEASTCHK:I
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
