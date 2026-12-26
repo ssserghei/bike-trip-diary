@@ -41,15 +41,24 @@ import org.json.JSONObject
 /** One chat message. [to] is empty for the whole party, or the id of the one companion it is for. */
 class Msg(val id: String, val from: String, val fromName: String, val to: String, val text: String, val time: Long,
           /** A thing sent with the message, in the form of [Gift]; whoever taps «Забрать» first gets it. */
-          val gift: JSONObject? = null) {
+          val gift: JSONObject? = null,
+          /** A photo or a voice sent with the message, see [Media]: what it is, its size, its key, a preview. */
+          val media: JSONObject? = null,
+          /** The message this one answers: {id, n: whose, t: its first words}. */
+          val re: JSONObject? = null) {
     /** A line of the party's own story (somebody joined, the party was renamed): kept on this phone only. */
     val system: Boolean get() = from == SYS
     fun toJson(): JSONObject = JSONObject().put("id", id).put("from", from).put("fromName", fromName).put("to", to).put("text", text).put("time", time)
-        .also { if (gift != null) it.put("gift", gift) }
+        .also { if (gift != null) it.put("gift", gift); if (media != null) it.put("media", media); if (re != null) it.put("re", re) }
+    /** The message in a few words, for a notice and for a quote. */
+    val brief: String get() = text.trim().replace('\n', ' ').take(120).let { t ->
+        if (media != null) Media.words(media) + (if (t.isEmpty()) "" else " · $t")
+        else t.ifBlank { gift?.let { "🎁 " + it.optString("emoji") + " " + it.optString("name") } ?: "" }
+    }
     companion object {
         const val SYS = "sys"
         fun from(o: JSONObject) = Msg(o.getString("id"), o.optString("from"), o.optString("fromName"), o.optString("to"), o.optString("text"), o.optLong("time"),
-            o.optJSONObject("gift"))
+            o.optJSONObject("gift"), o.optJSONObject("media")?.takeIf { Media.valid(o.getString("id"), it) }, o.optJSONObject("re"))
     }
 }
 
@@ -97,8 +106,70 @@ object Squad {
     fun delivery(m: Msg): Int? {
         val to = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) }.map { it.pid }.filter { it in acks }
         if (to.isEmpty()) return null
-        val got = to.count { (acks[it] ?: 0L) >= m.time }
+        // A photo or a voice has arrived when the whole file has, not only the words about it
+        val have = m.media?.let { got[m.id] ?: emptySet() }
+        val got = to.count { if (have != null) it in have else (acks[it] ?: 0L) >= m.time }
         return when (got) { to.size -> 2; 0 -> 0; else -> 1 }
+    }
+
+    // ---------- photos, voice, likes ----------
+
+    /** Who has the file of my message: message id → companions' ids. */
+    var got by mutableStateOf<Map<String, Set<String>>>(emptyMap())
+        private set
+    /** My files that lie on my page. */
+    var onPage by mutableStateOf<Set<String>>(emptySet())
+        private set
+    /** Companions' files that lie on their pages, as they say. */
+    var theirPage = setOf<String>()
+        private set
+    /** What people put under a message: message id → (whose id → the sign). */
+    var likes by mutableStateOf<Map<String, Map<String, String>>>(emptyMap())
+        private set
+    /** Messages deleted here: their senders repeat them for a week, and they must not come back. */
+    private var hidden = setOf<String>()
+    /** The packet version of each companion's app, as far as we know. */
+    private var vers = mapOf<String, Int>()
+
+    /** Whom my message is for. */
+    fun receivers(m: Msg): List<String> = Party.mates.filter { it.secret.isNotBlank() && (m.to.isEmpty() || m.to == it.pid) }.map { it.pid }
+    /** My photos and voice that somebody has not got yet. */
+    fun waiting(ctx: Context): List<Msg> {
+        val me = Party.myPid(ctx)
+        return chat.filter { m -> m.from == me && m.media != null && receivers(m).any { it !in (got[m.id] ?: emptySet()) } }
+    }
+    @Synchronized fun uploaded(ctx: Context, id: String) { onPage = onPage + id; save(ctx) }
+
+    /** Puts a sign under a message, or takes the same one off. */
+    @Synchronized fun like(ctx: Context, id: String, sign: String) {
+        val me = Party.myPid(ctx)
+        val now = likes[id] ?: emptyMap()
+        val next = if (now[me] == sign) now - me else now + (me to sign)
+        likes = if (next.isEmpty()) likes - id else likes + (id to next)
+        save(ctx)
+    }
+
+    /** Takes a message off this phone. My own one that nobody has got yet goes nowhere any more. */
+    @Synchronized fun delete(ctx: Context, m: Msg) {
+        chat = chat.filter { it.id != m.id }
+        hidden = (hidden + m.id).toList().takeLast(500).toSet()
+        likes = likes - m.id
+        Media.forget(ctx, m.id)
+        save(ctx)
+    }
+
+    /** Sends a photo or a voice; [from] is moved into the chat. Not on the main thread: the file is encrypted here. */
+    fun sendMedia(ctx: Context, to: String, text: String, from: java.io.File, card: JSONObject, re: JSONObject?) {
+        val now = System.currentTimeMillis()
+        val id = "$now-${(Math.random() * 1e6).toInt()}"
+        synchronized(this) {
+            // Under one lock with [load], which clears away files that belong to no message
+            val media = Media.adopt(ctx, id, from, card)
+            chat = (chat + Msg(id, Party.myPid(ctx), Hero.name, to, text.trim().take(1000), now, null, media, re)).takeLast(400)
+            save(ctx)
+        }
+        Near.flush()
+        Media.publishLater(ctx)
     }
 
     /** A line of the party's own story, shown in the chat between the messages. It never leaves this phone. */
@@ -212,6 +283,24 @@ object Squad {
             val o = JSONObject(p.getString("acks", "{}")!!)
             o.keys().asSequence().associateWith { o.optLong(it) }
         }.getOrDefault(emptyMap())
+        got = runCatching {
+            val o = JSONObject(p.getString("got", "{}")!!)
+            o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() } }
+        }.getOrDefault(emptyMap())
+        likes = runCatching {
+            val o = JSONObject(p.getString("likes", "{}")!!)
+            o.keys().asSequence().associateWith { k -> o.getJSONObject(k).let { l -> l.keys().asSequence().associateWith { l.getString(it) } } }
+        }.getOrDefault(emptyMap())
+        vers = runCatching {
+            val o = JSONObject(p.getString("vers", "{}")!!)
+            o.keys().asSequence().associateWith { o.optInt(it) }
+        }.getOrDefault(emptyMap())
+        onPage = strs(ctx, "on_page"); theirPage = strs(ctx, "their_page"); hidden = strs(ctx, "hidden")
+        // What belongs to messages that have left the chat goes with them
+        val ids = chat.map { it.id }.toSet()
+        got = got.filterKeys { it in ids }; likes = likes.filterKeys { it in ids }
+        onPage = onPage.filter { it in ids }.toSet(); theirPage = theirPage.filter { it in ids }.toSet()
+        Media.load(ctx, chat)
         noLoc = strs(ctx, "no_loc")
         // Those who were in a party before this choice appeared keep sharing; a new member is asked first
         shareLoc = if (p.contains("share_loc")) p.getBoolean("share_loc", false) else Party.mates.isNotEmpty()
@@ -230,6 +319,10 @@ object Squad {
             .putString("bags", JSONObject(bags as Map<*, *>).toString())
             .putString("chat", JSONArray(chat.map { it.toJson() }).toString()).putInt("unread", unread)
             .putString("acks", JSONObject(acks as Map<*, *>).toString())
+            .putString("got", JSONObject(got.mapValues { JSONArray(it.value.toList()) } as Map<*, *>).toString())
+            .putString("likes", JSONObject(likes.mapValues { JSONObject(it.value as Map<*, *>) } as Map<*, *>).toString())
+            .putString("vers", JSONObject(vers as Map<*, *>).toString())
+            .putStringSet("on_page", onPage).putStringSet("their_page", theirPage).putStringSet("hidden", hidden)
             .putString("offers", JSONObject(offers as Map<*, *>).toString()).putString("ended", JSONObject(ended as Map<*, *>).toString()).putStringSet("claims", claims)
             .putString("meet", meet?.toString()).putString("meets", JSONObject(meets as Map<*, *>).toString()).apply()
     }
@@ -276,11 +369,11 @@ object Squad {
         return JSONObject().put("n", b.optString("n")).put("k", b.optString("k")).put("t", b.optLong("t")).put("i", a)
     }
 
-    @Synchronized fun send(ctx: Context, to: String, text: String) {
+    @Synchronized fun send(ctx: Context, to: String, text: String, re: JSONObject? = null) {
         val t = text.trim().take(1000)
         if (t.isEmpty()) return
         val now = System.currentTimeMillis()
-        chat = (chat + Msg("$now-${(Math.random() * 1e6).toInt()}", Party.myPid(ctx), Hero.name, to, t, now)).takeLast(400)
+        chat = (chat + Msg("$now-${(Math.random() * 1e6).toInt()}", Party.myPid(ctx), Hero.name, to, t, now, re = re)).takeLast(400)
         save(ctx)
     }
 
@@ -301,7 +394,24 @@ object Squad {
         val me = Party.myPid(ctx)
         val old = System.currentTimeMillis() - WEEK
         val mine = chat.filter { it.from == me && it.time > old && (it.to.isEmpty() || it.to == pid) }.takeLast(60)
-        p.put("m", JSONArray(mine.map { it.toJson() })).put("v", 2)
+        // An app from before photos and voice shows at least that something was sent
+        val plain = vers[pid] == 2
+        p.put("m", JSONArray(mine.map { m ->
+            val o = m.toJson()
+            if (m.media != null) {
+                // Who has the message has its preview too
+                if ((acks[pid] ?: 0L) >= m.time) o.put("media", JSONObject(m.media.toString()).also { it.remove("pv") })
+                if (plain) o.put("text", (Media.words(m.media) + " (обнови Rucksaga, чтобы открыть)\n" + m.text).trim())
+            }
+            o
+        })).put("v", 3)
+        // Files of theirs that are whole here, files of mine that lie on my page, and my signs under what they can see
+        val recent = chat.filter { it.time > old }
+        p.put("h", JSONArray(recent.filter { it.from == pid && it.media != null && it.id in Media.ready }.map { it.id }))
+        p.put("up", JSONArray(mine.filter { it.id in onPage }.map { it.id }))
+        val signs = JSONObject()
+        recent.filter { !it.system && (it.to.isEmpty() || it.from == pid || it.to == pid) }.forEach { m -> likes[m.id]?.get(me)?.let { signs.put(m.id, it) } }
+        p.put("l", signs)
         // How far I have read this companion, so that their phone can mark what has arrived
         p.put("a", chat.filter { it.from == pid }.maxOfOrNull { it.time } ?: 0L)
         // The party's name is one for all: the later change wins
@@ -323,17 +433,20 @@ object Squad {
         if (pid.isBlank()) return
         // Chat is safe to read from any packet, old or new: messages are told apart by id
         val me = Party.myPid(ctx)
-        val known = chat.map { it.id }.toSet()
-        val fresh = (p.optJSONArray("m")?.let { a -> (0 until a.length()).map { Msg.from(a.getJSONObject(it)) } } ?: emptyList())
-            .filter { it.from == pid && it.id !in known && (it.to.isEmpty() || it.to == me) }
+        val known = chat.associateBy { it.id }
+        val all = (p.optJSONArray("m")?.let { a -> (0 until a.length()).map { Msg.from(a.getJSONObject(it)) } } ?: emptyList())
+            .filter { it.from == pid && it.id !in hidden && (it.to.isEmpty() || it.to == me) }
+        val fresh = all.filter { it.id !in known }
+        // Messages this phone got before it could show photos: the same ones come again, now with the photo
+        val fuller = all.filter { it.media != null && known[it.id]?.let { k -> k.from == pid && k.media == null } == true }.associateBy { it.id }
+        if (fuller.isNotEmpty()) chat = chat.map { fuller[it.id] ?: it }
         // Things sent through the chat. Their claims for mine: the first one I see gets the thing
         var answer = false
         if (fresh.isNotEmpty()) {
             chat = (chat + fresh).sortedBy { it.time }.takeLast(400)
             unread += fresh.size
             fresh.takeLast(2).forEach { m ->
-                val what = m.text.take(120).ifBlank { m.gift?.let { "🎁 " + it.optString("emoji") + " " + it.optString("name") } ?: "" }
-                Drops.tell("💬 ${mate.avatar} ${mate.label}: $what")
+                Drops.tell("💬 ${mate.avatar} ${mate.label}: ${m.brief}")
             }
             // Tell at once that it has arrived
             answer = true
@@ -342,6 +455,15 @@ object Squad {
             val a = p.optLong("a")
             if (pid !in acks || a > (acks[pid] ?: 0L)) acks = acks + (pid to maxOf(a, acks[pid] ?: 0L))
         }
+        if (p.has("v") && vers[pid] != p.optInt("v")) vers = vers + (pid to maxOf(p.optInt("v"), vers[pid] ?: 0))
+        p.optJSONArray("h")?.let { a ->
+            for (k in 0 until a.length()) {
+                val id = a.optString(k)
+                val was = got[id] ?: emptySet()
+                if (pid !in was && chat.any { it.id == id && it.from == me && it.media != null }) got = got + (id to was + pid)
+            }
+        }
+        p.optJSONArray("up")?.let { a -> theirPage = theirPage + (0 until a.length()).map { a.optString(it) }.filter { id -> chat.any { it.id == id && it.from == pid } } }
         if (p.has("gt")) {
             val g = p.optString("g").trim().take(40)
             val gt = p.optLong("gt")
@@ -381,6 +503,7 @@ object Squad {
         if (answer) Near.flush()
         heardLoc(pid, p.optString("loc"))
         if (Drops.absorb(ctx, mate, p) && p.optInt("v") >= 2) {
+            p.optJSONObject("l")?.let { heardLikes(mate, it, me) }
             val bag = p.optJSONObject("bag")
             if (bag != null) {
                 if (pid !in bags && pid in asked) Drops.tell("🎒 ${mate.avatar} ${mate.label} открыл тебе свою раскладку. Ещё → Отряд.")
@@ -397,6 +520,22 @@ object Squad {
             }
         }
         save(ctx)
+    }
+
+    /** Signs of one companion. Their packet names all of the last week, so what is not named was taken off. */
+    private fun heardLikes(mate: Mate, l: JSONObject, me: String) {
+        val pid = mate.pid
+        // An hour aside: their week and ours do not end at the same moment
+        val from = System.currentTimeMillis() - WEEK + 3600_000
+        for (m in chat) {
+            if (m.system || (m.to.isNotEmpty() && m.from != pid && m.to != pid)) continue
+            val was = likes[m.id] ?: emptyMap()
+            val sign = l.optString(m.id).take(8)
+            if (sign.isEmpty() && m.time < from || sign == (was[pid] ?: "")) continue
+            val next = if (sign.isEmpty()) was - pid else was + (pid to sign)
+            likes = if (next.isEmpty()) likes - m.id else likes + (m.id to next)
+            if (sign.isNotEmpty() && m.from == me) Drops.tell("💬 ${mate.avatar} ${mate.label}: $sign «${m.brief.take(40)}»")
+        }
     }
 
     /** For data.json: a packet per companion, sealed with the pair key, so the public page shows nothing. */
@@ -517,6 +656,10 @@ fun SquadSettings() {
         line("📍 Передавать отряду мои координаты", Squad.shareLoc) { Squad.setShareLoc(ctx, it) }
         line("🚩 Показывать мои вещи на земле и флажок встречи", Squad.shareMarks) { Squad.setShareMarks(ctx, it) }
         line("🎒 Показывать мою раскладку всему отряду", Squad.shareAll) { Squad.setShareAll(ctx, it) }
+        var far by remember { mutableStateOf(Media.far(ctx)) }
+        line("🌐 Фото и голос через интернет", far) { far = it; Media.setFar(ctx, it) }
+        Text("Рядом они идут напрямую. Издалека лежат на твоей «Странице для друзей» зашифрованными: откроет только тот, кому отправлено. Но файл остаётся в истории страницы, даже если удалить сообщение.",
+            fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         line("🙈 Не показывать документы, деньги и аптечку", Squad.hide) { Squad.setHide(ctx, it) }
         Text(if (priv.lat == null) "🏠 Домашняя зона не задана" else "🏠 Домашняя зона: ${Money.fmt(priv.radiusM / 1000.0)} км вокруг дома. Внутри неё место, вещи на земле и флажок не передаются.", fontSize = 13.sp)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {

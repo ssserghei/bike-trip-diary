@@ -165,6 +165,36 @@ tapt "Экспорт"; sleep 2; shot 05-export-same; sleep 4
 tapt "Импорт"; sleep 2; snap 06-import-none; sleep 4
 tapt "Открыть в Excel"; sleep 3; shot 07-open; [ "$(adb shell dumpsys window | grep -c "mCurrentFocus.*$P")" = "0" ] && back; sleep 5
 back; sleep 1
+echo "@@S 1. a change in the app goes to the file without a question"
+tile "Печенье"; tapx "Съел 1"; tapt "Записать"; sleep 6; shot 10-ate
+get v2; xl show /tmp/v2.xlsx Печенье
+echo "@@S 2. edits in the file: asked on opening, postponed, not overwritten"
+home; get v3; cp /tmp/v3.xlsx /tmp/e3.xlsx
+xl set /tmp/e3.xlsx Печенье stock 9; xl set /tmp/e3.xlsx Батончик weight 55; xl set /tmp/e3.xlsx Орехи kcal много
+xl add /tmp/e3.xlsx Халва 2; xl del /tmp/e3.xlsx Соль; send e3; adb shell md5sum $F
+run; shot 20-ask; up; shot 21-ask-b
+tapx "Потом"; sleep 1
+shut; tile "Печенье"; tapx "Съел 1"; tapt "Записать"; sleep 6; get v4; echo "must be as sent:"; md5sum < /tmp/e3.xlsx
+tablepage; shot 22-waiting; tapt "Посмотреть правки"; sleep 2; shot 23-clash; up; shot 24-clash-b
+tapt "Импортировать в рюкзак"; snap 25-imported; sleep 6; shot 26-page-after
+get v5; xl show /tmp/v5.xlsx Печенье Батончик Соль Орехи Халва
+back; sleep 1; shot 27-bag; show "Халва"; shot 28-bag-halva
+echo "@@S 3. refused: the file is as the bag, the edits lie next to it"
+home; get v6; cp /tmp/v6.xlsx /tmp/e6.xlsx; xl set /tmp/e6.xlsx Халва stock 50; xl del /tmp/e6.xlsx Батончик; send e6
+run; shot 30-ask; tapt "Не импортировать"; sleep 1; snap 31-refused; sleep 5
+adb shell "ls -la $XF"; get v7; xl show /tmp/v7.xlsx Халва Батончик
+C=$(adb shell "ls $XF" | tr -d '\r' | grep "Rucksaga 20" | head -1); adb pull "$XF/$C" /tmp/copy.xlsx >/dev/null; echo "the copy: $C"; xl show /tmp/copy.xlsx Халва Батончик
+echo "@@S 4. an old copy from a computer: only what was edited in it"
+home; cp /tmp/v1.xlsx /tmp/old.xlsx; xl set /tmp/old.xlsx Сыр note Косичка; send old
+run; shot 40-old-copy; tapt "Импортировать в рюкзак"; sleep 7; get v8; xl show /tmp/v8.xlsx Печенье Халва Соль Сыр
+home; send v1; run; sleep 3; shot 41-old-untouched; get v9; xl show /tmp/v9.xlsx Печенье Халва Соль
+echo "@@S 5. taken back"
+home; get v10; cp /tmp/v10.xlsx /tmp/e10.xlsx; xl set /tmp/e10.xlsx Печенье stock 20; send e10
+run; tapt "Импортировать в рюкзак"; snap 50-before-undo; undo; sleep 4; get v11; xl show /tmp/v11.xlsx Печенье; shot 51-undone
+echo "@@S 6. most of the rows gone; a broken file; no file"
+home; get v12; cp /tmp/v12.xlsx /tmp/e12.xlsx; xl cut /tmp/e12.xlsx; send e12; run; shot 60-few; tapt "Не импортировать"; sleep 6
+home; head -c 5000 /tmp/v12.xlsx > /tmp/bad.xlsx; send bad; run; shot 61-broken; tapt "Записать файл заново"; sleep 6; get v13; xl show /tmp/v13.xlsx Печенье
+home; adb shell rm "$F"; run; sleep 4; adb shell "ls -la $XF"; get v14; xl show /tmp/v14.xlsx Печенье
 echo "@@S 7. switched off: neither asked nor written; other languages"
 bag; shut; tablepage; tapt "Двусторонняя синхронизация"; sleep 1; shot 70-page; up 1500 500; shot 71-page-b
 home; get v15; cp /tmp/v15.xlsx /tmp/e15.xlsx; xl set /tmp/e15.xlsx Печенье stock 31; xl add /tmp/e15.xlsx Мармелад 1; xl del /tmp/e15.xlsx Сыр; send e15; run; shot 72-off-no-ask

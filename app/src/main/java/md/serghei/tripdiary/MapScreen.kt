@@ -95,6 +95,7 @@ fun MapScreen(state: AppState) {
     var viewPhoto by remember { mutableStateOf<String?>(null) }
     var showLegend by remember { mutableStateOf(false) }
     var viewSheet by remember { mutableStateOf(false) }
+    var along by remember { mutableStateOf<Long?>(null) }
     var freeTop by remember { mutableIntStateOf(0) }
     var showReport by remember { mutableStateOf(false) }
     // Stretch A–B picked on a recorded track
@@ -204,7 +205,29 @@ fun MapScreen(state: AppState) {
         followMe = false; selected = null; spot = null
         mapView.controller.animateTo(GeoPoint(f.lat, f.lon), when (f.rank) { 5 -> 12.0; 4 -> 13.0; 0 -> 17.0; else -> 14.5 }, 700L)
     }
-    val icons = remember { HashMap<EntryType, Drawable>() }
+    val icons = remember { HashMap<String, Drawable>() }
+    // The panel of marks, and what a touch on a mark does while it asks for touches
+    var marksOpen by remember { mutableStateOf(false) }
+    var touch by remember { mutableStateOf(TouchMode.OPEN) }
+    val touched by androidx.compose.runtime.rememberUpdatedState<(Entry) -> Unit> { e ->
+        when {
+            segMode || touch == TouchMode.OPEN -> selected = e
+            touch == TouchMode.PIN -> state.pin(listOf(e), !e.pinned)
+            e.imported -> state.erase(listOf(e), one = true)
+            else -> state.say("Это твоя запись. Её можно удалить в дневнике")
+        }
+    }
+    val marksOverlay = remember {
+        MarksOverlay(ctx, icon = { e ->
+            if (e.type == EntryType.BEAST) beastIcon(ctx, e)
+            else icons.getOrPut(e.markEmoji + e.markColor + e.pinned) { markerIcon(ctx, e.markEmoji, e.markColor, e.pinned) }
+        }) { touched(it) }
+    }
+    androidx.activity.compose.BackHandler(enabled = (marksOpen || selected != null) && !mapClean) {
+        // One step at a time: the card, then the touches, then the panel
+        if (selected != null) selected = null else if (touch != TouchMode.OPEN) touch = TouchMode.OPEN else marksOpen = false
+    }
+    fun area() = mapView.boundingBox.let { Area(it.latSouth, it.lonWest, it.latNorth, it.lonEast) }
 
     fun pickSegment(p: GeoPoint) {
         scope.launch {
@@ -302,7 +325,7 @@ fun MapScreen(state: AppState) {
         mapView.invalidate()
     }
     // Rebuild overlays whenever the data changes
-    LaunchedEffect(state.version, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets, state.showBeasts) {
+    LaunchedEffect(state.version, state.hidden, state.focus, state.trackStyle, state.relief, Party.mates, Drops.mine, Drops.theirs, pin, spot, state.found, Squad.meet, Squad.meets) {
         val overlays = ArrayList<Overlay>()
         // Height tint lies right on the base map, under tracks and markers
         reliefLayer?.let { overlays += it }
@@ -314,6 +337,8 @@ fun MapScreen(state: AppState) {
                     selected != null -> selected = null
                     spot != null -> spot = null
                     state.found != null -> state.found = null
+                    // While the panel is open, a miss must not put it away
+                    marksOpen -> {}
                     else -> toggleClean()
                 }
                 return false
@@ -392,20 +417,11 @@ fun MapScreen(state: AppState) {
             for (i in 0 until p.size step step) allPoints += GeoPoint(p.lat[i], p.lon[i])
         }
         val visibleIds = visibleTracks.map { it.id }.toSet()
-        for (e in state.entries) {
-            val lat = e.lat ?: continue
-            val lon = e.lon ?: continue
-            if (e.imported && e.trackId !in visibleIds) continue
-            if (e.type == EntryType.BEAST && !state.showBeasts) continue
-            val m = Marker(mapView)
-            m.position = GeoPoint(lat, lon)
-            m.icon = if (e.type == EntryType.BEAST) beastIcon(ctx, e) else icons.getOrPut(e.type) { markerIcon(ctx, e.type) }
-            m.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
-            m.infoWindow = null
-            m.setOnMarkerClickListener { _, _ -> selected = e; true }
-            overlays += m
-            if (!e.imported) allPoints += m.position
-        }
+        val hidden = state.hidden
+        val shownMarks = marksShown(state.entries, visibleIds, state.focus, hidden)
+        marksOverlay.show(shownMarks)
+        overlays += marksOverlay
+        shownMarks.forEach { if (!it.imported) allPoints += GeoPoint(it.lat!!, it.lon!!) }
         state.found?.let { f ->
             val m = Marker(mapView)
             m.position = GeoPoint(f.lat, f.lon)
@@ -598,6 +614,8 @@ fun MapScreen(state: AppState) {
                 SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); SearchMemory.move()
                 state.searchOpen = true
             }
+            // Yellow while the map shows only a part of the marks, with the sign of what it shows
+            MapButton(if (state.focus == Focus.ALL) "📍" else state.focus.emoji, on = state.focus != Focus.ALL || marksOpen) { marksOpen = !marksOpen; touch = TouchMode.OPEN }
             MapButton("🗺") { viewSheet = true }
             if (Party.mates.isNotEmpty()) Box {
                 MapButton("💬") { state.chatOpen = true }
@@ -636,7 +654,9 @@ fun MapScreen(state: AppState) {
                 segLine.setPoints(emptyList()); mapView.invalidate()
                 state.message = "📏 Тапни на треке начало отрезка, потом конец"
             },
+            onMarks = { marksOpen = true },
         ) { viewSheet = false }
+        along?.let { AlongSheet(state, it) { along = null } }
 
         if (showLegend) {
             // A tap on the key puts it away
@@ -712,6 +732,7 @@ fun MapScreen(state: AppState) {
                     if (sel.type == EntryType.NOTE && sel.photos.isNotEmpty() && !sel.imported)
                         TextButton(onClick = { selected = null; Beasts.ask(sel) }) { Text("🐾 Это зверь") }
                     TextButton(onClick = { state.editing = sel; selected = null }) { Text("Изменить") }
+                    PlaceActions(state, sel) { selected = null }
                     TextButton(onClick = { selected = null }) { Text("Закрыть") }
                 }
             }
@@ -722,6 +743,16 @@ fun MapScreen(state: AppState) {
                 onMore = { pin = GeoPoint(f.lat, f.lon) }, modifier = Modifier.align(Alignment.BottomCenter),
                 onList = { SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); state.searchOpen = true },
             ) { state.found = null }
+        } else if (marksOpen && !clean) {
+            MarksPanel(
+                state, touch, onMode = { touch = it }, area = { area() }, here = { whereAmI() },
+                onGo = { e -> followMe = false; selected = e; mapView.controller.animateTo(GeoPoint(e.lat!!, e.lon!!), maxOf(mapView.zoomLevelDouble, 15.0), 700L) },
+                onMany = {
+                    val t = state.tracks.filter { it.visible }.let { l -> l.firstOrNull { it.kind == TrackKind.PLAN } ?: l.lastOrNull() }
+                    if (t == null) state.message = "Выбери сверху, что искать: еду, воду, ремонт…" else along = t.id
+                },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) { marksOpen = false; touch = TouchMode.OPEN }
         } else if (!clean) {
             // Waze-style report button and a one-tap camera
             fun takePhoto() {
@@ -780,7 +811,7 @@ private fun MapButton(sign: String, on: Boolean = false, small: Boolean = false,
 @Composable
 private fun MapViewSheet(
     state: AppState, onBase: (MapBase) -> Unit, onStyle: (TrackStyle) -> Unit, legend: Boolean,
-    onLegend: () -> Unit, onWhole: () -> Unit, onSegment: () -> Unit, onClose: () -> Unit,
+    onLegend: () -> Unit, onWhole: () -> Unit, onSegment: () -> Unit, onMarks: () -> Unit, onClose: () -> Unit,
 ) {
     @Composable
     fun Pick(emoji: String, name: String, on: Boolean, onClick: () -> Unit) = Column(
@@ -805,6 +836,8 @@ private fun MapViewSheet(
                     Pick(b.emoji, name, state.mapBase == b) { onBase(b) }
                 }
             }
+            MarksChooser(state)
+            OutlinedButton(onClick = { onClose(); onMarks() }) { Text("📍 Еда, вода, ремонт и другие места") }
             Text("Рельеф цветом", fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Relief.entries.forEach { r ->
@@ -816,7 +849,6 @@ private fun MapViewSheet(
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TrackStyle.entries.forEach { s -> Pick(s.emoji, s.title.substringBefore(','), state.trackStyle == s) { onStyle(s) } }
             }
-            FilterChip(selected = state.showBeasts, onClick = { state.pickBeasts(!state.showBeasts) }, label = { Text("🐾 Звери на карте") })
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onClose(); onWhole() }) { Text("⤢ Весь путь") }
                 OutlinedButton(onClick = { onClose(); onSegment() }) { Text("📏 Отрезок") }
@@ -833,7 +865,7 @@ class Pick(val trackId: Long, val index: Int, val time: Long, val dist: Double)
 @Composable
 fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () -> Unit = {}) {
     Column(Modifier.padding(12.dp)) {
-        Text("${e.type.emoji} ${e.displayTitle()}", style = MaterialTheme.typography.titleMedium)
+        Text("${e.markEmoji} ${e.displayTitle()}", style = MaterialTheme.typography.titleMedium)
         val line = buildList {
             if (e.sub.isNotBlank() && e.sub != e.title) add(e.sub)
             if (e.time > 0 && !e.imported) add(Fmt.dateTime(e.time))
@@ -841,10 +873,10 @@ fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () ->
             e.waterMl?.let { add("$it мл") }
             e.qty?.let { add("×" + Money.fmt(it)) }
             e.price?.let { add(Money.fmt(it) + " " + e.currency) }
-            if (e.imported) add("из GPX")
+            if (e.imported) add(if (e.fromOsm) "из OpenStreetMap" else "из GPX")
         }.joinToString(" · ")
         if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium)
-        if (e.place.isNotBlank()) Text("🏪 " + e.place, style = MaterialTheme.typography.bodyMedium)
+        if (e.place.isNotBlank() && !e.fromOsm) Text("🏪 " + e.place, style = MaterialTheme.typography.bodyMedium)
         if (e.note.isNotBlank()) Text(e.note, style = MaterialTheme.typography.bodySmall)
         if (e.photos.isNotEmpty()) {
             Row(
@@ -854,25 +886,26 @@ fun EntryDetails(e: Entry, onPhoto: (String) -> Unit, actions: @Composable () ->
                 e.photos.forEach { p -> Thumb(p, 88) { onPhoto(p) } }
             }
         }
-        Row { actions() }
+        FlowRow { actions() }
     }
 }
 
-private fun markerIcon(ctx: Context, type: EntryType): Drawable {
+private fun markerIcon(ctx: Context, emoji: String, tint: Int, pinned: Boolean = false): Drawable {
     val d = ctx.resources.displayMetrics.density
-    val size = (30 * d).toInt()
+    val size = ((if (pinned) 33 else 30) * d).toInt()
     val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
-    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = type.color }
+    val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint }
     val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = android.graphics.Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 2 * d
+        // A pinned mark wears a golden ring
+        color = if (pinned) 0xFFFFC107.toInt() else android.graphics.Color.WHITE; style = Paint.Style.STROKE; strokeWidth = (if (pinned) 3.5f else 2f) * d
     }
     val r = size / 2f - 2 * d
     c.drawCircle(size / 2f, size / 2f, r, fill)
     c.drawCircle(size / 2f, size / 2f, r, stroke)
     val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 15 * d; textAlign = Paint.Align.CENTER }
     val y = size / 2f - (text.ascent() + text.descent()) / 2
-    c.drawText(type.emoji, size / 2f, y, text)
+    c.drawText(emoji, size / 2f, y, text)
     return BitmapDrawable(ctx.resources, bmp)
 }
 
