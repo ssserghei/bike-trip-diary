@@ -42,6 +42,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -126,6 +127,9 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
     fun quote(): org.json.JSONObject? = reply?.let { r ->
         org.json.JSONObject().put("id", r.id).put("n", if (r.from == me) Hero.name else mates.firstOrNull { it.pid == r.from }?.label ?: r.fromName).put("t", r.brief.take(80))
     }
+
+    // With the chat in sight the mailbox is looked into more often
+    androidx.compose.runtime.DisposableEffect(Unit) { Box.watching = true; Box.poke(ctx); onDispose { Box.watching = false } }
 
     fun push() {
         Near.flush()
@@ -410,9 +414,11 @@ fun ChatScreen(state: AppState, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Настройки отряда", fontWeight = FontWeight.Bold, fontSize = 20.sp)
             SquadSettings()
-            Text("Кто в отряде", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
+            if (Box.there(ctx)) { PartyPeople(state); if (!Box.active) OutlinedButton(onClick = { state.inviteOpen = true }) { Text("🔗 Пригласить по ссылке") } }
+            val others = Party.mates.filter { !Box.has(it.pid) }
+            if (others.isNotEmpty()) Text(if (Box.active) "Ещё не в почтовом ящике" else "Кто в отряде", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 6.dp))
             Near.status.let {}
-            Party.mates.forEach { m ->
+            others.forEach { m ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Face(m.avatar, Color(mateColor(m)), 36)
                     Column(Modifier.weight(1f)) {
@@ -635,8 +641,8 @@ private fun Bubble(state: AppState, m: Msg, head: Boolean, me: String, onPrivate
                     else -> Button(onClick = { Squad.claim(ctx, m.id); push() }) { Text("🤲 Забрать") }
                 }
             }
-            // The time, and for my own words whether they have arrived: ✓✓ everybody has them, ✓ some, ⏳ nobody yet
-            val mark = if (!own) "" else when (Squad.delivery(m)) { 2 -> "  ✓✓"; 1 -> "  ✓"; 0 -> "  ⏳"; else -> "" }
+            // The time, and for my own words whether they have arrived: ✓✓ everybody has them, ✓ some, or it waits in the mailbox, ⏳ not sent yet
+            val mark = if (!own) "" else when (Squad.delivery(m)) { 2 -> "  ✓✓"; 1 -> "  ✓"; 0 -> if (Box.isPosted(m.id) && (m.media == null || Box.isFiled(m.id))) "  ✓" else "  ⏳"; else -> "" }
             val signs = Squad.likes[m.id]
             if (!signs.isNullOrEmpty()) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 signs.values.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.forEach { (sign, n) ->
@@ -791,6 +797,8 @@ private fun fileNote(ctx: android.content.Context, m: Msg, card: org.json.JSONOb
     }
     if (Squad.delivery(m) != 0 || old) return ""
     return when {
+        Box.isFiled(m.id) -> "📮 лежит в почтовом ящике"
+        Box.active && Media.far(ctx) -> "📮 если рядом никого, уйдёт через почтовый ящик"
         m.id in Squad.onPage -> "🌐 лежит на странице, скачают, когда будет интернет"
         Media.canFar(ctx) -> "🌐 если рядом никого, уйдёт через интернет"
         else -> "передам, когда окажемся рядом"

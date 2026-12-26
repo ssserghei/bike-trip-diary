@@ -49,7 +49,7 @@ export class Party extends DurableObject {
         CREATE TABLE meta(k TEXT PRIMARY KEY, v);
         CREATE TABLE member(id TEXT PRIMARY KEY, auth TEXT, role TEXT, pub TEXT, card TEXT, since INTEGER, joined INTEGER, seen INTEGER, gen INTEGER, wrap TEXT);
         CREATE TABLE ask(id TEXT PRIMARY KEY, auth TEXT, pub TEXT, card TEXT, invite TEXT, time INTEGER);
-        CREATE TABLE invite(id TEXT PRIMARY KEY, blob TEXT, approve INTEGER, expires INTEGER);
+        CREATE TABLE invite(id TEXT PRIMARY KEY, blob TEXT, approve INTEGER, expires INTEGER, note TEXT);
         CREATE TABLE letter(seq INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, addressee TEXT, gen INTEGER, time INTEGER, body TEXT);
         CREATE TABLE state(sender TEXT, addressee TEXT, ver INTEGER, gen INTEGER, time INTEGER, body TEXT, PRIMARY KEY(sender, addressee));
         CREATE TABLE file(id TEXT, part INTEGER, owner TEXT, addressee TEXT, time INTEGER, size INTEGER, data BLOB, PRIMARY KEY(id, part));`);
@@ -228,14 +228,13 @@ export class Party extends DurableObject {
     }
 
     // ---------- admins ----------
-    if (is('GET', '/invites')) { this.admin(me); return json({ invites: [...this.sql.exec('SELECT id,approve,expires FROM invite WHERE expires>?', now)] }); }
     if (is('POST', '/invites')) {
       this.admin(me);
       const o = await this.body(req, LIMIT.card + 1000);
       if (!/^[A-Za-z0-9_-]{4,64}$/.test(o.id || '')) no(400, 'bad_field');
       const days = Math.min(Math.max(Number(o.days) || 7, 1), 30);
       this.sql.exec('DELETE FROM invite'); // one link at a time: a new one switches the old one off
-      this.sql.exec('INSERT INTO invite VALUES(?,?,?,?)', o.id, this.text(o.blob, LIMIT.card), o.approve ? 1 : 0, now + days * DAY);
+      this.sql.exec('INSERT INTO invite VALUES(?,?,?,?,?)', o.id, this.text(o.blob, LIMIT.card), o.approve ? 1 : 0, now + days * DAY, this.text(o.note, 1000, false));
       this.set('people', this.tick());
       return json({ expires: now + days * DAY });
     }
@@ -339,7 +338,7 @@ export class Party extends DurableObject {
       o.people = [...this.sql.exec('SELECT id,role,pub,card,joined FROM member ORDER BY joined')];
       if (me.role !== 'member') {
         o.asks = [...this.sql.exec('SELECT id,pub,card,time FROM ask ORDER BY time')];
-        o.invite = this.row('SELECT id,approve,expires FROM invite WHERE expires>?', Date.now()) || null;
+        o.invite = this.row('SELECT id,approve,expires,note FROM invite WHERE expires>?', Date.now()) || null;
       }
     }
     return o;

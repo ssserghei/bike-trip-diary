@@ -9,6 +9,10 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        // Where the mailbox of parties lives (see server/): links to this address open the app. Empty: no mailbox
+        val mailbox = "rucksaga.ssserghei.workers.dev"
+        buildConfigField("String", "MAILBOX", if (mailbox.isEmpty()) "\"\"" else "\"https://$mailbox\"")
+        manifestPlaceholders["mailbox"] = mailbox.ifEmpty { "mailbox.invalid" }
         applicationId = "md.serghei.tripdiary"
         minSdk = 29
         targetSdk = 35
@@ -50,6 +54,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -71,4 +76,6 @@ dependencies {
     implementation("org.mapsforge:mapsforge-map-reader:0.21.0")
     // Offline exchange with companions nearby (Bluetooth / Wi-Fi Direct)
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
+    // The invitation link as a QR code
+    implementation("com.google.zxing:core:3.5.3")
 }
