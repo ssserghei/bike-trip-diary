@@ -43,6 +43,7 @@ private sealed class Tile(val emoji: String, val label: String, val color: Int) 
     class Form(val type: EntryType) : Tile(type.emoji, type.label, type.color)
     object Photo : Tile("📷", "Фото", 0xFF6A1B9A.toInt())
     object Note : Tile("📝", "Заметка", 0xFF6A1B9A.toInt())
+    object Beast : Tile("🐾", "Зверь", 0xFF558B2F.toInt())
     /** «Купил в дороге»: what was bought, got for nothing or filled up, and how much of it was eaten on the spot. */
     object Buy : Tile("🛒", "Купил, набрал воды", 0xFF2E7D32.toInt())
     /** What was eaten and drunk is written down in the bag itself. */
@@ -52,6 +53,7 @@ private sealed class Tile(val emoji: String, val label: String, val color: Int) 
 private val tiles = listOf(
     Tile.Buy,
     Tile.Bag,
+    Tile.Beast,
     Tile.Kinds(EntryType.WEATHER),
     Tile.Kinds(EntryType.SURFACE),
     Tile.Kinds(EntryType.DANGER),
@@ -114,6 +116,7 @@ fun ReportSheet(state: AppState, onPhoto: () -> Unit, onDismiss: () -> Unit) {
                                 Tile.Buy -> { onDismiss(); state.buy = BuyAsk() }
                                 Tile.Bag -> { onDismiss(); state.openBag = true }
                                 is Tile.Form -> { onDismiss(); state.editing = Entry(type = t.type) }
+                                Tile.Beast -> { onDismiss(); Beasts.ask(Entry(type = EntryType.BEAST)) }
                                 Tile.Photo -> { onDismiss(); onPhoto() }
                                 Tile.Note -> {
                                     val (lat, lon) = here()

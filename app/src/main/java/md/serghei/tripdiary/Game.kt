@@ -158,7 +158,7 @@ object Game {
     fun xp(total: Period?, unlocked: Int): Int =
         if (total == null) unlocked * 100
         else (total.stats.distM / 100).toInt() + total.stats.ascentM.toInt() + unlocked * 100 +
-            total.entries.count { it.photos.isNotEmpty() } * 5
+            total.entries.count { it.photos.isNotEmpty() && Beasts.of(it)?.dangerous != true } * 5
 
     /** Level n needs 250·n² XP. */
     fun level(xp: Int): Int = Math.sqrt(xp / 250.0).toInt() + 1
@@ -254,7 +254,7 @@ object Achievements {
         Ach("scout", "🏕", "Бывалый", "изучил весь раздел «Лагерь»") { _ -> Knowledge.count(Section.CAMP) >= Knowledge.total(Section.CAMP) },
         Ach("sage", "📚", "Энциклопедист", "освоил всю базу знаний") { _ -> Knowledge.learned.size >= Knowledge.all.size },
         Ach("stage5", "🏁", "Пять этапов", "5 этапов") { d -> (d.total?.entries?.count { it.type == EntryType.STAGE } ?: 0) >= 5 },
-    )
+    ) + Beasts.goals.map { g -> Ach(g.id, g.emoji, g.title, g.how) { d -> g.now(d.total?.entries.orEmpty()) >= g.goal } }
 
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("ach", Context.MODE_PRIVATE)
 
@@ -308,6 +308,8 @@ object Chronicle {
         }
         val dangers = p.entries.filter { it.type == EntryType.DANGER }.map { it.displayTitle().lowercase() }
         if (dangers.isNotEmpty()) append("Опасности на пути: ${dangers.joinToString()}. ")
+        val beasts = Beasts.meetings(p.entries).map { e -> e.sub.ifBlank { Beasts.OTHER }.lowercase() + (if (e.title.isNotBlank()) " «${e.title}»" else "") }
+        if (beasts.isNotEmpty()) append("Встречи со зверями: ${beasts.distinct().joinToString()}. ")
         val springs = p.entries.count { it.type == EntryType.SPRING }
         if (springs > 0) append("Найдено родников: $springs. ")
         p.hr?.let { (avg, max) -> append("Сердце билось в среднем $avg, до $max ударов. ") }
@@ -372,7 +374,7 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val xp = Game.xp(total, unlocked.size) + Quests.bonus + bosses.sumOf { it.xp }
+        val xp = Game.xp(total, unlocked.size) + Quests.bonus + bosses.sumOf { it.xp } + Beasts.xp(state.entries)
         val lvl = Game.level(xp)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(12.dp)) {
@@ -385,7 +387,7 @@ fun HeroTab(state: AppState, days: List<Period>, total: Period?) {
                 }
                 val from = Game.xpFor(lvl); val to = Game.xpFor(lvl + 1)
                 Bar("⭐", "Опыт", ((xp - from) * 100 / (to - from).coerceAtLeast(1)).coerceIn(0, 100), Color(0xFFFFB300),
-                    "$xp XP, до уровня ${lvl + 1}: ${to - xp}. Опыт: 1 за 100 м, 1 за метр подъёма, 100 за достижение, 5 за фото")
+                    "$xp XP, до уровня ${lvl + 1}: ${to - xp}. Опыт: 1 за 100 м, 1 за метр подъёма, 100 за достижение, 5 за фото, 20–150 за нового зверя")
             }
         }
         Card(Modifier.fillMaxWidth()) {

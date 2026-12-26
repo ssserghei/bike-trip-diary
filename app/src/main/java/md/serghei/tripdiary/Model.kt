@@ -36,6 +36,7 @@ enum class EntryType(
         listOf("Асфальт", "Плохой асфальт", "Гравий", "Грунт", "Лесная тропа", "Брусчатка", "Песок / грязь")),
     REST("Отдых", "😴", 0xFF5E35B1.toInt(),
         listOf("Привал", "Перекус-стоп", "Дневной сон", "Сон")),
+    BEAST("Зверь", "🐾", 0xFF558B2F.toInt(), Beasts.all.map { it.name } + Beasts.OTHER),
     STAGE("Начало этапа", "🏁", 0xFF283593.toInt()),
     POI("Точка", "📍", 0xFF616161.toInt());
 
