@@ -4,6 +4,10 @@ on:
     branches: ['claude/**']
 jobs:
   look:
+    strategy:
+      fail-fast: false
+      matrix: { part: [panel, long] }
+    env: { PART: '${{ matrix.part }}' }
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

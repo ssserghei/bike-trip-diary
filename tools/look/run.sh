@@ -1,6 +1,6 @@
 set -x
 P=md.serghei.tripdiary; OUT=/tmp/shots; mkdir -p $OUT
-sudo apt-get install -y imagemagick >/dev/null 2>&1
+sudo apt-get install -y imagemagick python3-pil >/dev/null 2>&1
 adb root; sleep 5; adb wait-for-device
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb shell settings put global window_animation_scale 0; adb shell settings put global animator_duration_scale 0; adb shell settings put global transition_animation_scale 0
@@ -92,9 +92,10 @@ gps() { # the emulator's GPS has to tell its place before «◎» can take the m
   done; echo "gps: no fix"; adb shell dumpsys location | grep -iE "Location\[|enabled" | head -6; }
 buttons() { has "◎" || { adb shell input tap 300 600; sleep 2; }; }   # the map with its buttons, not the clean one
 
+if [ "$PART" = long ]; then
 mkdir -p /tmp/poi; curl -sSf -o /tmp/r.zip https://ftp.gwdg.de/pub/misc/openstreetmap/openandromaps/pois/mapsforge/europe/Romania.Poi.zip || curl -sSf -o /tmp/r.zip https://osm.mathematik.tu-darmstadt.de/pub/openstreetmap/openandromaps/pois/mapsforge/europe/Romania.Poi.zip
 unzip -oq /tmp/r.zip -d /tmp/poi; python3 tools/look/prep.py in
-java -cp app/build/tmp/kotlin-classes/debug:$(find ~/.gradle -name 'kotlin-stdlib-2*.jar' | head -1) tools/look/Read.java; python3 tools/look/prep.py out
+java -cp app/build/tmp/kotlin-classes/debug:$(command find ~/.gradle -name 'kotlin-stdlib-2*.jar' | head -1) tools/look/Read.java; python3 tools/look/prep.py out
 adb shell cmd location set-location-enabled true
 python3 tools/look/prep.py route > /tmp/route.sql; adb push /tmp/route.sql /data/local/tmp/route.sql
 adb shell "sqlite3 $D/databases/diary.db < /data/local/tmp/route.sql; chown -R $U:$U $D/databases"
@@ -106,15 +107,60 @@ tapt "🔎"; sleep 2; shot 02-sheet
 for k in "Кемпинги" "Отели и гостевые дома" "Приюты в горах"; do tapt "$k"; done
 tapt "Найти и поставить"; shot 03-busy; wait_find offline; sleep 1; shot 04-found
 sleep 9; shot 05-ahead
-tapt "👁"; sleep 2; shot 06-marks; back; sleep 1
-tapt "Карта"; sleep 8; shot 07-map; adb shell input swipe 700 1100 300 1300 500; sleep 3; shot 08-map-moved
+tapt "Карта"; sleep 8; shot 07-map; adb shell dumpsys gfxinfo $P reset >/dev/null
+adb shell input swipe 300 1300 700 1100 500; adb shell input swipe 700 1100 300 1300 500; sleep 3; shot 08-map-moved
 adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|90th|99th"
+tapt "📍"; sleep 2; tapt "🚰 Вода"; sleep 4; shot 08b-water; tapt "🛒 Еда"; sleep 4; shot 08c-food; tapt "🗂 Все"; back
 tapt "Впереди"; sleep 6; tapt "🔎"; sleep 2; shot 09-counts
 adb shell input swipe 540 1700 540 900 400; sleep 1; tapt "Убрать все"; sleep 4; shot 10-removed
 adb shell am force-stop $P; adb shell rm $FD/Romania.find
 run; sleep 6; tapt "Впереди"; sleep 6; tapt "🔎"; sleep 2
 tapt "Найти и поставить"; wait_find online; shot 11-online; sleep 8
-tapt "👁"; sleep 2; shot 12-online-marks
+else
+cat > /tmp/mark.py <<'PY'
+# centre of the nth round mark of a colour on the screenshot: mark.py file RRGGBB n
+import sys
+from PIL import Image
+im=Image.open(sys.argv[1]).convert('RGB'); c=tuple(int(sys.argv[2][k:k+2],16) for k in (0,2,4)); n=int(sys.argv[3])
+g={}
+for y in range(420,1500,3):
+    for x in range(20,880,3):
+        p=im.getpixel((x,y))
+        if all(abs(a-b)<14 for a,b in zip(p,c)): g.setdefault((x//80,y//80),[]).append((x,y))
+r=sorted(g.values(),key=len,reverse=True)
+r=[(sum(a for a,_ in v)//len(v),sum(b for _,b in v)//len(v)) for v in r if len(v)>25]
+print(*(r[n] if len(r)>n else (0,0)))
+PY
+mark() { shot tmpm; XY=$(python3 /tmp/mark.py $OUT/tmpm.png $1 ${2:-0}); rm -f $OUT/tmpm.png; echo "tap mark $1 at $XY"; [ "$XY" != "0 0" ] && adb shell input tap $XY; sleep ${3:-2}; }
+FD=$D/files/maps/hiking
+adb shell "mkdir -p $FD"; adb push tools/look/region.find $FD/Romania.find; adb shell "chown -R $U:$U $D/files; restorecon -R $D/files"
+run; gps; sleep 6; buttons; sleep 2
+adb shell am force-stop $P; run; gps; sleep 8; shot 01-map
+tapt "📍"; sleep 2; shot 02-panel
+tapt "🛒 Еда"; sleep 4; shot 03-food
+tapt "🚰 Вода"; sleep 4; shot 04-water
+tapt "📌 ▾"; shot 05-pin-menu; tapt "Закрепить все на экране"; sleep 2; shot 06-pinned
+sleep 9; tapt "🛒 Еда"; sleep 3; shot 07-food-and-pinned
+tapt "🗑 ▾"; shot 08-bin-menu; tapt "Убирать касанием"; sleep 1; shot 09-touch-mode
+mark 5D4037 0 1; shot 10-one-removed; adb shell input tap 694 350; sleep 3; shot 11-undone
+mark 5D4037 0 11; tapt "Готово"; tapt "🔎 Найти"; sleep 4; shot 12-search-again
+sleep 9; tapt "🗑 ▾"; tapt "Убрать все на экране"; sleep 1; shot 13-bulk; adb shell input tap 694 350; sleep 3; shot 14-bulk-undone
+adb shell input tap 450 600; sleep 2; shot 15-tap-empty
+sleep 6; tapt "🔧 Ремонт"; sleep 3; tapt "Вдоль маршрута"; sleep 1; tapt "до 30"; sleep 1; tapt "до 50"; sleep 1; tapt "🔎 Найти"; sleep 5; shot 16-bike-along
+sleep 8; tapt "Ближе всего"; sleep 5; shot 17-nearest; back; sleep 2; shot 17b-after-back
+tapt "Впереди"; sleep 5; shot 18-ahead-fix
+tapt "🚰 Вода"; sleep 3; shot 19-ahead-water
+tapt "🔎"; sleep 2; shot 20-along-sheet; back
+tapt "🗂 Все"; tapt "Карта"; sleep 4; tapt "🗺"; sleep 2; shot 21-view-sheet; back
+# ---------- without the search file: the internet
+adb shell am force-stop $P; adb shell rm $FD/Romania.find; run; sleep 5; tapt "📍"; sleep 1
+tapt "💊 Аптека"; sleep 2; shot 22-no-file; tapt "На экране"; tapt "🔎 Найти"; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 4; has "Ищу…" || break; done; shot 23-online
+adb shell svc wifi disable; adb shell svc data disable; sleep 3
+sleep 8; tapt "🔎 Найти"; sleep 8; shot 24-no-net
+adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
+run; sleep 6; tapt "💊"; sleep 2; shot 25-ro; tapt "🗑 ▾"; shot 26-ro-bin; back
+tapt "În față"; sleep 4; shot 27-ahead-ro
+fi
 adb logcat -d | grep -E "ANR in|Skipped [0-9]{3,} frames" | tail -8
 adb logcat -d -s Overpass | tail -20
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
