@@ -113,26 +113,17 @@ run; gps; sleep 6; buttons; sleep 2
 adb shell am force-stop $P; run; gps; sleep 8; shot 01-map
 tapt "🔍"; sleep 2; shot 02-panel
 tapt "Ночлег"; sleep 4; shot 03-sleep
-tapt "Кемпинги"; tapt "Отели"; sleep 2; shot 04-hotels-off
-tapt "Кемпинги"; tapt "Отели"; sleep 2
+for k in "Кемпинги" "Приюты" "Гостевые"; do tapt "$k"; done; sleep 2; shot 04-hotels-hostels
 adb shell input swipe 400 900 400 500 500; sleep 3; shot 05-map-moved
-tapt "Еда"; sleep 4; shot 06-food
-tapt "Вода"; sleep 3; tapt "📌 ▾"; tapt "Закрепить все на экране"; sleep 2; shot 07-water-pinned
-tapt "Еда"; sleep 3; mark 5D4037 0 3; shot 08-shop-card; back; sleep 1
-tapt "🗑 ▾"; tapt "Убрать все на экране"; sleep 2; shot 09-swept; adb shell input tap 694 350; sleep 3; shot 10-undone
-tapt "Найти посёлок"; sleep 3; shot 11-typing
-adb shell input text "hotel"; sleep 4; shot 12-typed
+for k in "Кемпинги" "Приюты" "Гостевые"; do tapt "$k"; done
+mark 3949AB 0 3; shot 06-hotel-card; tapt "Закрепить"; sleep 2; shot 07-hotel-pinned
+tapt "Еда"; sleep 4; shot 08-food
+tapt "Найти посёлок"; sleep 3; adb shell input text "hotel"; sleep 6; shot 12-typed
 adb shell input keyevent 66; sleep 2; shot 13-typed-no-keyboard
-tapt "Все на карте"; sleep 4; shot 14-all-on-map
-tapt "Найти посёлок"; sleep 2; tapt "✕"; adb shell input text "putna"; sleep 4; shot 15-putna
-tapt "Putna"; sleep 4; shot 16-putna-card; back; sleep 1
-adb shell "sqlite3 $D/databases/diary.db 'SELECT count(*), sum(pinned) FROM entries WHERE imported=1'"
-adb shell am force-stop $P; run; sleep 7; tapt "◎"; sleep 3; shot 17-after-restart
-adb shell am force-stop $P; adb shell rm $FD/Romania.find; run; sleep 6; tapt "◎"; sleep 3
-tapt "⛺"; sleep 1; shot 18-no-file
-tapt "Аптека"; for k in 1 2 3 4 5 6 7 8 9 10; do sleep 3; has "Ищу…" || break; done; shot 19-online
-adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; sleep 6; tapt "💊"; sleep 2; tapt "Înnoptare"; sleep 8; shot 20-ro
+tapt "✕"; adb shell input text "putna"; sleep 6; shot 15-putna
+tapt "Село"; sleep 4; shot 16-putna-card; tapt "✕"; sleep 2; shot 17-panel-again
+tapt "Ремонт"; sleep 4; shot 18-fix
+tapt "Все"; sleep 2; shot 19-all; back; sleep 1; shot 20-closed
 adb logcat -d | grep -E "ANR in|Skipped [0-9]{3,} frames" | tail -8
 adb logcat -d -s Overpass | tail -20
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
