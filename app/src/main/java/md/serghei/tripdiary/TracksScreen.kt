@@ -60,7 +60,7 @@ private enum class More(val group: String, val emoji: String, val title: String)
     FRIENDS("Дневник", "🌐", "Страница для друзей"),
     PHOTO("Дневник", "📷", "Фото из галереи на карту"),
     EXPORT("Дневник", "📊", "Выгрузить в Excel или GPX"),
-    TABLE("Дневник", "📋", "Рюкзак в Excel, в обе стороны"),
+    TABLE("Дневник", "📋", "Рюкзак в Excel"),
     BACKUP("Дневник", "💾", "Резервная копия"),
     RATES("Дневник", "💶", "Курсы валют"),
     NIGHT("Приложение", "🌙", "День и ночь"),
