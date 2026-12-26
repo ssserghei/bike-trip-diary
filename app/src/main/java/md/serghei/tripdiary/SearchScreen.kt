@@ -104,6 +104,8 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
     var list by remember { mutableStateOf<List<Found>>(emptyList()) }
     var ready by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf<Job?>(null) }
+    // One kind of lodging named by hand: only it is shown
+    val one = remember(mem.text) { PlaceKind.typed(mem.text) }
     val question = "${mem.text.trim()}|$lat|$lon"
     BackHandler { onClose() }
     LaunchedEffect(Unit) { if (mem.text.isEmpty()) focus.requestFocus() }
@@ -115,7 +117,7 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
         delay(200)
         list = withContext(Dispatchers.IO) {
             // «веломагазин» typed by hand means the shops around, not only the ones called so
-            val near = SearchText.kindBy(t)?.let { SearchIndex.byKind(app, it, lat, lon).take(12) }.orEmpty()
+            val near = one.let { o -> (o?.find ?: SearchText.kindBy(t))?.let { k -> SearchIndex.byKind(app, k, lat, lon).filter { o == null || it.sub in o.subs }.take(12) } }.orEmpty()
             val named = SearchIndex.byName(app, t, lat, lon)
             near + named.filter { n -> near.none { it.lat == n.lat && it.lon == n.lon } }
         }
@@ -163,9 +165,11 @@ fun SearchScreen(state: AppState, onClose: () -> Unit) {
             }
             if (asking) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // A kind was typed: all such places, on the map
-                SearchText.kindBy(mem.text)?.let { k -> Focus.entries.firstOrNull { f -> f.kinds.any { it.find == k } } }?.let { f ->
-                    Button(onClick = { keys?.hide(); state.pickArea(false, state.alongTrack); state.pickFocus(f); state.marksOpen = true; state.liveWanted = true; onClose() }) {
-                        androidx.compose.material3.Text("${f.emoji} ${Lang.tr("Все на карте")}")
+                (one?.let { Focus.of(it) } ?: SearchText.kindBy(mem.text)?.let { k -> Focus.entries.firstOrNull { f -> f.kinds.any { it.find == k } } })?.let { f ->
+                    Button(onClick = { keys?.hide(); state.pickArea(false, state.alongTrack); state.pickFocus(f)
+                        if (one != null) { state.hide(f.kinds.filter { it != one }.map { it.key }, true); state.hide(listOf(one.key), false) }
+                        state.marksOpen = true; state.liveWanted = true; onClose() }) {
+                        androidx.compose.material3.Text("${one?.emoji ?: f.emoji} ${Lang.tr("Все на карте")}")
                     }
                 }
                 if (apart) {

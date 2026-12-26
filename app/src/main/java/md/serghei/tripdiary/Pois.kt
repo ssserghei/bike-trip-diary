@@ -24,7 +24,7 @@ enum class PlaceKind(val emoji: String, val title: String, val color: Int, val t
     BIKE("🔧", "Веломагазины и ремонт", 0xFFD84315.toInt(), EntryType.POI, FindKind.BIKE, listOf("Веломагазин", "Стойка для ремонта велосипеда")),
     GEAR("🧰", "Инструменты и снаряжение", 0xFF546E7A.toInt(), EntryType.POI, FindKind.GEAR, listOf("Снаряжение и спорт", "Инструменты и хозтовары")),
     CAMP("⛺", "Кемпинги", EntryType.CAMP.color, EntryType.CAMP, FindKind.SLEEP, listOf("Кемпинг")),
-    HUT("🛖", "Приюты в горах", 0xFF827717.toInt(), EntryType.CAMP, FindKind.SLEEP, listOf("Приют в горах")),
+    HUT("🛖", "Приюты", 0xFF827717.toInt(), EntryType.CAMP, FindKind.SLEEP, listOf("Приют в горах")),
     HOTEL("🛏", "Отели", 0xFF3949AB.toInt(), EntryType.CAMP, FindKind.SLEEP, listOf("Отель")),
     HOSTEL("🛌", "Хостелы", 0xFF0277BD.toInt(), EntryType.CAMP, FindKind.SLEEP, listOf("Хостел")),
     GUEST("🏡", "Гостевые дома", 0xFF5E35B1.toInt(), EntryType.CAMP, FindKind.SLEEP, listOf("Гостевой дом")),
@@ -41,6 +41,15 @@ enum class PlaceKind(val emoji: String, val title: String, val color: Int, val t
 
     companion object {
         private val bySub = entries.flatMap { k -> k.subs.map { it to k } }.toMap()
+
+        /** «отель» typed by hand means hotels, not every place to sleep. */
+        fun typed(q: String): PlaceKind? = SearchText.key(q).takeIf { it.length >= 4 }?.let { k ->
+            words.entries.firstOrNull { (_, w) -> w.split(' ').any { x -> val y = SearchText.key(x); y.startsWith(k) || k.startsWith(y) } }?.key
+        }
+        private val words = mapOf(
+            HOTEL to """отель гостиниц мотель hotel motel""", HOSTEL to """хостел hostel""", CAMP to """кемпинг camping""",
+            HUT to """приют cabana refugiu""", GUEST to """пансион гостевой pensiune guest""",
+        )
 
         fun ofSub(sub: String): PlaceKind? = bySub[sub]
 
