@@ -143,9 +143,9 @@ tapt "Событие"; sleep 2; shot 02-event
 tapt "Съел, выпил"; sleep 3; shot 03-bag-note
 # ---------- the upgrade has sorted gear and supplies into the new sections; the note tells about it and can take it back
 up; up; shot 04-sections-a; up; up; shot 05-sections-b
-top; tapt "Вернуть как было"; sleep 2; up; up; up; shot 06-sections-undone
-# The same start once more, for the rest of the run
-seed; run; sleep 2; bag; tapt "Понятно"; sleep 1; shot 07-bag-top
+# «Вернуть как было» sits next to «Понятно»: a slip of the finger is taken back with «Отменить» (the strip stays for 10 s)
+top; tapt "Вернуть как было"; sleep 1; adb exec-out screencap -p > $OUT/06-sections-undone.png
+tapt "Отменить"; sleep 2; shot 07-bag-top; up; up; shot 07b-sections-again; top
 
 # ---------- a stop: a touch on a drink opens the panel at the bottom; nothing is written before the one button
 tile "Вода в бутылке"; sleep 1; shot 08-panel
@@ -199,7 +199,7 @@ tapt "Отменить"; sleep 2; shot 44-buy-undone; sleep 8
 tapx "＋"; sleep 1; tapt "Купил в дороге"; sleep 2; tapt "🎁 Бесплатно"; sleep 1
 typein "" Burger; shot 45-free-new-thing
 tapt "Поправить"; sleep 1; shot 46-new-thing-tune; tapx "Готово"; sleep 1
-tapx "2"; sleep 1; tapx "всё"; sleep 1; shot 47-free-all-eaten
+tapx "2"; sleep 1; tapx "1" -1; sleep 1; shot 47-free-one-eaten
 tapt "Готово: записать"; sleep 2; shot 48-free-written; sleep 9
 # From the panel of a thing: the purchase starts with that thing; this one stays, for the diary
 tile "Печенье"; tapt "Купил ещё"; sleep 2; shot 49-buy-from-panel
@@ -207,7 +207,10 @@ tapx "2"; sleep 1; up 1400 800; typein "ЗАПЛАТИЛ" 30; tapt "Готово
 # ---------- a new thing: kitchen and hygiene ask whether it is used up
 top; tapx "＋"; sleep 1; tapt "Новая вещь из дома"; sleep 2; tapt "Кухня"; sleep 1; shot 51-editor-kitchen; tapt "Отмена"; sleep 1
 # ---------- the same from the map; the chat still reads a thing handed over by a phone with an older build
-tapt "Карта"; sleep 3; buttons; tapt "Событие"; sleep 2; tapt "Купил, набрал"; sleep 2; shot 52-buy-from-map; back; sleep 1
+# Bought and eaten to the last crumb: nothing goes into the bag, the price sits on the diary line of the food
+tapt "Карта"; sleep 3; buttons; tapt "Событие"; sleep 2; tapt "Купил, набрал"; sleep 2; shot 52-buy-from-map
+tapt "🥟 Пирожок"; sleep 1; tapx "2"; sleep 1; tapx "всё"; sleep 1; up 1400 800; typein "ЗАПЛАТИЛ" 20; shot 52b-all-eaten
+tapt "Готово: записать"; sleep 2; shot 52c-all-eaten-written; sleep 8
 buttons; tapt "💬"; sleep 3; shot 53-chat-old-gift; back; sleep 1
 tapt "Дневник"; sleep 3; shot 55-diary; up; shot 56-diary-b
 # ---------- another language and the night

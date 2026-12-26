@@ -153,6 +153,8 @@ fun InventoryScreen(state: AppState) {
     var action by remember { mutableStateOf<Pair<Item, BagMode>?>(null) }
     // The stop being marked: what was eaten, drunk and put in since the last write
     val stop = remember { Stop() }
+    // The bag has changed under the marks (the card of a thing, a gift, «Отменить»): those that no longer fit are dropped
+    LaunchedEffect(state.version) { stop.prune(state) }
     var panelH by remember { mutableStateOf(0) }
     var boxH by remember { mutableStateOf(0) }
     var sipSet by remember { mutableStateOf(false) }
@@ -481,7 +483,7 @@ fun InventoryScreen(state: AppState) {
                         TextButton(onClick = {
                             val back = moved
                             Sections.forget(ctxPack); moved = emptyMap()
-                            scope.launch { state.unsection(back); state.message = "🗂 Вернул вещи в прежние разделы" }
+                            scope.launch { val u = state.unsection(back); state.say("🗂 Вернул вещи в прежние разделы", u) }
                         }) { Text("Вернуть как было") }
                     }
                 }
@@ -621,7 +623,7 @@ fun InventoryScreen(state: AppState) {
                                     val qty = if (listing) state.carried(g) else state.loose(g)
                                     val ok = Packing.key(item) in packed
                                     // What the stop being marked does to this thing, shown on its cell until it is written
-                                    val change = if (listing) null else stop.left[item.id]?.let { it - qty }?.takeIf { kotlin.math.abs(it) > 0.0001 }
+                                    val change = if (listing) null else stop.leftOf(state, item)?.let { it - state.carried(listOf(item)) }?.takeIf { kotlin.math.abs(it) > 0.0001 }
                                     Box(Modifier.alpha(if (packing && !ok) 0.45f else 1f)) {
                                         val spoil = state.spoilStage(item)
                                         val worn = state.wornStage(item)

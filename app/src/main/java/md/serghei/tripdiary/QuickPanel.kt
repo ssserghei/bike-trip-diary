@@ -54,18 +54,35 @@ import androidx.compose.ui.unit.sp
 internal class Stop {
     /** Thing id → how much of it will be left. A thing that is not here was not touched. */
     val left = mutableStateMapOf<Long, Double>()
+    /**
+     * How much there was of a thing when it was marked. While a mark waits, the amount can change some other way: in the
+     * card of the thing, by a gift, by «Отменить» of an earlier action. A mark made for another amount means nothing any more.
+     */
+    private val was = HashMap<Long, Double>()
     /** Things whose amount goes down with nothing eaten: less is simply taken along. */
     val kept = mutableStateMapOf<Long, Boolean>()
     /** The thing whose panel is open at the bottom of the bag. */
     var picked by mutableStateOf<Long?>(null)
 
+    fun mark(id: Long, have: Double, v: Double) { left[id] = v; was[id] = have }
+
+    private fun fresh(state: AppState, i: Item) = was[i.id]?.let { kotlin.math.abs(it - state.carried(listOf(i))) < 0.0001 } ?: true
+
+    /** What is marked for this thing, unless its amount has changed since. */
+    fun leftOf(state: AppState, i: Item): Double? = left[i.id]?.takeIf { fresh(state, i) }
+
     fun lines(state: AppState): List<StopLine> = state.items.mapNotNull { i ->
-        val v = left[i.id] ?: return@mapNotNull null
+        val v = leftOf(state, i) ?: return@mapNotNull null
         if (kotlin.math.abs(v - state.carried(listOf(i))) < 0.0001) null else StopLine(i, v, kept[i.id] != true)
     }
 
-    fun reset(id: Long) { left.remove(id); kept.remove(id) }
-    fun clear() { left.clear(); kept.clear() }
+    /** Drops the marks of things that are gone or whose amount has changed some other way. */
+    fun prune(state: AppState) {
+        left.keys.toList().forEach { id -> val i = state.items.firstOrNull { it.id == id }; if (i == null || !fresh(state, i)) reset(id) }
+    }
+
+    fun reset(id: Long) { left.remove(id); kept.remove(id); was.remove(id) }
+    fun clear() { left.clear(); kept.clear(); was.clear() }
 }
 
 internal val eatColor = Color(0xFFEF6C00)
@@ -203,9 +220,9 @@ internal fun QuickPanel(
 ) {
     val have = state.carried(listOf(item))
     val full = maxOf(state.fullOf(item) ?: 0.0, have)
-    var top by remember(item.id) { mutableStateOf(maxOf(full, stop.left[item.id] ?: 0.0, stepOf(item.unit, full))) }
+    var top by remember(item.id) { mutableStateOf(maxOf(full, stop.leftOf(state, item) ?: 0.0, stepOf(item.unit, full))) }
     val step = stepOf(item.unit, top)
-    val v = stop.left[item.id] ?: have
+    val v = stop.leftOf(state, item) ?: have
     val diff = v - have
     val kept = stop.kept[item.id] == true
     val food = item.cat == ItemCat.FOOD
@@ -213,7 +230,7 @@ internal fun QuickPanel(
     val bad = (food || water) && state.spoilStage(item) >= 2 && have > 0.0001
     fun set(x: Double) {
         val n = x.coerceAtLeast(0.0)
-        if (kotlin.math.abs(n - have) < 0.0001) stop.reset(item.id) else stop.left[item.id] = n
+        if (kotlin.math.abs(n - have) < 0.0001) stop.reset(item.id) else stop.mark(item.id, have, n)
         if (n > top) top = n
     }
     val lines = stop.lines(state)

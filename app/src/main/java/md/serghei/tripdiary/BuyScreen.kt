@@ -145,9 +145,8 @@ fun BuyScreen(state: AppState, ask: BuyAsk, onClose: () -> Unit) {
     fun write() {
         val list = all
         if (list.isEmpty()) return
-        val free = mode != BuyAsk.BOUGHT
         scope.launch {
-            val undo = state.purchase(list, paid, currency, place, free)
+            val undo = state.purchase(list, paid, currency, place, mode)
             list.filter { it.item.id == 0L }.forEach { Catalog.learn(ctx, it.item) }
             Sfx.play(if (list.any { it.eaten > 0.0001 }) Sfx.Kind.EAT else Sfx.Kind.ADD)
             val lead = when (mode) { BuyAsk.WATER -> "🚰 Набрал"; BuyAsk.FREE -> "🎁 Бесплатно"; else -> "🛒 Купил" }

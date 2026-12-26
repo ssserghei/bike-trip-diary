@@ -389,15 +389,19 @@ class AppState(context: Context) {
         return u
     }
 
-    /** Takes back the one-time move of things into the new sections: each goes where it lay before. */
-    suspend fun unsection(moved: Map<Long, String>) {
-        withContext(Dispatchers.IO) {
-            db.items(all = true).forEach { i ->
-                val old = moved[i.id]?.let { n -> ItemCat.entries.firstOrNull { it.name == n } } ?: return@forEach
-                db.saveItem(i.copy(cat = old, consumable = old.consumable, emoji = if (i.emoji == i.cat.emoji) old.emoji else i.emoji))
+    /** Takes back the one-time move of things into the new sections: each goes where it lay before. «Отменить» sorts them again. */
+    suspend fun unsection(moved: Map<Long, String>): Undo {
+        val u = withContext(Dispatchers.IO) {
+            val list = db.items(all = true).filter { it.id in moved }
+            snap(list).also {
+                list.forEach { i ->
+                    val old = ItemCat.entries.firstOrNull { it.name == moved[i.id] } ?: return@forEach
+                    db.saveItem(i.copy(cat = old, consumable = old.consumable, emoji = if (i.emoji == i.cat.emoji) old.emoji else i.emoji))
+                }
             }
         }
         reload()
+        return u
     }
 
     /** The owner's own order of things inside a category of the open layout; an empty list brings back the order by name. */
@@ -715,16 +719,17 @@ class AppState(context: Context) {
 
     /**
      * Bought on the way, got for nothing or filled up: one purchase of several things. What stays goes into the bag
-     * (a thing the bag did not know is made), what was eaten on the spot goes to the diary, the price is written once.
+     * (a thing the bag did not know is made) and is its full stock from now on; what was eaten on the spot never saw
+     * the bag and goes straight to the diary; the price is written once. [how] is one of [BuyAsk]: bought, water, free.
      */
-    suspend fun purchase(list: List<Bought>, price: Double?, currency: String, place: String, free: Boolean): Undo {
+    suspend fun purchase(list: List<Bought>, price: Double?, currency: String, place: String, how: Int): Undo {
         val (lat, lon) = here()
         val u = Undo()
-        val from = place.trim().ifBlank { if (free) Forage.PLACE else "" }
+        val from = place.trim()
+        // A thing got for nothing counts for the forager by this note, as it did when it was put in as «нашёл»
+        val note = from.ifBlank { if (how == BuyAsk.FREE) Forage.PLACE else "" }
+        val mark = when (how) { BuyAsk.FREE -> Forage.FREE; BuyAsk.BOUGHT -> Forage.BOUGHT; else -> "" }
         val stays = list.filter { it.qty - it.eaten > 0.0001 }
-        // Eaten to the last crumb: the bag never saw it
-        val gone = list.filter { it.qty - it.eaten <= 0.0001 && it.eaten > 0.0001 }
-        val eat = ArrayList<Pair<Long, Double>>()
         withContext(Dispatchers.IO) {
             var entryId: Long? = null
             if (price != null) lastCurrency = currency
@@ -739,6 +744,7 @@ class AppState(context: Context) {
                 u.entries += entryId
             }
             stays.forEach { b ->
+                val put = b.qty - b.eaten
                 var i = b.item
                 if (i.id == 0L) {
                     val id = db.saveItem(i.copy(freshAt = System.currentTimeMillis()))
@@ -747,29 +753,28 @@ class AppState(context: Context) {
                     u += snap(listOfNotNull(items.firstOrNull { it.id == i.id }))
                     // A thing of another layout, or one that was taken out: it lies in this bag again
                     db.restoreItem(i.id); db.link(bag, i.id)
-                    refresh(i, b.qty)
+                    refresh(i, put)
                 }
-                u.moves += db.addMove(Move(itemId = i.id, delta = b.qty, kind = if (price != null) "buy" else "add",
-                    lat = lat, lon = lon, note = from, entryId = entryId))
-                if (b.eaten > 0.0001) eat += i.id to b.eaten
+                u.moves += db.addMove(Move(itemId = i.id, delta = put, kind = if (price != null) "buy" else "add",
+                    lat = lat, lon = lon, note = note, entryId = entryId))
             }
-            gone.forEachIndexed { n, b ->
+            // The price of a purchase eaten whole sits on its first line; a purchase with things that stay has its own entry
+            var pay = price.takeIf { stays.isEmpty() }
+            list.filter { it.eaten > 0.0001 }.forEach { b ->
                 val i = b.item
                 val food = i.cat == ItemCat.FOOD
                 val water = i.cat == ItemCat.WATER
-                if (!food && !water) return@forEachIndexed
-                // The price of a purchase eaten whole sits on its first line; a purchase with things that stay has its own entry
-                val pay = price.takeIf { n == 0 && stays.isEmpty() }
+                if (!food && !water) return@forEach
                 u.entries += db.save(Entry(
-                    type = if (water) EntryType.WATER else EntryType.FOOD, sub = if (free) Forage.FREE else Forage.BOUGHT, title = i.name,
+                    type = if (water) EntryType.WATER else EntryType.FOOD, sub = mark, title = i.name,
                     kcal = (if (food) Kcal.per(i) else i.kcalPer)?.let { (it * b.eaten).toInt() }?.takeIf { it > 0 || i.kcalPer != null },
                     kcalEst = i.kcalPer == null, waterMl = if (water) mlPer(i)?.let { (it * b.eaten).toInt() } else null,
                     price = pay, currency = currency, place = from, lat = lat, lon = lon,
                 ))
+                pay = null
             }
         }
         reload()
-        if (eat.isNotEmpty()) u += takeAll(eat.mapNotNull { (id, q) -> items.firstOrNull { it.id == id }?.let { it to q } })
         return u
     }
 
@@ -826,19 +831,6 @@ class AppState(context: Context) {
     suspend fun take(i: Item, qty: Double): Undo? {
         val (lat, lon) = here()
         val u = withContext(Dispatchers.IO) { Undo().takeIf { takeNow(i, qty, lat, lon, it) } }
-        reload()
-        return u
-    }
-
-    /** A stop: several things eaten and drunk at once, taken back as one. */
-    suspend fun takeAll(list: List<Pair<Item, Double>>): Undo? {
-        val (lat, lon) = here()
-        val u = withContext(Dispatchers.IO) {
-            val u = Undo()
-            var any = false
-            list.forEach { (i, q) -> if (takeNow(i, q, lat, lon, u)) any = true }
-            u.takeIf { any }
-        }
         reload()
         return u
     }
