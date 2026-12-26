@@ -227,8 +227,8 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
     /** Things of the current class; [all] — of every class (totals of past trips). */
     fun items(all: Boolean = false, bag: String = kind): List<Item> =
         readableDatabase.rawQuery(
-            "SELECT * FROM items WHERE archived=0" + (if (all) "" else " AND id IN (SELECT item_id FROM bag_items WHERE bag=?)") + " ORDER BY cat, name",
-            if (all) null else arrayOf(bag),
+            "SELECT * FROM items WHERE archived=0" + (if (all) "" else if (bag == ExcelSync.HOME) " AND id NOT IN (SELECT item_id FROM bag_items)" else " AND id IN (SELECT item_id FROM bag_items WHERE bag=?)") + " ORDER BY cat, name",
+            if (all || bag == ExcelSync.HOME) null else arrayOf(bag),
         ).use { c ->
             val out = ArrayList<Item>()
             fun col(n: String) = c.getColumnIndexOrThrow(n)
@@ -353,6 +353,13 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
                 if (c.isNull(3)) null else c.getDouble(3), c.getInt(4))
             out
         }
+    }
+
+    /** Many changes as one: all of them are written, or none. */
+    fun <T> whole(block: () -> T): T {
+        val db = writableDatabase
+        db.beginTransaction()
+        try { return block().also { db.setTransactionSuccessful() } } finally { db.endTransaction() }
     }
 
     /** Puts the bag lines of these things back exactly as they were. */

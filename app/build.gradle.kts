@@ -71,4 +71,5 @@ dependencies {
     implementation("org.mapsforge:mapsforge-map-reader:0.21.0")
     // Offline exchange with companions nearby (Bluetooth / Wi-Fi Direct)
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
+    testImplementation("junit:junit:4.13.2")
 }

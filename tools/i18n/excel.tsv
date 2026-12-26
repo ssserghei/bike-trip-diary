@@ -1,0 +1,90 @@
+Ккал в одной	Kcal per unit	Kcal per unitate
+Всего есть	In stock	Există în total
+Вес, кг	Weight, kg	Greutate, kg
+Без веса, вещей	Things without weight	Lucruri fără greutate
+Здесь нужно число: 0 или больше	A number is needed here: 0 or more	Aici trebuie un număr: 0 sau mai mare
+Новая вещь: впиши строку внизу листа с вещами. Хватит названия и числа в раскладке.	New thing: add a line at the bottom of the sheet with things. A name and a number in a layout are enough.	Lucru nou: scrie un rând la sfârșitul foii cu lucruri. Ajung numele și un număr într-un set.
+Положить в раскладку: число в её колонке. Убрать из раскладки: сотри число.	Put into a layout: a number in its column. Take out of a layout: erase the number.	Pui într-un set: un număr în coloana lui. Scoți din set: șterge numărul.
+Кончилось, но вещь остаётся в списке: поставь 0.	Run out, but stays on the list: put 0.	S-a terminat, dar rămâne în listă: pune 0.
+Убрать вещь совсем: удали строку. Приложение переспросит.	Remove a thing for good: delete the line. The app will ask again.	Elimini lucrul de tot: șterge rândul. Aplicația va întreba încă o dată.
+Состояние считает приложение, правки в этой колонке не учитываются.	The app works out the condition; edits in this column are not used.	Starea o calculează aplicația, modificările din această coloană nu contează.
+Вес и калории вверху и лист «Итоги» считаются сами.	Weight and calories at the top and the sheet with totals are counted by themselves.	Greutatea și caloriile de sus și foaia cu totaluri se calculează singure.
+Для г и мл вес одной не нужен: 300 г весят 300 г. Калории при этом на один грамм.	For g and ml no weight per unit is needed: 300 g weigh 300 g. Calories are then per gram.	Pentru g și ml nu trebuie greutatea unei unități: 300 g cântăresc 300 g. Caloriile sunt atunci pe gram.
+Свои листы можно добавлять: приложение их не трогает.	You can add your own sheets: the app does not touch them.	Poți adăuga foile tale: aplicația nu le atinge.
+Новую раскладку создавай в приложении: колонка появится здесь сама.	Create a new layout in the app: its column appears here by itself.	Creează un set nou în aplicație: coloana apare aici singură.
+Вещи	Things	Lucruri
+Как пользоваться	How to use	Cum se folosește
+Всего	Total	Total
+Папка с файлом недоступна. Выбери её снова.	The folder with the file is not available. Choose it again.	Dosarul cu fișierul nu este disponibil. Alege-l din nou.
+Таблица Excel	Excel table	Tabel Excel
+Рюкзак и файл Excel будут одинаковыми	The backpack and the Excel file will stay the same	Rucsacul și fișierul Excel vor fi la fel
+Поменял в приложении: файл обновится сам. Поменял в Excel: при открытии приложение спросит, импортировать или нет.	Changed in the app: the file updates by itself. Changed in Excel: when you open the app, it asks whether to import or not.	Ai schimbat în aplicație: fișierul se actualizează singur. Ai schimbat în Excel: la deschidere aplicația întreabă dacă să importe sau nu.
+В файле все раскладки сразу: вещь это строка, раскладка это колонка. Вес и калории считаются сами.	All layouts are in one file: a thing is a row, a layout is a column. Weight and calories are counted by themselves.	Toate seturile sunt într-un singur fișier: lucrul e un rând, setul e o coloană. Greutatea și caloriile se calculează singure.
+📁 Папка	📁 Folder	📁 Dosar
+Сейчас Android откроет «Документы / Rucksaga». Нажми внизу «Использовать эту папку», потом «Разрешить». Можно выбрать и другую. Остальные файлы телефона приложению не видны.	Android will now open “Documents / Rucksaga”. Tap “Use this folder” at the bottom, then “Allow”. You can choose another one. The app does not see the other files on the phone.	Acum Android va deschide „Documente / Rucksaga”. Apasă jos „Folosește acest dosar”, apoi „Permite”. Poți alege și altul. Aplicația nu vede celelalte fișiere din telefon.
+Выбрать папку и включить	Choose a folder and turn on	Alege dosarul și pornește
+Выбрать папку	Choose a folder	Alege dosarul
+📊 В файле есть правки, которых нет в рюкзаке	📊 The file has edits that are not in the backpack	📊 În fișier sunt modificări care nu sunt în rucsac
+Пока ты не решишь, что с ними делать, приложение в файл ничего не пишет.	Until you decide what to do with them, the app writes nothing to the file.	Până nu decizi ce faci cu ele, aplicația nu scrie nimic în fișier.
+Посмотреть правки	See the edits	Vezi modificările
+✓ Рюкзак и файл совпадают	✓ The backpack and the file match	✓ Rucsacul și fișierul coincid
+Проверено: {}	Checked: {}	Verificat: {}
+Открыть в Excel	Open in Excel	Deschide în Excel
+⬇️ Импорт	⬇️ Import	⬇️ Import
+⬆️ Экспорт	⬆️ Export	⬆️ Export
+Импорт: из файла в рюкзак. Экспорт: из рюкзака в файл.	Import: from the file to the backpack. Export: from the backpack to the file.	Import: din fișier în rucsac. Export: din rucsac în fișier.
+Двусторонняя синхронизация	Two-way sync	Sincronizare în ambele sensuri
+Файл обновляется сам, про правки в Excel спрошу при открытии. Выключено: только кнопками.	The file updates by itself; I ask about edits in Excel when you open the app. Off: only by the buttons.	Fișierul se actualizează singur, despre modificările din Excel întreb la deschidere. Oprit: doar cu butoanele.
+Писать в файл раздел «Документы»	Write the “Documents” section to the file	Scrie în fișier secțiunea „Documente”
+Паспорт, карты, деньги. Файл в папке могут прочитать и другие программы.	Passport, cards, money. Other apps may also read a file in the folder.	Pașaport, carduri, bani. Fișierul din dosar poate fi citit și de alte programe.
+Файл на компьютере	The file on a computer	Fișierul pe calculator
+Отправь файл себе, поправь и верни кнопкой ниже. Или скопируй его по кабелю в ту же папку. Старая копия не страшна: возьму только то, что ты в ней поправил.	Send the file to yourself, edit it and bring it back with the button below. Or copy it by cable into the same folder. An old copy is fine: I take only what you edited in it.	Trimite-ți fișierul, modifică-l și adu-l înapoi cu butonul de mai jos. Sau copiază-l prin cablu în același dosar. O copie veche nu e o problemă: iau doar ce ai modificat în ea.
+Другой файл	Another file	Alt fișier
+Сменить папку	Change folder	Schimbă dosarul
+Отключить	Turn off	Deconectează
+Файла в папке нет. Нажми «Экспорт», и он появится.	There is no file in the folder. Tap “Export” and it will appear.	Fișierul nu este în dosar. Apasă „Export” și va apărea.
+На телефоне нет программы для таблиц. Подойдёт Microsoft Excel или Google Таблицы.	There is no app for tables on the phone. Microsoft Excel or Google Sheets will do.	Pe telefon nu există un program pentru tabele. Merge Microsoft Excel sau Google Sheets.
+не беру	not taking	nu iau
+пусто	empty	gol
+Файл Excel не читается	The Excel file cannot be read	Fișierul Excel nu poate fi citit
+Записать файл заново	Write the file again	Scrie fișierul din nou
+Потом	Later	Mai târziu
+Рюкзак не тронут.	The backpack is untouched.	Rucsacul nu a fost atins.
+Файл {} повреждён, или на его месте лежит другая таблица. Если записать заново, нынешний файл останется рядом под другим именем.	The file {} is damaged, or another table is in its place. If you write it again, the present file stays next to it under another name.	Fișierul {} este deteriorat sau în locul lui e alt tabel. Dacă îl scrii din nou, fișierul actual rămâne alături cu alt nume.
+Импортировать из Excel?	Import from Excel?	Imporți din Excel?
+Импортировать в рюкзак	Import into the backpack	Importă în rucsac
+Не импортировать	Do not import	Nu importa
+«Не импортировать»: в файл запишется то, что в рюкзаке, а твой вариант останется рядом копией.	“Do not import”: the file gets what is in the backpack, and your version stays next to it as a copy.	„Nu importa”: în fișier se scrie ce e în rucsac, iar varianta ta rămâne alături ca o copie.
+⚠️ В файле пропало больше половины вещей	⚠️ More than half of the things are missing from the file	⚠️ Din fișier lipsesc mai mult de jumătate din lucruri
+Похоже на ошибку, поэтому из рюкзака ничего не уберу.	It looks like a mistake, so I will not remove anything from the backpack.	Pare o greșeală, de aceea nu scot nimic din rucsac.
+Изменилось и в рюкзаке, и в Excel	Changed both in the backpack and in Excel	Schimbat și în rucsac, și în Excel
+Выбери, что оставить.	Choose what to keep.	Alege ce rămâne.
+📱 в рюкзаке	📱 in the backpack	📱 în rucsac
+📊 в Excel	📊 in Excel	📊 în Excel
+Новые вещи: {}	New things: {}	Lucruri noi: {}
+дома, ни в одной раскладке	at home, in no layout	acasă, în niciun set
+Изменено вещей: {}	Things changed: {}	Lucruri modificate: {}
+Строк удалено: {}	Rows deleted: {}	Rânduri șterse: {}
+Отмеченные вещи уйдут из всех раскладок. История в дневнике останется.	The ticked things leave all layouts. Their history stays in the diary.	Lucrurile bifate ies din toate seturile. Istoricul rămâne în jurnal.
+Не понял ячеек: {}	Cells I did not understand: {}	Celule neînțelese: {}
+В рюкзаке по ним ничего не поменяется. Можно нажать «Потом» и исправить в Excel.	Nothing changes in the backpack because of them. You can tap “Later” and fix them in Excel.	Din cauza lor nu se schimbă nimic în rucsac. Poți apăsa „Mai târziu” și corecta în Excel.
+Строка {}, {}, {}: нужно число, а написано «{}»	Row {}, {}, {}: a number is needed, but it says “{}”	Rândul {}, {}, {}: trebuie un număr, dar scrie „{}”
+Строка {}, {}: нет категории «{}»	Row {}, {}: there is no category “{}”	Rândul {}, {}: nu există categoria „{}”
+Строка {}: нет названия вещи	Row {}: the thing has no name	Rândul {}: lipsește numele lucrului
+Строка {}: «{}» в таблице уже есть, вторую строку не возьму	Row {}: “{}” is already in the table, the second row is not taken	Rândul {}: „{}” există deja în tabel, al doilea rând nu îl iau
+Строка {}: «{}» уже убрана в приложении	Row {}: “{}” has already been removed in the app	Rândul {}: „{}” a fost deja scos în aplicație
+Не получилось записать файл. Возможно, он занят другой программой.	Could not write the file. Another app may be using it.	Fișierul nu a putut fi scris. Poate e folosit de alt program.
+📊 Новых правок в файле нет. Рюкзак записан в файл	📊 No new edits in the file. The backpack is written to the file	📊 În fișier nu sunt modificări noi. Rucsacul e scris în fișier
+📊 Рюкзак записан в файл Excel	📊 The backpack is written to the Excel file	📊 Rucsacul e scris în fișierul Excel
+📊 Новых правок в файле нет	📊 No new edits in the file	📊 În fișier nu sunt modificări noi
+📊 В файле уже всё как в рюкзаке	📊 The file already matches the backpack	📊 Fișierul coincide deja cu rucsacul
+Это не таблица Rucksaga или файл повреждён	This is not a Rucksaga table, or the file is damaged	Acesta nu e un tabel Rucksaga sau fișierul e deteriorat
+📊 Рюкзак обновлён из Excel	📊 The backpack is updated from Excel	📊 Rucsacul a fost actualizat din Excel
+📊 Рюкзак не изменился. Файл с твоими правками сохранён рядом: {}	📊 The backpack has not changed. The file with your edits is saved next to it: {}	📊 Rucsacul nu s-a schimbat. Fișierul cu modificările tale e salvat alături: {}
+📊 Таблица Excel	📊 Excel table	📊 Tabel Excel
+📊 поправил в Excel −	📊 corrected in Excel −	📊 corectat în Excel −
+🏠 Дома, ни в одной раскладке	🏠 At home, in no layout	🏠 Acasă, în niciun set
+Рюкзак в Excel, в обе стороны	Backpack in Excel, both ways	Rucsacul în Excel, în ambele sensuri
+ошибка	error	eroare
+есть правки	there are edits	sunt modificări
+включено	on	pornit

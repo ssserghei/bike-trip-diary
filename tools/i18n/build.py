@@ -15,7 +15,7 @@ for f in sorted(glob.glob(os.path.join(here, 'tr*.txt'))):
 # A key may be written without the spaces around it: they are put back below.
 ids = {k: n for n, k in keys.items()}
 bare = {k.strip(' '): n for n, k in keys.items()}
-for name in ('maps.tsv', 'bag-chat.tsv', 'search.tsv', 'food-follow.tsv', 'bag-stop.tsv', 'beasts.tsv'):
+for name in ('maps.tsv', 'bag-chat.tsv', 'search.tsv', 'food-follow.tsv', 'bag-stop.tsv', 'beasts.tsv', 'excel.tsv'):
     for line in open(os.path.join(here, name), encoding='utf-8'):
         if not line.strip(): continue
         ru, en, ro = line.rstrip('\n').split('\t')

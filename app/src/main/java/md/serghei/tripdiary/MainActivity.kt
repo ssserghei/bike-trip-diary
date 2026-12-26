@@ -77,13 +77,14 @@ class MainActivity : ComponentActivity() {
         Knowledge.load(this)
         Catalog.load(this)
         Quests.load(this)
+        ExcelSync.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }
     }
 
-    override fun onStart() { super.onStart(); Near.acquire(this, "ui") }
-    override fun onStop() { super.onStop(); Near.release("ui") }
+    override fun onStart() { super.onStart(); Near.acquire(this, "ui"); ExcelSync.visits++ }
+    override fun onStop() { super.onStop(); Near.release("ui"); ExcelSync.leave(applicationContext, state) }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -210,6 +211,13 @@ fun App(state: AppState) {
             Sfx.play(Sfx.Kind.JOIN)
         }
     }
+    // The Excel file: looked at when the app is opened, written after each change in the bag
+    LaunchedEffect(ExcelSync.visits) { ExcelSync.visit(ctx.applicationContext, state) }
+    LaunchedEffect(state.version, Lang.code) {
+        if (state.version == 0) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)
+        ExcelSync.follow(ctx.applicationContext, state)
+    }
     // Status and navigation bar icons follow the app's own day/night, not only the phone's
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.SideEffect {
@@ -232,6 +240,8 @@ fun App(state: AppState) {
             if (state.searchOpen && Hero.isSet && !Hero.editing && state.editing == null) SearchScreen(state) { state.searchOpen = false }
             // «Купил в дороге»: from the bag, from «Событие» on the map, from the card of a thing
             state.buy?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ask -> BuyScreen(state, ask) { state.buy = null } }
+            if (ExcelSync.page && Hero.isSet && !Hero.editing && state.editing == null) ExcelScreen(state) { ExcelSync.page = false }
+            ExcelSync.ask?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ExcelAsk(state, it) }
             // «Кто это?» and the card of a new animal lie over any screen
             BeastSheet(state)
             BeastWon(state)
