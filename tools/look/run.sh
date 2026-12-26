@@ -160,8 +160,10 @@ tapt "＋ Папка"; adb shell input text "Kniga"; sleep 1; shot 16-new; tapt 
 find "Новая песня"; [ "$(cat /tmp/xy)" = "0 0" ] && { desc "Show roots"; tapt "Downloads"; sleep 2; }; tapt "Новая песня"; sleep 5; shot 18-added; adb shell ls -lR /sdcard/Documents/Rucksaga/Music/Kniga
 desc "Закрыть плеер"; sleep 2; shot 19-closed; st "closed"
 # ---------- with a track being recorded, at night, in Romanian
-back; tapt "Отдельная книга"; sleep 2; back; adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; tapt "Încă"; sleep 1; shot 20-more-ro; tapt "Muzică și cărți"; sleep 3; shot 21-list-ro; tapt "Отдельная книга"; sleep 3; shot 22-playing-ro
+back; tapt "Отдельная книга"; sleep 2; back; tapt "Карта"; sleep 1; adb shell input tap 80 322; sleep 2; shot 23-rec-panel; tapt "Записать трек"; sleep 3; adb shell input tap 80 322; sleep 6; shot 24-recording
+st "with a track being recorded"; adb shell dumpsys activity services $P | grep -E "ServiceRecord|isForeground"
+adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
+run; tapt "Mai mult"; sleep 1; shot 20-more-ro; tapt "Muzică și cărți"; sleep 3; shot 21-list-ro; tapt "Отдельная книга"; sleep 3; shot 22-playing-ro
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
 set +x
 for f in $OUT/*.png; do n=$(basename $f .png); convert $f -resize 540x -quality 70 /tmp/$n.jpg; echo "@@BEGIN $n"; base64 -w 3000 /tmp/$n.jpg; echo "@@END"; done
