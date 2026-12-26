@@ -123,7 +123,13 @@ adb shell input keyevent 126; sleep 2; st "headset, nothing played yet"
 run; gps; tapt "Ещё"; shot 01-more; tapt "Музыка и аудиокниги"; sleep 2; shot 02-first
 tapt "Выбрать папку"; sleep 5; shot 03-system
 find "USE THIS FOLDER"; [ "$(cat /tmp/xy)" = "0 0" ] && tapt "Use this folder" || tapt "USE THIS FOLDER"
-sleep 2; find "ALLOW"; [ "$(cat /tmp/xy)" = "0 0" ] && tapt "Allow" || tapt "ALLOW"
+sleep 3; dump; python3 - > /tmp/xy <<'PY'
+import re
+s=open('/tmp/u.xml',encoding='utf-8').read()
+m=re.search(r'text="(?:ALLOW|Allow)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)
+print((int(m[1])+int(m[3]))//2,(int(m[2])+int(m[4]))//2) if m else print(0,0)
+PY
+echo "allow at $(cat /tmp/xy)"; adb shell input tap $(cat /tmp/xy)
 sleep 6; shot 04-list
 tapt "В дебрях"; sleep 2; shot 05-book; tapt "Глава 2"; sleep 4; st "chapter 2 plays"
 desc "Вперёд на 30 секунд"; desc "Вперёд на 30 секунд"; desc "Назад на 15 секунд"; st "after +30 +30 -15"
