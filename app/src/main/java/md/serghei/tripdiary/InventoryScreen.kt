@@ -914,7 +914,9 @@ private fun AddSheet(twoLayouts: Boolean, onNew: () -> Unit, onKit: () -> Unit, 
 /** Equipment as one compact strip of body zones; each zone holds layers. A thing dropped on the card finds its zone. */
 @Composable
 private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
-    val hover = Zone.of(drag.overSlot())
+    // Held over the hero's bar among the targets: the bar itself shows it, the card under the targets stays as it is
+    val onCard = drag.overDoll() && !drag.overWear()
+    val hover = if (onCard) Zone.of(drag.overSlot()) else null
     val on = state.items.filter { it.equipped }
     // Things that an older version let into a wrong slot move to their own
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -933,7 +935,7 @@ private fun HeroDoll(state: AppState, drag: DragCtl, onTap: (Item) -> Unit) {
             }
         }
     }
-    val all = drag.overDoll()
+    val all = onCard
     val prefsDoll = remember { ctx.getSharedPreferences("doll", android.content.Context.MODE_PRIVATE) }
     var full by remember { mutableStateOf(prefsDoll.getBoolean("full", false)) }
     fun fold() { full = !full; prefsDoll.edit().putBoolean("full", full).apply() }
