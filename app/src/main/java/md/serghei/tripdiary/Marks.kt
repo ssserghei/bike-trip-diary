@@ -12,6 +12,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,10 +29,12 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -195,6 +200,7 @@ fun focusCounts(entries: List<Entry>, routes: Set<Long>): Map<Focus, Int> =
  * pin and what to throw away. Every touch is seen on the map at once. [area] tells what is on the screen now, [here] where
  * the owner is, [onType] opens the search by name.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarksPanel(
     state: AppState, mode: TouchMode, onMode: (TouchMode) -> Unit, area: () -> Area, here: () -> android.location.Location?,
@@ -237,11 +243,18 @@ fun MarksPanel(
                 val n = (state.entries + state.nearby).filter { it.hasLocation && it.onMap(routes) }.placesOnce().mapNotNull { if (group || it.imported) it.placeKind() else null }.groupingBy { it }.eachCount()
                 PlaceKind.entries.filter { it in focus.kinds || focus == Focus.ALL && it in n }.map { it to (n[it] ?: 0) }
             }
-            if (kinds.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                kinds.forEach { (k, n) ->
-                    val on = k.key !in state.hidden
-                    FilterChip(selected = on, onClick = { state.hide(listOf(k.key), on); state.lookHere(area(), ask = !on) },
-                        label = { androidx.compose.material3.Text((if (on) "✓ " else "") + "${k.emoji} ${Lang.tr(k.title)}" + (if (n > 0) " · $n" else ""), fontSize = 13.sp, maxLines = 1) })
+            // All of them in sight, nothing to scroll sideways; under «Все» there are many, so a sign and a number are enough
+            if (kinds.size > 1) CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 38.dp) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    kinds.forEach { (k, n) ->
+                        val on = k.key !in state.hidden
+                        FilterChip(selected = on, onClick = { state.hide(listOf(k.key), on); state.lookHere(area(), ask = !on) }, label = {
+                            androidx.compose.material3.Text(
+                                if (group) "${k.emoji} ${Lang.tr(k.title)}" + (if (n > 0) " · $n" else "") else "${k.emoji} $n", fontSize = 13.sp, letterSpacing = 0.sp, maxLines = 1,
+                                modifier = Modifier.alpha(if (on) 1f else 0.6f),
+                            )
+                        })
+                    }
                 }
             }
             if (group) {

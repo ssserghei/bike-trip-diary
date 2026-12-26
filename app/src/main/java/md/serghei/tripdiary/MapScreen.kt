@@ -240,6 +240,16 @@ fun MapScreen(state: AppState) {
     }
     LaunchedEffect(OfflineMaps.version) { kotlinx.coroutines.delay(600); state.lookHere(area(), ask = false) }
     LaunchedEffect(state.liveWanted) { if (state.liveWanted) { state.liveWanted = false; state.lookHere(area(), ask = true) } }
+    // The map goes to what was typed: the nearest of the found places, all that lie together with it, between the list and the keyboard
+    LaunchedEffect(state.typed) {
+        val first = state.typed.firstOrNull() ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(500)
+        followMe = false
+        val l = state.typed.take(8).filter { Geo.dist(first.lat, first.lon, it.lat, it.lon) < 20_000 }
+        if (l.size == 1) { mapView.controller.animateTo(GeoPoint(first.lat, first.lon), if (first.rank > 0) 12.5 else 16.0, 500L); return@LaunchedEffect }
+        val n = l.maxOf { it.lat }; val s = l.minOf { it.lat }; val more = maxOf(n - s, 0.002) * 2
+        mapView.zoomToBoundingBox(BoundingBox(n + more, l.maxOf { it.lon }, s - more, l.minOf { it.lon }), true, (50 * ctx.resources.displayMetrics.density).toInt(), 16.5, 500L)
+    }
     // Only the marks: a touch on a kind must not draw all the routes anew
     LaunchedEffect(state.version, state.hidden, state.focus, state.nearby, state.searchOpen, state.typed) {
         val typed = if (state.searchOpen) state.typed.mapIndexed { i, f ->
@@ -760,6 +770,8 @@ fun MapScreen(state: AppState) {
                 onMore = { pin = GeoPoint(f.lat, f.lon) }, modifier = Modifier.align(Alignment.BottomCenter),
                 onList = { SearchMemory.over(mapView.mapCenter.latitude, mapView.mapCenter.longitude); state.searchOpen = true },
             ) { state.found = null }
+        } else if (state.searchOpen) {
+            // The list of the search is above; the rest of the screen is the map
         } else if (state.marksOpen && !clean) {
             MarksPanel(
                 state, touch, onMode = { touch = it }, area = { area() }, here = { whereAmI() },
