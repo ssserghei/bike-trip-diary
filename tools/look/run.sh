@@ -92,31 +92,6 @@ gps() { # the emulator's GPS has to tell its place before «◎» can take the m
   done; echo "gps: no fix"; adb shell dumpsys location | grep -iE "Location\[|enabled" | head -6; }
 buttons() { has "◎" || { adb shell input tap 300 600; sleep 2; }; }   # the map with its buttons, not the clean one
 
-if [ "$PART" = long ]; then
-mkdir -p /tmp/poi; curl -sSf -o /tmp/r.zip https://ftp.gwdg.de/pub/misc/openstreetmap/openandromaps/pois/mapsforge/europe/Romania.Poi.zip || curl -sSf -o /tmp/r.zip https://osm.mathematik.tu-darmstadt.de/pub/openstreetmap/openandromaps/pois/mapsforge/europe/Romania.Poi.zip
-unzip -oq /tmp/r.zip -d /tmp/poi; python3 tools/look/prep.py in
-java -cp app/build/tmp/kotlin-classes/debug:$(command find ~/.gradle -name 'kotlin-stdlib-2*.jar' | head -1) tools/look/Read.java; python3 tools/look/prep.py out
-adb shell cmd location set-location-enabled true
-python3 tools/look/prep.py route > /tmp/route.sql; adb push /tmp/route.sql /data/local/tmp/route.sql
-adb shell "sqlite3 $D/databases/diary.db < /data/local/tmp/route.sql; chown -R $U:$U $D/databases"
-FD=$D/files/maps/hiking
-adb shell "mkdir -p $FD"; adb push /tmp/Romania.find $FD/Romania.find; adb shell "chown -R $U:$U $D/files; restorecon -R $D/files $D/databases; ls -la $FD"
-wait_find() { S=$(date +%s); for k in $(seq 1 60); do has "Ищу…" || break; sleep 2; done; echo "tap-time $1: $(( $(date +%s) - S )) s"; }
-run; sleep 12; tapt "Впереди"; sleep 6; shot 01-ahead
-tapt "🔎"; sleep 2; shot 02-sheet
-for k in "Кемпинги" "Отели и гостевые дома" "Приюты в горах"; do tapt "$k"; done
-tapt "Найти и поставить"; shot 03-busy; wait_find offline; sleep 1; shot 04-found
-sleep 9; shot 05-ahead
-tapt "Карта"; sleep 8; shot 07-map; adb shell dumpsys gfxinfo $P reset >/dev/null
-adb shell input swipe 300 1300 700 1100 500; adb shell input swipe 700 1100 300 1300 500; sleep 3; shot 08-map-moved
-adb shell dumpsys gfxinfo $P | grep -E "Total frames|Janky|90th|99th"
-tapt "📍"; sleep 2; tapt "🚰 Вода"; sleep 4; shot 08b-water; tapt "🛒 Еда"; sleep 4; shot 08c-food; tapt "🗂 Все"; back
-tapt "Впереди"; sleep 6; tapt "🔎"; sleep 2; shot 09-counts
-adb shell input swipe 540 1700 540 900 400; sleep 1; tapt "Убрать все"; sleep 4; shot 10-removed
-adb shell am force-stop $P; adb shell rm $FD/Romania.find
-run; sleep 6; tapt "Впереди"; sleep 6; tapt "🔎"; sleep 2
-tapt "Найти и поставить"; wait_find online; shot 11-online; sleep 8
-else
 cat > /tmp/mark.py <<'PY'
 # centre of the nth round mark of a colour on the screenshot: mark.py file RRGGBB n
 import sys
@@ -136,32 +111,28 @@ FD=$D/files/maps/hiking
 adb shell "mkdir -p $FD"; adb push tools/look/region.find $FD/Romania.find; adb shell "chown -R $U:$U $D/files; restorecon -R $D/files"
 run; gps; sleep 6; buttons; sleep 2
 adb shell am force-stop $P; run; gps; sleep 8; shot 01-map
-tapt "📍"; sleep 2; shot 02-panel
-tapt "Еда"; sleep 4; shot 03-food
-tapt "Вода"; sleep 4; shot 04-water
-tapt "📌 ▾"; shot 05-pin-menu; tapt "Закрепить все на экране"; sleep 2; shot 06-pinned
-sleep 9; tapt "Еда"; sleep 3; shot 07-food-and-pinned
-tapt "🗑 ▾"; shot 08-bin-menu; tapt "Убирать касанием"; sleep 1; shot 09-touch-mode
-mark 5D4037 0 1; shot 10-one-removed; adb shell input tap 694 350; sleep 3; shot 11-undone
-mark 5D4037 0 11; tapt "Готово"; tapt "🔎 Найти"; sleep 4; shot 12-search-again
-sleep 9; tapt "🗑 ▾"; tapt "Убрать все на экране"; sleep 1; shot 13-bulk; adb shell input tap 694 350; sleep 3; shot 14-bulk-undone
-adb shell input tap 450 600; sleep 2; shot 15-tap-empty
-tapt "📌 ▾"; tapt "Закреплять касанием"; mark 8D6E63 0 1; shot 15b-touch-pin; tapt "Готово"
-sleep 6; tapt "Ремонт"; sleep 3; tapt "Вдоль маршрута"; sleep 1; tapt "до 30"; sleep 1; tapt "до 50"; sleep 1; tapt "🔎 Найти"; sleep 5; shot 16-bike-along
-sleep 8; tapt "Ближе всего"; sleep 5; shot 17-nearest; back; sleep 2; shot 17b-after-back; sleep 1
-tapt "Впереди"; sleep 5; shot 18-ahead-fix
-tapt "🚰 Вода"; sleep 3; shot 19-ahead-water
-tapt "🔎"; sleep 2; shot 20-along-sheet; back
-tapt "🗂 Все"; sleep 1; tapt "Карта"; sleep 4; tapt "🗺"; sleep 2; shot 21-view-sheet; back
-# ---------- without the search file: the internet
-adb shell am force-stop $P; adb shell rm $FD/Romania.find; run; sleep 5; tapt "📍" 0; sleep 1
-tapt "Аптека"; sleep 2; shot 22-no-file; tapt "На экране"; tapt "🔎 Найти"; for k in 1 2 3 4 5 6 7 8 9 10 11 12; do sleep 4; has "Ищу…" || break; done; shot 23-online
-adb shell svc wifi disable; adb shell svc data disable; sleep 3
-sleep 8; tapt "🔎 Найти"; sleep 8; shot 24-no-net
+tapt "🔍"; sleep 2; shot 02-panel
+tapt "Ночлег"; sleep 4; shot 03-sleep
+tapt "Кемпинги"; tapt "Отели"; sleep 2; shot 04-hotels-off
+tapt "Кемпинги"; tapt "Отели"; sleep 2
+adb shell input swipe 400 900 400 500 500; sleep 3; shot 05-map-moved
+tapt "Еда"; sleep 4; shot 06-food
+tapt "Вода"; sleep 3; tapt "📌 ▾"; tapt "Закрепить все на экране"; sleep 2; shot 07-water-pinned
+tapt "Еда"; sleep 3; mark 5D4037 0 3; shot 08-shop-card; back; sleep 1
+tapt "🗑 ▾"; tapt "Убрать все на экране"; sleep 2; shot 09-swept; adb shell input tap 694 350; sleep 3; shot 10-undone
+tapt "Найти посёлок"; sleep 3; shot 11-typing
+adb shell input text "hotel"; sleep 4; shot 12-typed
+adb shell input keyevent 66; sleep 2; shot 13-typed-no-keyboard
+tapt "Все на карте"; sleep 4; shot 14-all-on-map
+tapt "Найти посёлок"; sleep 2; tapt "✕"; adb shell input text "putna"; sleep 4; shot 15-putna
+tapt "Putna"; sleep 4; shot 16-putna-card; back; sleep 1
+adb shell "sqlite3 $D/databases/diary.db 'SELECT count(*), sum(pinned) FROM entries WHERE imported=1'"
+adb shell am force-stop $P; run; sleep 7; tapt "◎"; sleep 3; shot 17-after-restart
+adb shell am force-stop $P; adb shell rm $FD/Romania.find; run; sleep 6; tapt "◎"; sleep 3
+tapt "⛺"; sleep 1; shot 18-no-file
+tapt "Аптека"; for k in 1 2 3 4 5 6 7 8 9 10; do sleep 3; has "Ищу…" || break; done; shot 19-online
 adb shell am force-stop $P; put night '<string name="mode">NIGHT</string>'; put lang '<string name="lang">ro</string>'
-run; sleep 6; tapt "💊"; sleep 2; shot 25-ro; tapt "🗑 ▾"; shot 26-ro-bin; back
-tapt "În față"; sleep 4; shot 27-ahead-ro
-fi
+run; sleep 6; tapt "💊"; sleep 2; tapt "Înnoptare"; sleep 8; shot 20-ro
 adb logcat -d | grep -E "ANR in|Skipped [0-9]{3,} frames" | tail -8
 adb logcat -d -s Overpass | tail -20
 adb logcat -d | grep -A25 "FATAL EXCEPTION" | head -80
