@@ -116,23 +116,26 @@ internal suspend fun writeStop(state: AppState, lines: List<StopLine>, auto: Boo
     // The words are put together before the write: afterwards the amounts are the new ones
     val rotten = lines.filter { l ->
         l.eaten && l.left < state.carried(listOf(l.item)) - 0.0001 && (l.item.cat == ItemCat.FOOD || l.item.cat == ItemCat.WATER) && state.spoilStage(l.item) >= 2
-    }.map { state.shownName(it.item) }
+    }
+    val cost = (Game.ROTTEN_COST * rotten.size).toInt()
     val one = lines.singleOrNull()
+    // Translated by parts: the name of a spoiled thing is already in the language of the screen. The strip at the top
+    // holds three short lines, so what the spoiled food has cost comes first and is said briefly
     val text = if (one != null) {
         val i = one.item
         val have = state.carried(listOf(i))
         when {
-            one.left > have -> "🎒 ${i.emoji} ${i.name}: теперь ${qtyText(one.left, i.unit)}"
-            !one.eaten -> "🎒 ${i.emoji} ${i.name}: беру ${qtyText(one.left, i.unit)}"
-            else -> tookText(i, have - one.left, one.left)
+            one.left > have -> Lang.tr("🎒 ${i.emoji} ${i.name}: теперь ${qtyText(one.left, i.unit)}")
+            !one.eaten -> Lang.tr("🎒 ${i.emoji} ${i.name}: беру ${qtyText(one.left, i.unit)}")
+            rotten.isNotEmpty() -> "🤢 ${state.shownName(i)}: " +
+                Lang.tr(if (i.cat == ItemCat.WATER) "выпил ${qtyText(have - one.left, i.unit)}. Зря: ⚡ −$cost" else "съел ${qtyText(have - one.left, i.unit)}. Зря: ⚡ −$cost")
+            else -> Lang.tr(tookText(i, have - one.left, one.left))
         }
-    } else "⛺ Привал: " + stopSummary(state, lines)
+    } else (if (rotten.isEmpty()) "" else "🤢 ${rotten.joinToString { state.shownName(it.item) }}: " + Lang.tr("зря, ⚡ −$cost.") + " ") +
+        Lang.tr("⛺ Привал: " + stopSummary(state, lines))
     val u = state.stop(lines) ?: return
     Sfx.play(if (rotten.isNotEmpty()) Sfx.Kind.FAIL else if (lines.any { it.eaten }) Sfx.Kind.EAT else Sfx.Kind.ADD)
-    val lead = if (auto) Lang.tr("Записал сам, раз рюкзак закрыт.") + " " else ""
-    val tail = if (rotten.isEmpty()) "" else " " + Lang.tr("🤢 Съел испорченное: ${rotten.joinToString()}. Зря: выносливость ⚡ −${Game.ROTTEN_COST.toInt()}")
-    // Translated by parts: the name of a spoiled thing is already in the language of the screen
-    state.say(lead + Lang.tr(text) + tail, u)
+    state.say((if (auto) Lang.tr("Записал сам.") + " " else "") + text, u)
 }
 
 /**
@@ -302,8 +305,13 @@ internal fun QuickPanel(
 
             // One touch: the usual helpings, counted from what there was
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val buy: @Composable () -> Unit = {
+                    Quick(if (diff > 0.0001) "🛒 Купил: цена, магазин" else "🛒 Купил ещё", addColor) { onBuy(diff.takeIf { it > 0.0001 }) }
+                }
                 if (bad) Quick("🗑 Выбросить", MaterialTheme.colorScheme.error) { onLose() }
                 if (kotlin.math.abs(diff) > 0.0001) Quick("↩ Как было") { stop.reset(item.id) }
+                // Something was put in: where it came from is the next thing to say, so that chip does not hide behind the edge
+                if (diff > 0.0001) buy()
                 if (have > 0.0001) {
                     val measured = item.unit == "г" || item.unit == "кг" || item.unit == "мл" || item.unit == "л"
                     val sip = state.portion(item)
@@ -319,7 +327,7 @@ internal fun QuickPanel(
                     Quick(when { food -> "Съел всё"; water -> "Выпил всё"; else -> "Всё" }, eatColor) { set(0.0) }
                 }
                 if (v < full - 0.0001 && diff >= -0.0001) Quick("До полной", addColor) { set(full) }
-                Quick(if (diff > 0.0001) "🛒 Купил: цена, магазин" else "🛒 Купил ещё", addColor) { onBuy(diff.takeIf { it > 0.0001 }) }
+                if (diff <= 0.0001) buy()
             }
 
             // Other things marked at this stop

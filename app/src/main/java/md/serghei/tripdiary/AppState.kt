@@ -738,7 +738,7 @@ class AppState(context: Context) {
                 val sub = if (stays.all { it.item.cat == ItemCat.FOOD || it.item.cat == ItemCat.WATER }) "Продукты"
                     else if (first == ItemCat.MEDS) "Аптека" else if (first == ItemCat.BIKE) "Ремонт / запчасти" else "Снаряжение / одежда"
                 entryId = db.save(Entry(
-                    type = EntryType.EXPENSE, sub = sub, title = "Купил: " + list.joinToString { "${it.item.name} ×${Money.fmt(it.qty)}" },
+                    type = EntryType.EXPENSE, sub = sub, title = "Купил: " + list.joinToString { "${it.item.name} ${qtyText(it.qty, it.item.unit)}" },
                     price = price, currency = currency, place = from, lat = lat, lon = lon,
                 ))
                 u.entries += entryId

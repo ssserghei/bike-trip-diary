@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -155,7 +156,7 @@ private fun Grid(content: @Composable () -> Unit) {
 @Composable
 private fun BigTile(emoji: String, label: String, color: Color, highlight: Boolean = false, onClick: () -> Unit) {
     Column(
-        Modifier.size(width = 104.dp, height = 112.dp).clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(4.dp),
+        Modifier.size(width = 104.dp, height = 116.dp).clip(RoundedCornerShape(16.dp)).clickable { onClick() }.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -164,6 +165,8 @@ private fun BigTile(emoji: String, label: String, color: Color, highlight: Boole
                 .background(if (highlight) color else color.copy(alpha = 0.18f))
                 .padding(top = 10.dp),
         )
-        Text(label, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.height(40.dp).padding(top = 4.dp))
+        // Two lines have to fit: with the line height of the body text the second one fell below the tile and was cut off
+        Text(label, fontSize = 13.sp, lineHeight = 16.sp, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = 4.dp))
     }
 }

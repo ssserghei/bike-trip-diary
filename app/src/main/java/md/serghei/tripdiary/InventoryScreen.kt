@@ -81,6 +81,9 @@ import kotlinx.coroutines.launch
 
 internal fun qtyText(q: Double, unit: String) = Money.fmt(Math.round(q * 100) / 100.0) + " " + unit
 
+/** The narrow cut of the system font, for a long word in a narrow cell. */
+private val narrowLetters = androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.NORMAL))
+
 /** Full is green, empty is red, with yellow and orange on the way. */
 internal fun conditionColor(c: Int) = Color.hsv(120f * c.coerceIn(0, 100) / 100f, 0.85f, 0.72f)
 
@@ -302,7 +305,7 @@ fun InventoryScreen(state: AppState) {
                         state.say("${item.emoji} ${item.name}: теперь в разделе «${to.label}»", u)
                     } else {
                         Sfx.play(Sfx.Kind.FAIL)
-                        state.message = "${item.emoji} ${item.name} лежит в разделе «${item.cat.label}». Другой раздел выбирается в карточке вещи: нажми на раздел под её названием."
+                        state.message = "${item.emoji} ${item.name}: это раздел «${item.cat.label}». Поменять раздел можно в карточке вещи."
                     }
                 } else {
                     val row = shown(item.cat).filter { g -> g.none { it.id == item.id } }.toMutableList()
@@ -1075,7 +1078,10 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, item: Item, name: String, t
         val ink = if (spoil >= 2 || worn >= 2) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
         if (shabby && tile != null) {
             // The word of the state on its own line, the name under it: neither pushes the other out of the cell
-            androidx.compose.material3.Text(tile.first, fontSize = if (tile.first.length > 9) 8.sp else 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false,
+            // «Заплесневелый» is the longest of them: narrow letters keep the whole word inside the cell
+            val long = tile.first.length > 11
+            androidx.compose.material3.Text(tile.first, fontSize = if (long) 7.5.sp else if (tile.first.length > 9) 8.sp else 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false,
+                fontFamily = if (long) narrowLetters else null,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = ink, fontWeight = FontWeight.Medium)
             androidx.compose.material3.Text(tile.second, fontSize = 9.sp, lineHeight = 10.sp, maxLines = 1, softWrap = false,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, color = ink)
