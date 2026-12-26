@@ -819,6 +819,119 @@ class AppState(context: Context) {
         return loc?.latitude to loc?.longitude
     }
 
+    /**
+     * What the owner changed in the Excel table comes into the bags: [edits] of cells, new lines and things whose
+     * lines were erased. Everything is written at once and taken back as one.
+     */
+    suspend fun importTable(s: ExcelSync.Snap, edits: List<TableChange.Edit>, news: List<TableChange.New>, gone: List<String>): Undo {
+        val u = withContext(Dispatchers.IO) {
+            db.whole {
+                val u = Undo()
+                val now = System.currentTimeMillis()
+                val bags = allLayouts().map { it.second.key }
+                edits.groupBy { it.id }.forEach { (id, list) ->
+                    val g = s.pieces[id] ?: return@forEach
+                    val line = s.table.byId[id] ?: return@forEach
+                    u += snap(g)
+                    val f = list.associateBy { it.field }
+                    val cat = (f["cat"]?.file as? String)?.let { ItemCat.of(it) }
+                    val next = g.map { p ->
+                        val c = cat ?: p.cat
+                        p.copy(
+                            name = f["name"]?.file as? String ?: p.name, cat = c, unit = f["unit"]?.file as? String ?: p.unit,
+                            emoji = if (cat != null && p.emoji == p.cat.emoji) c.emoji else p.emoji,
+                            consumable = if (cat == null || c.mixed) p.consumable else c.consumable,
+                            weightG = if ("weight" in f) f["weight"]?.file as? Double else p.weightG,
+                            kcalPer = if ("kcal" in f) f["kcal"]?.file as? Double else p.kcalPer,
+                            note = if ("note" in f) f["note"]?.file as? String ?: "" else p.note,
+                        )
+                    }.toMutableList()
+                    if (f.keys.any { it != "stock" && !it.startsWith("@") }) { next.forEach { db.saveItem(it) }; Catalog.learn(appContext, next.first()) }
+                    val carried = f.filterKeys { it.startsWith("@") }.map { (k, e) -> k.drop(1) to e.file as? Double }.toMap()
+                    if ("stock" in f || carried.isNotEmpty()) {
+                        val had = line.stock ?: 0.0
+                        // More taken into a layout than there is at all: the rest is put in from home
+                        val total = maxOf(if ("stock" in f) f["stock"]?.file as? Double ?: 0.0 else had, carried.values.maxOfOrNull { it ?: 0.0 } ?: 0.0)
+                        setStock(next, had, total, now, u)
+                        val want = line.carry.filterKeys { it !in carried } + carried.filterValues { it != null }.mapValues { it.value!! }
+                        bags.forEach { b ->
+                            val q = want[b]
+                            val ids = next.map { it.id }
+                            if (q != null) {
+                                if (b !in line.carry) ids.forEach { db.link(b, it) }
+                                db.setLimit(b, ids, if (q >= total - 0.0001) null else q)
+                                if (b in carried) db.setFull(b, ids, q)
+                            } else if (b in line.carry) {
+                                if (b == bag) next.filter { it.equipped }.forEach { p ->
+                                    db.saveItem(p.copy(equippedSince = null, usedH = hoursWorn(p), usedKm = kmRidden(p)))
+                                }
+                                ids.forEach { i -> db.putBagRows(listOf(i), db.bagRows(listOf(i)).filter { it.bag != b }) }
+                            }
+                        }
+                    }
+                }
+                news.forEach { n ->
+                    val base = draftOf(n); val name = base.name
+                    val cat = n.cat?.let { ItemCat.of(it) } ?: base.cat
+                    val unit = n.unit ?: if (cat == base.cat) base.unit else cat.defaultUnit
+                    val same = unit == base.unit
+                    val i = base.copy(
+                        id = 0, name = name, cat = cat, unit = unit, emoji = if (base.emoji == base.cat.emoji) cat.emoji else base.emoji,
+                        consumable = if (cat == base.cat) base.consumable else cat.consumable,
+                        weightG = n.weight ?: base.weightG.takeIf { same }, kcalPer = n.kcal ?: base.kcalPer.takeIf { same }, note = n.note, freshAt = now,
+                        slot = base.slot.takeIf { cat == base.cat }, wearMode = if (cat == base.cat) base.wearMode else WearMode.NONE,
+                    )
+                    val id = db.saveItem(i)
+                    u.made += id
+                    val most = n.carry.values.maxOrNull() ?: 0.0
+                    // Neither an amount nor a layout: one thing that lies at home
+                    val total = maxOf(n.stock ?: if (n.carry.isEmpty() && !i.consumable) 1.0 else 0.0, most)
+                    if (total > 0) u.moves += db.addMove(Move(itemId = id, time = now, delta = total, kind = "add", note = "Excel"))
+                    db.putBagRows(listOf(id), n.carry.map { (b, q) -> Db.BagRow(b, id, if (q >= total - 0.0001) null else q, q, 0) })
+                    Catalog.learn(appContext, i)
+                }
+                gone.forEach { id ->
+                    val g = s.pieces[id] ?: return@forEach
+                    u += snap(g)
+                    g.forEach { db.putBagRows(listOf(it.id), emptyList()); db.archiveItem(it.id) }
+                }
+                u
+            }
+        }
+        reload()
+        return u
+    }
+
+    /** What the app knows about a new thing of the table by its name; an unknown one with calories is food, else it finds its section by its name. */
+    fun draftOf(n: TableChange.New): Item {
+        val name = n.name.replaceFirstChar { it.titlecase() }
+        return Catalog.learned[name.lowercase()] ?: Catalog.like(name)?.let { p -> Catalog.item(p).copy(name = if (p.name.equals(name, true)) p.name else name) }
+            ?: (if (n.kcal != null) ItemCat.FOOD else Sections.of(name, ItemCat.GEAR)).let { Item(name = name, cat = it) }
+    }
+
+    /** The stock of a thing becomes [total]: pieces that lie in the bag go before the worn ones. */
+    private fun setStock(g: List<Item>, had: Double, total: Double, now: Long, u: Undo) {
+        val diff = total - had
+        if (diff > 0.0001) {
+            val i = g.firstOrNull { !it.equipped } ?: g.first()
+            // An empty shelf filled again: the food is fresh
+            if (had <= 0.0001 && i.freshLife != null && i.cat != ItemCat.CLOTHES) db.saveItem(i.copy(freshMark = 0.0, freshAt = now))
+            u.moves += db.addMove(Move(itemId = i.id, time = now, delta = diff, kind = "add", note = "Excel"))
+        } else if (diff < -0.0001) {
+            var left = -diff
+            val st = Stock.of(db.moves()).now
+            val rest = g.sortedBy { it.equipped }.map { i ->
+                val here = st[i.id] ?: 0.0
+                val out = minOf(left, here)
+                if (out > 0.0001) { u.moves += db.addMove(Move(itemId = i.id, time = now, delta = -out, kind = "fix", note = "Excel")); left -= out }
+                i to here - out
+            }
+            // Of a stack that got smaller the empty pieces go; of a thing that ran out one stays as «нет»
+            val empty = rest.filter { it.second <= 0.0001 }.map { it.first }
+            (if (empty.size == rest.size) empty.drop(1) else empty).forEach { db.archiveItem(it.id) }
+        }
+    }
+
     suspend fun saveItem(i: Item): Long { val id = withContext(Dispatchers.IO) { db.saveItem(i) }; reload(); return id }
 
     suspend fun archiveItem(i: Item) { withContext(Dispatchers.IO) { db.unlink(bag, i.id) }; reload() }

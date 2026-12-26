@@ -18,7 +18,7 @@ import java.io.IOException
  * hand or from a computer. It is chosen once in the system's window; the rest of the phone's files stay out of sight.
  */
 object Folder {
-    class Doc(val id: String, val name: String, val dir: Boolean, val size: Long, val mime: String)
+    class Doc(val id: String, val name: String, val dir: Boolean, val size: Long, val mime: String, val modified: Long)
 
     var linked by mutableStateOf(false)
         private set
@@ -74,13 +74,13 @@ object Folder {
 
     fun list(ctx: Context, dirId: String): List<Doc> {
         val kids = DocumentsContract.buildChildDocumentsUriUsingTree(need(), dirId)
-        val c = ctx.contentResolver.query(kids, arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE),
-            null, null, null) ?: throw IOException("no folder")
+        val c = ctx.contentResolver.query(kids, arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED), null, null, null) ?: throw IOException("no folder")
         return c.use {
             buildList {
                 while (it.moveToNext()) {
                     val mime = it.getString(2) ?: ""
-                    add(Doc(it.getString(0), it.getString(1) ?: "", mime == Document.MIME_TYPE_DIR, it.getLong(3), mime))
+                    add(Doc(it.getString(0), it.getString(1) ?: "", mime == Document.MIME_TYPE_DIR, it.getLong(3), mime, it.getLong(4)))
                 }
             }
         }
@@ -88,6 +88,10 @@ object Folder {
 
     fun makeDir(ctx: Context, parentId: String, name: String): String =
         DocumentsContract.getDocumentId(DocumentsContract.createDocument(ctx.contentResolver, uri(parentId), Document.MIME_TYPE_DIR, name) ?: throw IOException("cannot create"))
+
+    /** An empty file of the given type in a folder of ours. */
+    fun makeFile(ctx: Context, parentId: String, mime: String, name: String): Uri =
+        DocumentsContract.createDocument(ctx.contentResolver, uri(parentId), mime, name) ?: throw IOException("cannot create")
 
     /** Copies a file picked elsewhere into a folder of ours; a copy that broke off is not left behind. */
     fun copyIn(ctx: Context, from: Uri, dirId: String, name: String) {

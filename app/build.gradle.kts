@@ -81,4 +81,5 @@ dependencies {
     // Music and audiobooks in the background: the notification, the locked screen, headset buttons
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-session:1.8.0")
+    testImplementation("junit:junit:4.13.2")
 }

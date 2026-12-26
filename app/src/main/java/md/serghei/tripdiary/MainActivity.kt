@@ -80,13 +80,14 @@ class MainActivity : ComponentActivity() {
         Catalog.load(this)
         Quests.load(this)
         Folder.load(this)
+        ExcelSync.load(this)
         handleIntent(intent)
         enableEdgeToEdge()
         setContent { App(state) }
     }
 
-    override fun onStart() { super.onStart(); Near.acquire(this, "ui") }
-    override fun onStop() { super.onStop(); Near.release("ui"); Audio.release() }
+    override fun onStart() { super.onStart(); Near.acquire(this, "ui"); ExcelSync.visits++ }
+    override fun onStop() { super.onStop(); Near.release("ui"); ExcelSync.leave(applicationContext, state); Audio.release() }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -221,6 +222,13 @@ fun App(state: AppState) {
             Sfx.play(Sfx.Kind.JOIN)
         }
     }
+    // The Excel file: looked at when the app is opened, written after each change in the bag
+    LaunchedEffect(ExcelSync.visits) { ExcelSync.visit(ctx.applicationContext, state) }
+    LaunchedEffect(state.version, Lang.code) {
+        if (state.version == 0) return@LaunchedEffect
+        kotlinx.coroutines.delay(1500)
+        ExcelSync.follow(ctx.applicationContext, state)
+    }
     // Status and navigation bar icons follow the app's own day/night, not only the phone's
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.SideEffect {
@@ -244,6 +252,8 @@ fun App(state: AppState) {
             // «Купил в дороге»: from the bag, from «Событие» on the map, from the card of a thing
             state.buy?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ask -> BuyScreen(state, ask) { state.buy = null } }
             if (Audio.page && Hero.isSet && !Hero.editing && state.editing == null) AudioScreen(state) { Audio.page = false }
+            if (ExcelSync.page && Hero.isSet && !Hero.editing && state.editing == null) ExcelScreen(state) { ExcelSync.page = false }
+            ExcelSync.ask?.takeIf { Hero.isSet && !Hero.editing && state.editing == null }?.let { ExcelAsk(state, it) }
             // A link to a party lies over everything; a new player makes their hero first
             if (Hero.isSet && !Hero.editing) JoinSheet(state)
             if (state.inviteOpen && Hero.isSet) InviteSheet(state) { state.inviteOpen = false }

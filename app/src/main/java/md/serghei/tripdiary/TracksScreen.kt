@@ -60,6 +60,7 @@ private enum class More(val group: String, val emoji: String, val title: String)
     FRIENDS("Дневник", "🌐", "Страница для друзей"),
     PHOTO("Дневник", "📷", "Фото из галереи на карту"),
     EXPORT("Дневник", "📊", "Выгрузить в Excel или GPX"),
+    TABLE("Дневник", "📋", "Рюкзак в Excel, в обе стороны"),
     BACKUP("Дневник", "💾", "Резервная копия"),
     RATES("Дневник", "💶", "Курсы валют"),
     NIGHT("Приложение", "🌙", "День и ночь"),
@@ -95,6 +96,7 @@ private fun MoreList(state: AppState, busy: String?, onOpen: (More) -> Unit) {
         More.NIGHT -> Night.mode.title.substringAfter(' ')
         More.LANGUAGE -> when (Lang.code) { "ro" -> "Română"; "en" -> "English"; else -> "Русский" }
         More.UPDATE -> Updater.found?.let { "есть сборка ${it.build}" } ?: "сборка ${Updater.current(ctx)}"
+        More.TABLE -> if (!ExcelSync.on) "выключено" else if (ExcelSync.trouble != null) "ошибка" else if (ExcelSync.waiting != null) "есть правки" else "включено"
         More.PHOTO, More.EXPORT, More.TOUR -> ""
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).padding(bottom = 12.dp)) {
@@ -217,6 +219,7 @@ fun TracksScreen(state: AppState) {
             when (m) {
                 More.KNOWLEDGE -> Knowledge.open = true
                 More.TOUR -> Tour.open = true
+                More.TABLE -> ExcelSync.page = true
                 More.AUDIO -> Audio.page = true
                 else -> page = m
             }
@@ -325,7 +328,7 @@ fun TracksScreen(state: AppState) {
                     More.NIGHT -> NightPicker()
                     More.LANGUAGE -> LanguagePicker()
                     More.UPDATE -> UpdateSection(state)
-                    More.KNOWLEDGE, More.TOUR, More.AUDIO -> {}
+                    More.KNOWLEDGE, More.TOUR, More.TABLE, More.AUDIO -> {}
                 }
             }
         }

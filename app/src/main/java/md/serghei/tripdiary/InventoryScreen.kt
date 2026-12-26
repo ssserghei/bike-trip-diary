@@ -413,6 +413,7 @@ fun InventoryScreen(state: AppState) {
                         if (state.order.isNotEmpty()) Act("🔤 Разложить по алфавиту") { scope.launch { state.arrange(emptyList()); state.message = "🔤 Вещи снова лежат по алфавиту внутри категорий" } }
                         if (Care.tasks(state.kind).isNotEmpty()) Act("🔧 Уход") { care = true }
                         Act("💧 Привычный глоток: ${state.sipMl} мл") { sipSet = true }
+                        Act("📊 Таблица Excel") { ExcelSync.page = true }
                         Act("📜 Рецепты") { book = true }
                     }
                 }
@@ -1437,7 +1438,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
                     Text("История", fontWeight = FontWeight.Medium)
                     history.forEach { m ->
                         val what = when (m.kind) {
-                            "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; "drop" -> "📍 оставил −"; "craft" -> if (m.delta >= 0) "⚒ скрафтил +" else "⚒ в крафт −"; else -> "🔧 "
+                            "buy" -> "🛒 купил +"; "add" -> "🎒 положил +"; "use" -> "😋 потратил −"; "lose" -> "🗑 убрал −"; "give" -> "🤝 передал −"; "drop" -> "📍 оставил −"; "fix" -> "📊 поправил в Excel −"; "craft" -> if (m.delta >= 0) "⚒ скрафтил +" else "⚒ в крафт −"; else -> "🔧 "
                         }
                         val amountText = if (m.kind == "wear") "" else qtyText(kotlin.math.abs(m.delta), item.unit)
                         Text("${Fmt.dateTime(m.time)}  $what$amountText" + (if (m.note.isNotBlank()) " · ${m.note}" else ""), fontSize = 13.sp)
@@ -1451,7 +1452,7 @@ private fun ItemSheet(state: AppState, item: Item, qty: Double, onEdit: () -> Un
     }
 }
 
-private val units = listOf("шт", "г", "кг", "мл", "л", "пачка", "порция", "пара")
+internal val bagUnits = listOf("шт", "г", "кг", "мл", "л", "пачка", "порция", "пара")
 
 @Composable
 internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
@@ -1535,7 +1536,7 @@ internal fun ItemEditor(state: AppState, initial: Item, onClose: () -> Unit) {
                     singleLine = true, modifier = Modifier.width(140.dp))
                 Text("Единица:", fontSize = 13.sp)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    units.forEach { u ->
+                    bagUnits.forEach { u ->
                         FilterChip(selected = unit == u, onClick = {
                             // Calories are per one unit: 4.5 kcal per gram is not 4.5 kcal per pack
                             val k = kcal.replace(',', '.').toDoubleOrNull()
@@ -1690,13 +1691,18 @@ private suspend fun takeFromKit(state: AppState, p: Preset, qty: Double, kit: Li
 @Composable
 private fun TwinPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val choices = state.allLayouts().filter { it.second.key != state.bag }
-    var key by remember(state.bag) { mutableStateOf(choices.firstOrNull { it.first == state.kind }?.second?.key ?: choices.firstOrNull()?.second?.key) }
+    var atHome by remember { mutableStateOf(false) }
+    LaunchedEffect(state.version) { atHome = state.itemsOf(ExcelSync.HOME).isNotEmpty() }
+    // Things written down in Excel without a layout lie at home until they are taken
+    val choices = state.allLayouts().filter { it.second.key != state.bag }.map { (k, l) -> k.emoji + " " + l.name to l.key } +
+        (if (atHome) listOf("🏠 Дома, ни в одной раскладке" to ExcelSync.HOME) else emptyList())
+    var key by remember(state.bag) { mutableStateOf(state.layouts().firstOrNull { it.key != state.bag }?.key ?: choices.firstOrNull()?.second) }
     var menu by remember { mutableStateOf(false) }
     var things by remember { mutableStateOf<List<List<Item>>>(emptyList()) }
     LaunchedEffect(key, state.version) { things = key?.let { state.itemsOf(it) } ?: emptyList() }
     DisposableEffect(key) {
-        drag.otherBag = key
+        // From the bag things go home by «Убрать», not by dragging
+        drag.otherBag = key.takeIf { it != ExcelSync.HOME }
         onDispose { drag.otherBag = null; drag.otherRect = Rect.Zero; drag.other = null }
     }
     val here = remember(state.version) { state.items.map { it.id }.toSet() }
@@ -1707,17 +1713,18 @@ private fun TwinPanel(state: AppState, drag: DragCtl, onClose: () -> Unit) {
             Sfx.play(Sfx.Kind.ADD)
         }
     }
-    val cur = choices.firstOrNull { it.second.key == key }
+    LaunchedEffect(atHome) { if (key == null && atHome) key = ExcelSync.HOME }
+    val cur = choices.firstOrNull { it.second == key }
     Card(Modifier.fillMaxWidth().padding(top = 6.dp).onGloballyPositioned { drag.otherRect = it.boundsInRoot() }) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box {
                     TextButton(onClick = { menu = true }, enabled = choices.isNotEmpty()) {
-                        Text(if (cur == null) "Нет другой раскладки" else cur.first.emoji + " " + cur.second.name + " ▾", fontWeight = FontWeight.Bold)
+                        Text(if (cur == null) "Нет другой раскладки" else cur.first + " ▾", fontWeight = FontWeight.Bold)
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                        choices.forEach { (k, l) ->
-                            DropdownMenuItem(text = { Text(k.emoji + " " + l.name) }, onClick = { key = l.key; menu = false })
+                        choices.forEach { (title, k) ->
+                            DropdownMenuItem(text = { Text(title) }, onClick = { key = k; menu = false })
                         }
                     }
                 }
