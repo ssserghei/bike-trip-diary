@@ -109,7 +109,7 @@ fun ExcelScreen(state: AppState, onClose: () -> Unit) {
         } else {
             val wait = ExcelSync.waiting
             val bad = ExcelSync.trouble
-            Block(if (bad != null) scheme.errorContainer else if (wait != null) scheme.secondaryContainer else scheme.primaryContainer) {
+            Block(if (bad != null) scheme.errorContainer else if (wait != null || !ExcelSync.auto) scheme.secondaryContainer else scheme.primaryContainer) {
                 when {
                     bad != null -> { Text("⚠️ $bad", fontWeight = FontWeight.Bold); OutlinedButton(onClick = { choose() }, enabled = !busy) { Text("Выбрать папку") } }
                     wait != null -> {
@@ -117,6 +117,8 @@ fun ExcelScreen(state: AppState, onClose: () -> Unit) {
                         Small("Пока ты не решишь, что с ними делать, приложение в файл ничего не пишет.")
                         Button(onClick = { ExcelSync.ask = wait }) { Text("Посмотреть правки") }
                     }
+                    // Nobody looks at the file by itself: whether it still matches is not known
+                    !ExcelSync.auto -> { Text("Синхронизация выключена", fontWeight = FontWeight.Bold); if (ExcelSync.lastOk > 0) Small("Проверено: ${Fmt.dateTime(ExcelSync.lastOk)}") }
                     else -> { Text("✓ Рюкзак и файл совпадают", fontWeight = FontWeight.Bold); if (ExcelSync.lastOk > 0) Small("Проверено: ${Fmt.dateTime(ExcelSync.lastOk)}") }
                 }
             }
