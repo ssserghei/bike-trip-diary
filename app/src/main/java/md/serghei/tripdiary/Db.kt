@@ -665,6 +665,8 @@ class Db private constructor(context: Context) : SQLiteOpenHelper(context, "diar
         try {
             val a = arrayOf(id.toString())
             db.delete("points", "track_id=?", a)
+            // What was pinned stays on the map without the route
+            db.execSQL("UPDATE entries SET track_id=NULL WHERE track_id=? AND imported=1 AND pinned=1", a)
             db.delete("entries", "track_id=? AND imported=1", a)
             db.delete("tracks", "id=?", a)
             db.setTransactionSuccessful()

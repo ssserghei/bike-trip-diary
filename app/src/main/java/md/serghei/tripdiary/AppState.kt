@@ -264,10 +264,11 @@ class AppState(context: Context) {
                 if (r == null) return@background
                 val new = keep(r.list, track)
                 if (new.isNotEmpty()) reload()
-                if (!quiet) say(when {
-                    r.list.isEmpty() -> "Здесь такого нет (источник: ${r.source})"
+                // Each piece is translated by itself: glued together they are not in the dictionary
+                if (!quiet) say(Lang.tr(when {
+                    r.list.isEmpty() -> "Здесь такого нет (источник: ${Lang.tr(r.source)})"
                     else -> "🔎 Нашёл: ${r.list.size}, из них новых: ${new.size}"
-                } + if (r.part) ". " + "Нашёл не всё: сервер карт не ответил" else "")
+                }) + if (r.part) ". " + Lang.tr("Нашёл не всё: сервер карт не ответил") else "")
             } catch (e: Exception) {
                 if (!quiet) say(Pois.why(e))
             } finally { seeking = false }
